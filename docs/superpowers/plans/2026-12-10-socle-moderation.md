@@ -13,10 +13,10 @@
 ## Global Constraints
 
 - Node.js ≥ 22, TypeScript `strict: true`, `"type": "module"`, `module`/`moduleResolution`: `NodeNext`.
-- Noms de commandes, sous-commandes et options **en anglais** (table §7.0 de la conception, elle fait foi). Tous les textes vus par les utilisateurs (réponses, embeds, erreurs) **en français**.
+- Noms de commandes, sous-commandes et options **en anglais** (table §7.0 de la conception, elle fait foi). Tous les textes vus sur Discord (réponses, embeds, erreurs, MP, logs du salon) **en anglais**. Le README et les logs console peuvent rester en français pour le propriétaire.
 - Toute donnée en BDD porte un `guild_id`. Commandes désactivées en MP (`setContexts(InteractionContextType.Guild)`).
 - Commandes de modération **sans** `default_member_permissions` : vérification dans le code uniquement.
-- Une erreur dans un handler ne fait jamais tomber le processus ; l'utilisateur reçoit en éphémère « Une erreur est survenue. »
+- Une erreur dans un handler ne fait jamais tomber le processus ; l'utilisateur reçoit en éphémère « Something went wrong. »
 - Secrets via `.env` : `DISCORD_TOKEN`, `CLIENT_ID`, `DEV_GUILD_ID` (optionnel), `DATABASE_PATH` (défaut `./data/bot.db`), `LOG_LEVEL` (défaut `info`). `.env` dans `.gitignore`, `.env.example` commité.
 - Limites Discord à respecter : raison d'audit log ≤ 512 caractères, valeur de champ d'embed ≤ 1024, description ≤ 4096 ; timeout ≤ 28 jours ; `/clear` 1–100 messages de moins de 14 jours ; `delete_days` 0–7.
 - Si `better-sqlite3` ne s'installe pas sur la version de Node présente (pas de binaire précompilé), s'arrêter et le signaler — ne pas changer de BDD sans accord.
@@ -24,10 +24,10 @@
 ## Review Focus
 
 1. **Le bot n'a pas la permission ou son rôle est sous la cible** → message d'erreur français clair, **aucun** cas créé, aucun MP envoyé. (Test : Task 4 `checkHierarchy` bot_too_low + Task 10 `runSanction` n'écrit rien si la vérif échoue.)
-2. **La cible a quitté le serveur** → `/ban` et `/unban` fonctionnent par ID ; `/kick`, `/timeout`, `/warn` répondent « Ce membre n'est pas sur le serveur. » (Task 10.)
+2. **La cible a quitté le serveur** → `/ban` et `/unban` fonctionnent par ID ; `/kick`, `/timeout`, `/warn` répondent « This member is not in the server. » (Task 10.)
 3. **MP fermés chez la cible** → la sanction s'applique quand même, le cas est créé. (Task 10 `runSanction` avec `sendDm` qui rejette.)
 4. **Raison ou contenu trop long** (raison de 2 000 caractères, message supprimé de 4 000) → tronqué avec « … », jamais de rejet d'API. (Task 3 `truncate` + Task 11 formateurs.)
-5. **Message supprimé hors cache** (partial) → log avec « contenu inconnu », pas de crash. (Task 11.)
+5. **Message supprimé hors cache** (partial) → log avec « unknown content », pas de crash. (Task 11.)
 
 ---
 
@@ -167,8 +167,8 @@ it('isole les serveurs', () => {
 
 **Interfaces:**
 - `truncate(text: string, max: number): string` — renvoie tel quel si `length ≤ max`, sinon `max - 1` caractères + `'…'`.
-- `parseDuration(input: string): number | null` — secondes. Unités `s`, `m`, `h`, `j` ou `d`, `w` ou `sem` ; combinables (`1h30m`) ; espaces et casse ignorés ; `null` si invalide ou total 0.
-- `formatDuration(seconds: number): string` — ex. `90061` → `'1 j 1 h 1 min 1 s'`, `600` → `'10 min'`.
+- `parseDuration(input: string): number | null` — secondes. Unités `s`, `m`, `h`, `d` (ou `j`), `w` ; combinables (`1h30m`) ; espaces et casse ignorés ; `null` si invalide ou total 0.
+- `formatDuration(seconds: number): string` — ex. `90061` → `'1d 1h 1m 1s'`, `600` → `'10m'`.
 - `MAX_TIMEOUT_SECONDS = 2_419_200` (28 j), exporté par `duration.ts`.
 - `createCooldown(ms: number): { tryConsume(key: string, now?: number): { ok: true } | { ok: false; retryAfterMs: number } }`.
 - `markBotAction(guildId: string, userId: string, type: 'ban'|'unban'|'kick', caseNumber: number, now?: number): void` ; `consumeBotAction(guildId, userId, type, now?): number | null` — renvoie le numéro de cas si marqué il y a ≤ 30 s, et l'efface ; sinon `null`. `resetBotActions(): void` pour les tests.
@@ -188,8 +188,8 @@ expect(parseDuration('1h30m')).toBe(5400);
 expect(parseDuration(' 1H 30M ')).toBe(5400);
 expect(parseDuration('2w')).toBe(1_209_600);
 for (const bad of ['', 'abc', '10', '0m', '-5m', '5x']) expect(parseDuration(bad)).toBeNull();
-expect(formatDuration(600)).toBe('10 min');
-expect(formatDuration(90061)).toBe('1 j 1 h 1 min 1 s');
+expect(formatDuration(600)).toBe('10m');
+expect(formatDuration(90061)).toBe('1d 1h 1m 1s');
 
 const cd = createCooldown(60_000);
 expect(cd.tryConsume('u1', 0)).toEqual({ ok: true });
@@ -225,7 +225,7 @@ expect(consumeBotAction('g', 'u', 'ban', 31_000)).toBeNull();
 - `type HierarchyInput = { actorId: string; actorTopPosition: number; actorIsOwner: boolean; targetId: string; targetTopPosition: number; ownerId: string; botTopPosition: number }`
 - `type HierarchyFailure = 'self' | 'owner' | 'actor_too_low' | 'bot_too_low'`
 - `checkHierarchy(i: HierarchyInput): { ok: true } | { ok: false; reason: HierarchyFailure }` — vérifiés dans cet ordre : `self`, `owner`, `actor_too_low` (`!actorIsOwner && actorTopPosition <= targetTopPosition`), `bot_too_low` (`botTopPosition <= targetTopPosition`).
-- `hierarchyMessage(reason: HierarchyFailure): string` — `self` : « Tu ne peux pas te sanctionner toi-même. » ; `owner` : « Impossible de sanctionner le propriétaire du serveur. » ; `actor_too_low` : « Ce membre a un rôle égal ou supérieur au tien. » ; `bot_too_low` : « Mon rôle est trop bas pour sanctionner ce membre. »
+- `hierarchyMessage(reason: HierarchyFailure): string` — `self` : « You can't sanction yourself. » ; `owner` : « You can't sanction the server owner. » ; `actor_too_low` : « This member has a role equal to or higher than yours. » ; `bot_too_low` : « My role is too low to sanction this member. »
 - `COMMAND_ACCESS: Record<string, { level: PermissionLevel; native?: bigint }>` :
   `warn|warnings|unwarn|timeout|untimeout` → moderator + ModerateMembers ; `clear` → moderator + ManageMessages ; `kick` → admin + KickMembers ; `ban|unban` → admin + BanMembers ; `config` → admin + ManageGuild ; `report` → everyone.
 
@@ -285,8 +285,8 @@ expect(checkHierarchy({ ...base, actorIsOwner: true, targetTopPosition: 10 })).t
 - `registry.ts` : `createRegistry(modules: Module[]): Registry` où
   `type Registry = { commandsJson(): RESTPostAPIApplicationCommandsJSONBody[]; handleInteraction(i: Interaction, ctx: BotContext): Promise<void>; attachEvents(client: Client, ctx: BotContext): void }`.
   - Lance une `Error` si deux commandes ont le même nom ou deux composants le même préfixe.
-  - `handleInteraction` : commande slash → vérifie `access` via `hasLevel` (acteur construit depuis `i.member`, config via `getGuildConfig`) ; refus → `replyError(i, "Tu n'as pas la permission d'utiliser cette commande.")`. Composant/modal → handler dont `customId` commence par `prefix + ':'`.
-  - Toute exception : `UserError` → `replyError(i, err.message)` ; autre → `logger.error` + `replyError(i, 'Une erreur est survenue.')`. Une erreur dans `replyError` elle-même est loguée et avalée.
+  - `handleInteraction` : commande slash → vérifie `access` via `hasLevel` (acteur construit depuis `i.member`, config via `getGuildConfig`) ; refus → `replyError(i, "You don't have permission to use this command.")`. Composant/modal → handler dont `customId` commence par `prefix + ':'`.
+  - Toute exception : `UserError` → `replyError(i, err.message)` ; autre → `logger.error` + `replyError(i, 'Something went wrong.')`. Une erreur dans `replyError` elle-même est loguée et avalée.
   - `attachEvents` : enregistre chaque `EventHandler` avec le même filet (`logger.error`, pas de rejet).
 
 - [ ] **Step 1: Écrire les tests qui échouent** — avec de fausses interactions (objets minimaux : `isChatInputCommand()`, `commandName`, `member`, `guildId`, `reply`/`followUp` espionnés via `vi.fn()`, `replied`, `deferred`) et `createDb(':memory:')`.
@@ -301,7 +301,7 @@ it("refuse un membre sans le niveau requis, sans exécuter", async () => {
 });
 it('transforme une UserError en réponse éphémère avec son message', async () => { /* reply contient le message */ });
 it('masque une erreur inattendue et la logue', async () => {
-  /* execute lance new Error('boom') → reply contient "Une erreur est survenue." et logger.error appelé */
+  /* execute lance new Error('boom') → reply contient "Something went wrong." et logger.error appelé */
 });
 it('utilise followUp si l’interaction est déjà différée', async () => { /* deferred: true → followUp appelé, pas reply */ });
 it('route un bouton par préfixe', async () => { /* customId "report:close:42" → handler prefix "report" */ });
@@ -362,10 +362,10 @@ it("un événement qui lance n'interrompt rien", async () => { /* emit sur un Ev
 **Interfaces:**
 - Consumes: `getGuildConfig`, `updateGuildConfig`, `addRole`, `removeRole` (Task 2) ; `COMMAND_ACCESS.config` (Task 4).
 - Commande `/config`, sous-commandes (§7.0) : `logs channel`, `modlogs channel`, `reports channel` (option `channel` de type salon textuel, **requise** ; pas d'option « désactiver » en phase 1 — décision de Claude, `/config … ` réécrit simplement la valeur), `modroles add|remove role`, `adminroles add|remove role` (groupes de sous-commandes), `dm enable|disable`, `view`.
-- `formatConfig(config: GuildConfig): string` — une ligne par réglage, salons en `<#id>`, rôles en `<@&id>`, valeur absente → « non défini », liste vide → « aucun », dm → « activé » / « désactivé ».
-- Réponses éphémères `successEmbed` (ex. « Salon des logs : <#id> »).
+- `formatConfig(config: GuildConfig): string` — une ligne par réglage, salons en `<#id>`, rôles en `<@&id>`, valeur absente → « not set », liste vide → « none », dm → « enabled » / « disabled ».
+- Réponses éphémères `successEmbed` (ex. « Log channel set to <#id> »).
 
-- [ ] **Step 1: Test qui échoue** sur `formatConfig` : config par défaut → contient « non défini » trois fois, « aucun » deux fois, « activé » ; config remplie → contient `<#c1>`, `<@&r1>`, « désactivé ».
+- [ ] **Step 1: Test qui échoue** sur `formatConfig` : config par défaut → contient « not set » trois fois, « none » deux fois, « enabled » ; config remplie → contient `<#c1>`, `<@&r1>`, « disabled ».
 - [ ] **Step 2: `npm test` → FAIL**
 - [ ] **Step 3: Implémenter `formatConfig` puis la commande**
 - [ ] **Step 4: `npm test` → PASS ; build OK**
@@ -432,25 +432,25 @@ expect(listActiveWarnings(db, 'g1', 'u')).toEqual([]);
   };
   runSanction(db: Db, plan: SanctionPlan, effects: SanctionEffects): Promise<ModCase>
   ```
-  Ordre : hiérarchie (échec → `UserError(hierarchyMessage)`, rien d'autre) → MP si `dmOnSanction` et type ∈ {ban, kick, timeout, warn} (rejet avalé) → `apply(truncate(reason ?? 'Aucune raison', 512))` (rejet → propagé, **pas de cas créé**) → `createCase` → `markBotAction` pour ban/unban/kick → `logCase` (rejet avalé). Renvoie le cas.
-- `sanctionDmText(type: CaseType, serverName: string, reason: string | null, durationSeconds?: number | null): string` — ex. « Tu as été banni de **Serveur**. Raison : … » ; timeout inclut `formatDuration`.
-- `caseEmbed(c: ModCase): EmbedBuilder` — titre « Cas #N — <type en français> », champs Membre / Modérateur / Raison (tronquée 1024) / Durée si présente.
-- Commandes (options §7.0) : chaque fichier construit `SanctionPlan` + `SanctionEffects` depuis l'interaction et répond en éphémère « Cas #N : <membre> <action>. »
-  - Cible absente du serveur : `ban` → `hierarchy: null`, ban par ID ; `unban` → vérifie que l'ID est banni sinon « Cet utilisateur n'est pas banni. » ; `kick`/`timeout`/`warn`/`untimeout` → `UserError('Ce membre n'est pas sur le serveur.')`.
-  - Avant `apply`, vérifier que le bot a la permission native ; sinon `UserError('Il me manque la permission « … ».')`.
-  - `timeout` : `parseDuration` ; `null` → « Durée invalide (ex. 10m, 2h, 1j). » ; > `MAX_TIMEOUT_SECONDS` → « Durée maximale : 28 jours. »
-  - `warnings` : liste éphémère « #N — date — raison » ou « Aucun avertissement actif. » ; `unwarn case:` → crée un cas `unwarn`.
-  - `clear amount:(1-100) member?` : `bulkDelete(…, true)` (filtre les messages > 14 j), un seul cas `clear` (`targetId` = membre ou `null`, raison « N messages supprimés »), réponse avec le nombre réellement supprimé.
+  Ordre : hiérarchie (échec → `UserError(hierarchyMessage)`, rien d'autre) → MP si `dmOnSanction` et type ∈ {ban, kick, timeout, warn} (rejet avalé) → `apply(truncate(reason ?? 'No reason provided', 512))` (rejet → propagé, **pas de cas créé**) → `createCase` → `markBotAction` pour ban/unban/kick → `logCase` (rejet avalé). Renvoie le cas.
+- `sanctionDmText(type: CaseType, serverName: string, reason: string | null, durationSeconds?: number | null): string` — ex. « You have been banned from **Server**. Reason: … » ; timeout inclut `formatDuration`.
+- `caseEmbed(c: ModCase): EmbedBuilder` — titre « Case #N — <Type> » (Ban, Unban, Kick, Timeout, Untimeout, Warn, Unwarn, Clear), champs Member / Moderator / Reason (tronquée 1024) / Duration si présente.
+- Commandes (options §7.0) : chaque fichier construit `SanctionPlan` + `SanctionEffects` depuis l'interaction et répond en éphémère « Case #N: <member> has been <action>. »
+  - Cible absente du serveur : `ban` → `hierarchy: null`, ban par ID ; `unban` → vérifie que l'ID est banni sinon « This user is not banned. » ; `kick`/`timeout`/`warn`/`untimeout` → `UserError("This member is not in the server.")`.
+  - Avant `apply`, vérifier que le bot a la permission native ; sinon `UserError('I am missing the « … » permission.')`.
+  - `timeout` : `parseDuration` ; `null` → « Invalid duration (e.g. 10m, 2h, 1d). » ; > `MAX_TIMEOUT_SECONDS` → « Maximum duration is 28 days. »
+  - `warnings` : liste éphémère « #N — date — reason » ou « No active warnings. » ; `unwarn case:` → crée un cas `unwarn`.
+  - `clear amount:(1-100) member?` : `bulkDelete(…, true)` (filtre les messages > 14 j), un seul cas `clear` (`targetId` = membre ou `null`, raison « N messages deleted »), réponse avec le nombre réellement supprimé.
 
 - [ ] **Step 1: Tests qui échouent** sur `runSanction` (effets = `vi.fn()`) :
 
 ```ts
 it('échec de hiérarchie : aucun MP, aucune application, aucun cas', async () => {
-  await expect(runSanction(db, { ...plan, hierarchy: { ...h, targetTopPosition: 99 } }, fx)).rejects.toThrow('Ce membre a un rôle égal ou supérieur au tien.');
+  await expect(runSanction(db, { ...plan, hierarchy: { ...h, targetTopPosition: 99 } }, fx)).rejects.toThrow('This member has a role equal to or higher than yours.');
   expect(fx.sendDm).not.toHaveBeenCalled(); expect(fx.apply).not.toHaveBeenCalled();
   expect(listActiveWarnings(db, 'g1', 't')).toEqual([]);
 });
-it('bot trop bas : message dédié, rien appliqué', async () => { /* botTopPosition ≤ target → 'Mon rôle est trop bas…' */ });
+it('bot trop bas : message dédié, rien appliqué', async () => { /* botTopPosition ≤ target → 'My role is too low…' */ });
 it('MP fermés : la sanction et le cas existent quand même', async () => {
   fx.sendDm.mockRejectedValue(new Error('Cannot send messages to this user'));
   const c = await runSanction(db, { ...plan, type: 'ban' }, fx);
@@ -472,7 +472,7 @@ it('marque les bans faits par le bot', async () => { /* après ban, consumeBotAc
 it("un échec d'envoi dans le salon des sanctions n'annule rien", async () => {});
 ```
 
-  Plus `sanctionDmText('timeout', 'S', null, 600)` contient « 10 min » et « Aucune raison ».
+  Plus `sanctionDmText('timeout', 'S', null, 600)` contient « 10m » et « No reason provided ».
 - [ ] **Step 2: `npm test` → FAIL**
 - [ ] **Step 3: Implémenter `sanction.ts`**
 - [ ] **Step 4: `npm test` → PASS**
@@ -492,28 +492,28 @@ it("un échec d'envoi dans le salon des sanctions n'annule rien", async () => {}
 **Interfaces:**
 - Consumes: `getGuildConfig` (Task 2), `consumeBotAction` (Task 3), `truncate` (Task 3), `infoEmbed`/`COLORS` (Task 5).
 - `format.ts` — fonctions pures renvoyant `EmbedBuilder` :
-  `messageDeleted(m: { authorTag: string | null; authorId: string | null; channelId: string; content: string | null; attachmentCount: number })` — contenu `null` → « contenu inconnu », auteur `null` → « inconnu » ; contenu tronqué à 1024.
+  `messageDeleted(m: { authorTag: string | null; authorId: string | null; channelId: string; content: string | null; attachmentCount: number })` — contenu `null` → « unknown content », auteur `null` → « unknown » ; contenu tronqué à 1024.
   `messageEdited(m: { authorTag; authorId; channelId; url: string; before: string | null; after: string })`.
-  `memberJoined(u: { tag; id; createdAt: Date }, now: Date)` — affiche l'âge du compte (« compte créé il y a 3 j »).
+  `memberJoined(u: { tag; id; createdAt: Date }, now: Date)` — affiche l'âge du compte (« account created 3d ago »).
   `memberLeft(u: { tag; id; roleIds: string[] })`.
-  `banChanged(kind: 'ban' | 'unban', u: { tag; id }, viaBotCase: number | null)` — si `viaBotCase` : description courte « via le bot, cas #N ».
+  `banChanged(kind: 'ban' | 'unban', u: { tag; id }, viaBotCase: number | null)` — si `viaBotCase` : description courte « via the bot, case #N ».
   `roleChanged(kind: 'create' | 'delete' | 'update', r: { name; id }, changes: string[])`, `channelChanged(kind, c: { name; id }, changes: string[])`, `memberRolesChanged(u, added: string[], removed: string[])`, `nicknameChanged(u, before: string | null, after: string | null)`.
 - `index.ts` : écouteurs `messageDelete`, `messageUpdate` (ignorer si contenu identique, ex. embed ajouté), `guildMemberAdd`, `guildMemberRemove`, `guildBanAdd`, `guildBanRemove` (avec `consumeBotAction`), `roleCreate/Delete/Update`, `channelCreate/Delete/Update`, `guildMemberUpdate` (rôles + pseudo). Rien si `logChannelId` absent. Messages d'auteurs bots ignorés.
 
 - [ ] **Step 1: Tests qui échouent**
 
 ```ts
-expect(messageDeleted({ authorTag: null, authorId: null, channelId: 'c', content: null, attachmentCount: 0 }).toJSON().description).toContain('contenu inconnu');
+expect(messageDeleted({ authorTag: null, authorId: null, channelId: 'c', content: null, attachmentCount: 0 }).toJSON().description).toContain('unknown content');
 const long = messageDeleted({ authorTag: 'a', authorId: '1', channelId: 'c', content: 'x'.repeat(4000), attachmentCount: 0 }).toJSON();
 expect(JSON.stringify(long).length).toBeLessThan(6000); // aucun champ ne dépasse les limites Discord
-expect(banChanged('ban', { tag: 'a', id: '1' }, 12).toJSON().description).toContain('cas #12');
-expect(memberJoined({ tag: 'a', id: '1', createdAt: new Date('2026-12-07') }, new Date('2026-12-10')).toJSON().description).toContain('3 j');
+expect(banChanged('ban', { tag: 'a', id: '1' }, 12).toJSON().description).toContain('case #12');
+expect(memberJoined({ tag: 'a', id: '1', createdAt: new Date('2026-12-07') }, new Date('2026-12-10')).toJSON().description).toContain('3d');
 ```
 
 - [ ] **Step 2: `npm test` → FAIL**
 - [ ] **Step 3: Implémenter `format.ts` puis `index.ts`**
 - [ ] **Step 4: `npm test` → PASS ; build OK**
-- [ ] **Step 5: Vérification manuelle** : supprimer/éditer un message, redémarrer le bot puis supprimer un ancien message (→ « contenu inconnu »), arrivée/départ, ban via le bot (→ log court « cas #N ») et ban manuel (→ log complet), rôles, salons, pseudo.
+- [ ] **Step 5: Vérification manuelle** : supprimer/éditer un message, redémarrer le bot puis supprimer un ancien message (→ « unknown content »), arrivée/départ, ban via le bot (→ log court « case #N ») et ban manuel (→ log complet), rôles, salons, pseudo.
 - [ ] **Step 6: Commit** `feat(logs): logs du serveur`
 
 ---
@@ -530,8 +530,8 @@ expect(memberJoined({ tag: 'a', id: '1', createdAt: new Date('2026-12-07') }, ne
 - `reportCooldown = createCooldown(60_000)` exporté ; clé `guildId:userId`.
 - `buildReportEmbed(r: { reporterId: string; targetId: string; reason: string; messageUrl?: string; messageContent?: string | null }): EmbedBuilder` exporté.
 - `/report member reason` et menu contextuel message « Report message » (ouvre un modal demandant la raison, préfixe de composant `report`).
-- Sans `reportChannelId` → éphémère « Les signalements ne sont pas activés sur ce serveur. » ; cooldown actif → « Attends encore N s avant un nouveau signalement. » ; sinon embed dans le salon + éphémère « Signalement envoyé, merci. »
-- On ne peut pas se signaler soi-même ni signaler un bot (« Tu ne peux pas signaler ce membre. »).
+- Sans `reportChannelId` → éphémère « Reports are not enabled on this server. » ; cooldown actif → « Please wait N s before sending another report. » ; sinon embed dans le salon + éphémère « Report sent, thank you. »
+- On ne peut pas se signaler soi-même ni signaler un bot (« You can't report this member. »).
 
 - [ ] **Step 1: Tests qui échouent** sur `buildReportEmbed` (contient le lien du message s'il est fourni, contenu tronqué à 1024, raison présente) et sur `reportCooldown` (second signalement dans la minute refusé, autre serveur autorisé).
 - [ ] **Step 2: `npm test` → FAIL**

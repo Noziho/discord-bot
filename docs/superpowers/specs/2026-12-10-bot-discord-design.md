@@ -25,7 +25,7 @@ utilisable dès que le socle et la modération sont fusionnés.
 - **Musique : exclue du projet** (décision du propriétaire).
 - Dashboard web (phase 2).
 - Sharding (inutile sous ~2 500 serveurs).
-- Traduction multilingue : messages en français uniquement.
+- Traduction multilingue : textes du bot en anglais uniquement (décision du propriétaire).
 
 **Anti-objectifs (échec même si « ça marche »)**
 - Toute fonction bloquée derrière un paiement ou une limite.
@@ -113,7 +113,7 @@ dossier et l'ajouter à la liste du registre. Aucun module n'importe un autre mo
 ils partagent seulement `core/` et `db/`.
 
 **Robustesse** : chaque handler est exécuté dans un `try/catch` du registre ; en cas
-d'erreur, l'utilisateur reçoit un message éphémère « Une erreur est survenue » et
+d'erreur, l'utilisateur reçoit un message éphémère « Something went wrong. » et
 l'erreur est loguée. `unhandledRejection` / `uncaughtException` sont logués sans
 arrêter le processus (sauf erreur fatale au démarrage).
 
@@ -151,8 +151,10 @@ admin (rôle admin du bot ou permission « Gérer le serveur »), sauf mention c
 
 ### 7.0 Langue des commandes (décision du propriétaire)
 
-**Noms de commandes, sous-commandes et options : en anglais.** Les réponses du bot,
-embeds, formulaires et messages restent en français. Dans la suite du document, les
+**Tout ce que le bot affiche sur Discord est en anglais** : noms de commandes,
+sous-commandes, options, réponses, embeds, formulaires, MP, messages de bienvenue par
+défaut, images générées, logs du salon, mots du pendu. Les textes cités en français
+ailleurs dans ce document sont à traduire en anglais. Le README reste en français. Dans la suite du document, les
 noms de commandes écrits en français sont remplacés par ceux de ce tableau, qui fait
 foi :
 
@@ -362,7 +364,7 @@ foi :
 
 ### 7.19 Mini-jeux (ouverts à tous)
 - À deux (défi avec bouton Accepter) : morpion, puissance 4, pierre-feuille-ciseaux.
-- Seul : pendu (mots français), devine le nombre.
+- Seul : pendu (mots anglais), devine le nombre.
 - Interface par boutons ; partie annulée après 2 min d'inactivité.
 - Les jeux de groupe de type Mafia ou cache-cache ne sont pas inclus (à rediscuter).
 
@@ -414,7 +416,7 @@ gratuit + Dockerfile.
 
 - Structure interne exacte des fichiers de chaque module.
 - Couleurs et mise en forme des embeds.
-- Formulation exacte des messages (en français).
+- Formulation exacte des messages (en anglais).
 - Choix de la librairie de parsing des durées (ou implémentation maison).
 - Schéma exact des tables des modules 7.4 à 7.19.
 
