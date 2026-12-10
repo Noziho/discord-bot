@@ -1,0 +1,38 @@
+import { InteractionContextType, SlashCommandBuilder } from 'discord.js';
+import { UserError } from '../../../core/errors.js';
+import type { SlashCommand } from '../../../core/module.js';
+import { COMMAND_ACCESS } from '../../../core/permissions.js';
+import { sanctionMember } from '../discord.js';
+
+export const unbanCommand: SlashCommand = {
+	data: new SlashCommandBuilder()
+		.setName('unban')
+		.setDescription('Unban a user')
+		.setContexts(InteractionContextType.Guild)
+		.addUserOption((o) =>
+			o.setName('member').setDescription('The user to unban').setRequired(true),
+		)
+		.addStringOption((o) =>
+			o.setName('reason').setDescription('Reason').setMaxLength(1000),
+		),
+	access: COMMAND_ACCESS.unban,
+	async execute(i, ctx) {
+		const user = i.options.getUser('member', true);
+		const guild = i.guild;
+		if (!guild) throw new UserError('This command only works in a server.');
+		const ban = await guild.bans.fetch(user.id).catch(() => null);
+		if (!ban) throw new UserError('This user is not banned.');
+		await sanctionMember(i, ctx, {
+			type: 'unban',
+			verb: 'unbanned',
+			user,
+			reason: i.options.getString('reason'),
+			botPermission: COMMAND_ACCESS.unban?.native,
+			requireMember: false,
+			sendDm: false,
+			apply: async (auditReason) => {
+				await guild.members.unban(user.id, auditReason);
+			},
+		});
+	},
+};

@@ -1,0 +1,156 @@
+import {
+	type ChatInputCommandInteraction,
+	type Guild,
+	type GuildMember,
+	MessageFlags,
+	PermissionsBitField,
+	type User,
+} from 'discord.js';
+import { successEmbed } from '../../core/embeds.js';
+import { UserError } from '../../core/errors.js';
+import type { BotContext } from '../../core/module.js';
+import type { HierarchyInput } from '../../core/permissions.js';
+import { getGuildConfig } from '../../db/guild-config.js';
+import type { CaseType, ModCase } from './cases.js';
+import { caseEmbed, runSanction, type SanctionEffects } from './sanction.js';
+
+export type GuildContext = {
+	guild: Guild;
+	actor: GuildMember;
+	me: GuildMember;
+};
+
+export async function requireGuildContext(
+	i: ChatInputCommandInteraction,
+): Promise<GuildContext> {
+	const guild = i.guild;
+	if (!guild) throw new UserError('This command only works in a server.');
+	const [actor, me] = await Promise.all([
+		guild.members.fetch(i.user.id),
+		guild.members.fetchMe(),
+	]);
+	return { guild, actor, me };
+}
+
+export function fetchMember(
+	guild: Guild,
+	userId: string,
+): Promise<GuildMember | null> {
+	return guild.members.fetch(userId).catch(() => null);
+}
+
+export function buildHierarchy(
+	g: GuildContext,
+	target: GuildMember,
+): HierarchyInput {
+	return {
+		actorId: g.actor.id,
+		actorTopPosition: g.actor.roles.highest.position,
+		actorIsOwner: g.actor.id === g.guild.ownerId,
+		targetId: target.id,
+		targetTopPosition: target.roles.highest.position,
+		ownerId: g.guild.ownerId,
+		botTopPosition: g.me.roles.highest.position,
+	};
+}
+
+function humanizePermission(native: bigint): string {
+	const name = new PermissionsBitField(native).toArray()[0] ?? 'required';
+	return name.replace(/([a-z])([A-Z])/g, '$1 $2');
+}
+
+export function assertBotPermission(
+	permissions: Readonly<PermissionsBitField>,
+	native: bigint,
+): void {
+	if (!permissions.has(native)) {
+		throw new UserError(
+			`I am missing the « ${humanizePermission(native)} » permission.`,
+		);
+	}
+}
+
+export async function postCaseToModLog(
+	ctx: BotContext,
+	guild: Guild,
+	c: ModCase,
+): Promise<void> {
+	const channelId = getGuildConfig(ctx.db, guild.id).modLogChannelId;
+	if (!channelId) return;
+	const channel = await guild.channels.fetch(channelId).catch(() => null);
+	if (!channel || !channel.isTextBased()) return;
+	await channel.send({ embeds: [caseEmbed(c)] });
+}
+
+export type MemberSanctionOptions = {
+	type: CaseType;
+	/** Past-tense phrase used in the reply: "Case #1: <@x> has been <verb>." */
+	verb: string;
+	user: User;
+	reason: string | null;
+	durationSeconds?: number | null;
+	/** Native permission the bot needs, if any. */
+	botPermission?: bigint;
+	/** When the target is absent: true → UserError, false → proceed without hierarchy (ban by ID). */
+	requireMember: boolean;
+	apply(
+		auditReason: string,
+		member: GuildMember | null,
+		guild: Guild,
+	): Promise<void>;
+	sendDm?: boolean;
+};
+
+export async function sanctionMember(
+	i: ChatInputCommandInteraction,
+	ctx: BotContext,
+	opts: MemberSanctionOptions,
+): Promise<ModCase> {
+	const g = await requireGuildContext(i);
+	const member = await fetchMember(g.guild, opts.user.id);
+	if (!member && opts.requireMember) {
+		throw new UserError('This member is not in the server.');
+	}
+	if (opts.botPermission !== undefined) {
+		assertBotPermission(g.me.permissions, opts.botPermission);
+	}
+	const config = getGuildConfig(ctx.db, g.guild.id);
+	const effects: SanctionEffects = {
+		sendDm: async (text) => {
+			await opts.user.send(text);
+		},
+		apply: (auditReason) => opts.apply(auditReason, member, g.guild),
+		logCase: (c) => postCaseToModLog(ctx, g.guild, c),
+	};
+	const created = await runSanction(
+		ctx.db,
+		{
+			guildId: g.guild.id,
+			type: opts.type,
+			targetId: opts.user.id,
+			moderatorId: i.user.id,
+			reason: opts.reason,
+			durationSeconds: opts.durationSeconds ?? null,
+			hierarchy: member ? buildHierarchy(g, member) : null,
+			dmOnSanction: config.dmOnSanction && opts.sendDm !== false,
+			serverName: g.guild.name,
+		},
+		effects,
+	);
+	await replyCase(i, created, opts.user.id, opts.verb);
+	return created;
+}
+
+export async function replyCase(
+	i: ChatInputCommandInteraction,
+	c: ModCase,
+	userId: string,
+	verb: string,
+): Promise<void> {
+	await i.reply({
+		embeds: [
+			successEmbed(`Case #${c.caseNumber}: <@${userId}> has been ${verb}.`),
+		],
+		flags: MessageFlags.Ephemeral,
+	});
+}
