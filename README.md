@@ -1,2 +1,81 @@
 # discord-bot
-Bot Discord multi-fonctions gratuit (modération, tickets, niveaux, musique...)
+
+Bot Discord multi-fonctions et gratuit (modération pour commencer, d'autres modules ensuite).
+Ce guide est pensé pour le propriétaire du bot, pas besoin d'être développeur.
+
+## 1. Créer l'application sur Discord
+
+1. Va sur le [portail développeur Discord](https://discord.com/developers/applications) et clique sur **New Application**.
+2. Donne un nom à ton bot, puis valide.
+3. Dans **General Information**, copie l'**Application ID** : c'est ton `CLIENT_ID`.
+4. Ouvre l'onglet **Bot** :
+   - clique sur **Reset Token** puis copie le token : c'est ton `DISCORD_TOKEN`. Ne le partage jamais et ne le publie nulle part ;
+   - dans **Privileged Gateway Intents**, active **Server Members Intent** et **Message Content Intent**, puis enregistre.
+
+## 2. Inviter le bot sur ton serveur
+
+Remplace `<CLIENT_ID>` par ton Application ID et ouvre le lien dans ton navigateur :
+
+```
+https://discord.com/oauth2/authorize?client_id=<CLIENT_ID>&scope=bot%20applications.commands&permissions=8
+```
+
+Ce lien demande les scopes `bot` et `applications.commands`, avec la permission Administrateur (`permissions=8`).
+Choisis ton serveur et autorise.
+
+## 3. Configurer le projet
+
+Il faut [Node.js](https://nodejs.org/) version 22 ou plus récente.
+
+1. Copie `.env.example` en `.env`.
+2. Remplis `.env` :
+   - `DISCORD_TOKEN` : le token du bot (étape 1) ;
+   - `CLIENT_ID` : l'Application ID (étape 1) ;
+   - `DEV_GUILD_ID` (optionnel) : l'identifiant de ton serveur de test (voir plus bas) ;
+   - `DATABASE_PATH` : chemin de la base de données (défaut `./data/bot.db`) ;
+   - `LOG_LEVEL` : niveau de logs (défaut `info`).
+3. Installe les dépendances :
+
+```
+npm install
+```
+
+## 4. Déployer les commandes
+
+```
+npm run deploy
+```
+
+- Si `DEV_GUILD_ID` est rempli, les commandes sont enregistrées **uniquement sur ce serveur** et apparaissent **instantanément**. Idéal pour tester.
+  (Pour obtenir l'ID : Paramètres Discord > Avancés > Mode développeur, puis clic droit sur le serveur > Copier l'identifiant.)
+- Si `DEV_GUILD_ID` est vide, les commandes sont déployées **globalement** sur tous les serveurs du bot. Cela peut prendre jusqu'à environ une heure avant qu'elles apparaissent.
+
+Relance cette commande chaque fois que les commandes du bot changent.
+
+## 5. Lancer le bot
+
+- Développement (redémarre automatiquement à chaque modification) :
+
+```
+npm run dev
+```
+
+- Production :
+
+```
+npm run build && npm start
+```
+
+Quand tout va bien, la console affiche `Connecté en tant que <nom du bot>`.
+
+## 6. Tests
+
+```
+npm test
+```
+
+## Dépannage
+
+- Le bot s'arrête au démarrage en citant une variable : elle manque dans `.env` (par exemple `DISCORD_TOKEN`).
+- `Used disallowed intents` : les intents **Server Members** et **Message Content** ne sont pas activés dans le portail (étape 1).
+- Les commandes n'apparaissent pas : relance `npm run deploy` et vérifie `CLIENT_ID` et `DEV_GUILD_ID`.
