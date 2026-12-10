@@ -58,7 +58,7 @@
 
 **⚠️ Pas encore testé sur un vrai serveur Discord** : il faut que tu crées l'application et mettes le token dans `.env` (voir le README).
 
-## 4. Étape 3 : utilitaires et embeds — terminée (branche `feat/utilitaires-embeds`, pas encore fusionnée)
+## 4. Étape 3 : utilitaires et embeds — terminée (fusionnée dans `main`)
 
 - **Utilitaires (tout le monde, réponses publiques) :** `/user` (compte, arrivée, rôles ; marche aussi hors serveur), `/avatar`, `/server`, `/ping`, `/botinfo`.
 - **Embeds (niveau admin ou « Gérer le serveur ») :**
