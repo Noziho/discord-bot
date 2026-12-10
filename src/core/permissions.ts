@@ -89,6 +89,7 @@ export const COMMAND_ACCESS: Record<
 	ban: { level: 'admin', native: PermissionFlagsBits.BanMembers },
 	unban: { level: 'admin', native: PermissionFlagsBits.BanMembers },
 	config: { level: 'native', native: PermissionFlagsBits.ManageGuild },
+	embed: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	report: { level: 'everyone' },
 	user: { level: 'everyone' },
 	avatar: { level: 'everyone' },
