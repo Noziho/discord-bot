@@ -1,7 +1,7 @@
 # Bot Discord multi-fonctions — Conception (phase 1 : le bot complet)
 
 Date : 2026-12-10
-Statut : en attente de validation
+Statut : validé par le propriétaire le 2026-12-10
 
 ## 1. Intention
 
@@ -145,10 +145,38 @@ développeur. Tables du socle et de la modération :
 
 ## 7. Fonctions de la phase 1
 
-Les modules 7.1 à 7.3 (config, modération, logs, signalement) sont validés. Les
-sections 7.4 et suivantes sont **des propositions de Claude**, à corriger par le
-propriétaire. Toute commande de configuration d'un module est réservée au niveau
+Toutes les sections 7.x sont validées par le propriétaire (7.4 et suivantes ont été
+proposées par Claude et acceptées telles quelles). Toute commande de configuration d'un module est réservée au niveau
 admin (rôle admin du bot ou permission « Gérer le serveur »), sauf mention contraire.
+
+### 7.0 Langue des commandes (décision du propriétaire)
+
+**Noms de commandes, sous-commandes et options : en anglais.** Les réponses du bot,
+embeds, formulaires et messages restent en français. Dans la suite du document, les
+noms de commandes écrits en français sont remplacés par ceux de ce tableau, qui fait
+foi :
+
+| Module | Commandes |
+|---|---|
+| Config | `/config logs` `modlogs` `reports` `modroles add/remove` `adminroles add/remove` `dm enable/disable` `view` |
+| Modération | `/ban` `/unban` `/kick` `/timeout` `/untimeout` `/warn` `/warnings` `/unwarn` `/clear` — options `member`, `reason`, `duration`, `amount`, `case`, `delete_days` |
+| Signalement | `/report` ; menu contextuel « Report message » |
+| Utilitaires | `/user` `/avatar` `/server` `/ping` `/botinfo` |
+| Embeds | `/embed create` `edit` `button add` |
+| Bienvenue | `/welcome channel` `message` `image enable/disable` `background` `autorole add/remove` `dm` `test` ; `/goodbye …` ; `/boost` |
+| Rôles | `/roles panel create` `panel add` `reaction add` ; `/color` ; `/color palette add/remove` |
+| Niveaux | `/levels reward add/remove` `exclude` `multiplier` `announce` ; `/rank` ; `/top` ; `/xp give/remove/reset` |
+| Tickets | `/tickets panel create` `category add` ; `/ticket add/remove/rename/close` |
+| Candidatures | `/application create` `question add` `panel` `list` `delete` |
+| Giveaways | `/giveaway start/end/reroll/list/cancel` — options `prize`, `duration`, `winners`, `required_role`, `required_level` |
+| AutoMod | `/automod enable/disable/action/exempt/words/links` |
+| Protection | `/protection antiraid` `antinuke` `botblock` `trust add/remove` |
+| Sauvegardes | `/backup create/list/info/load/delete/schedule` |
+| Vocal | `/voice hub create` `rename` `limit` `lock` `unlock` `invite` `kick` `transfer` ; `/counter create/delete` |
+| Réponses auto | `/autoresponse add/list/remove` |
+| Automatisations | `/automation create/list/enable/disable/delete` |
+| Stats | `/stats server` `member` |
+| Jeux | `/tictactoe` `/connect4` `/rps` `/hangman` `/guess` |
 
 ### 7.1–7.3 Config, modération, logs, signalement
 
@@ -287,8 +315,8 @@ admin (rôle admin du bot ou permission « Gérer le serveur »), sauf mention c
 - Blocage des bots : un bot ajouté par quelqu'un hors de la liste de confiance est
   expulsé automatiquement.
 - Anti-nuke : au-delà de 3 suppressions de salons, 3 suppressions de rôles ou 5 bans
-  en 1 minute par une même personne (hors liste de confiance) → **voir question
-  ouverte §12**.
+  en 1 minute par une même personne (hors liste de confiance) → retrait de tous ses
+  rôles + alerte au propriétaire (voir §11).
 - `/protection confiance ajouter|retirer membre:` — réservé au propriétaire du serveur.
 
 ### 7.14 Sauvegardes
@@ -390,8 +418,7 @@ gratuit + Dockerfile.
 - Choix de la librairie de parsing des durées (ou implémentation maison).
 - Schéma exact des tables des modules 7.4 à 7.19.
 
-## 12. Questions ouvertes
-
-- **Anti-nuke** : que fait le bot quand une personne dépasse les limites (ex. supprime
-  3 salons en 1 minute) ? Retirer tous ses rôles, l'expulser, la bannir, ou seulement
-  alerter le propriétaire ?
+- **Anti-nuke** (non tranché par le propriétaire, proposition de Claude retenue) :
+  quand une personne dépasse les limites, le bot lui retire tous ses rôles et alerte
+  le propriétaire du serveur en MP et dans le salon des sanctions. Réglable plus tard
+  via `/protection antinuke action:(strip_roles|kick|ban|alert)`.
