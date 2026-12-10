@@ -149,6 +149,32 @@ describe('runSanction', () => {
 	});
 });
 
+describe('runSanction without hierarchy', () => {
+	const noH = (extra: Partial<SanctionPlan>): SanctionPlan => ({
+		...plan,
+		type: 'ban',
+		hierarchy: null,
+		ownerId: 'o',
+		...extra,
+	});
+	it('refuses banning yourself by ID', async () => {
+		await expect(runSanction(db, noH({ targetId: 'm' }), fx)).rejects.toThrow(
+			"You can't sanction yourself.",
+		);
+		expect(fx.apply).not.toHaveBeenCalled();
+	});
+	it('refuses banning the owner by ID', async () => {
+		await expect(runSanction(db, noH({ targetId: 'o' }), fx)).rejects.toThrow(
+			"You can't sanction the server owner.",
+		);
+		expect(fx.apply).not.toHaveBeenCalled();
+	});
+	it('allows an unrelated absent target', async () => {
+		await runSanction(db, noH({ targetId: 'x' }), fx);
+		expect(fx.apply).toHaveBeenCalled();
+	});
+});
+
 describe('sanctionDmText', () => {
 	it('timeout includes duration and default reason', () => {
 		const t = sanctionDmText('timeout', 'S', null, 600);

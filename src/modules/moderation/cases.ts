@@ -90,3 +90,19 @@ export function deactivateWarning(
 		.get();
 	return updated ?? null;
 }
+
+export function getCase(
+	db: Db,
+	guildId: string,
+	caseNumber: number,
+): ModCase | null {
+	return (
+		db
+			.select()
+			.from(modCase)
+			.where(
+				and(eq(modCase.guildId, guildId), eq(modCase.caseNumber, caseNumber)),
+			)
+			.get() ?? null
+	);
+}

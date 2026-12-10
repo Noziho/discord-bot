@@ -24,6 +24,8 @@ export type SanctionPlan = {
 	dmOnSanction: boolean;
 	/** Used in the DM text. */
 	serverName?: string;
+	/** Guild owner id; enables the self/owner guard when `hierarchy` is null. */
+	ownerId?: string;
 };
 
 export type SanctionEffects = {
@@ -43,6 +45,12 @@ export async function runSanction(
 	if (plan.hierarchy) {
 		const check = checkHierarchy(plan.hierarchy);
 		if (!check.ok) throw new UserError(hierarchyMessage(check.reason));
+	} else if (plan.type !== 'unban') {
+		// Target not resolved as a member (e.g. ban by ID): still refuse self/owner.
+		if (plan.targetId === plan.moderatorId)
+			throw new UserError(hierarchyMessage('self'));
+		if (plan.ownerId && plan.targetId === plan.ownerId)
+			throw new UserError(hierarchyMessage('owner'));
 	}
 
 	if (plan.dmOnSanction && DM_TYPES.includes(plan.type)) {

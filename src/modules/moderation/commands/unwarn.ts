@@ -2,9 +2,18 @@ import { InteractionContextType, SlashCommandBuilder } from 'discord.js';
 import { UserError } from '../../../core/errors.js';
 import type { SlashCommand } from '../../../core/module.js';
 import { COMMAND_ACCESS } from '../../../core/permissions.js';
-import { deactivateWarning } from '../cases.js';
-import { postCaseToModLog, replyCase } from '../discord.js';
+import { deactivateWarning, getCase } from '../cases.js';
+import {
+	buildHierarchy,
+	ensureDeferred,
+	fetchMember,
+	postCaseToModLog,
+	replyCase,
+	requireGuildContext,
+} from '../discord.js';
 import { runSanction } from '../sanction.js';
+
+const NO_WARNING = 'No active warning with this case number.';
 
 export const unwarnCommand: SlashCommand = {
 	data: new SlashCommandBuilder()
@@ -23,38 +32,42 @@ export const unwarnCommand: SlashCommand = {
 		),
 	access: COMMAND_ACCESS.unwarn,
 	async execute(i, ctx) {
-		const guild = i.guild;
-		if (!guild) throw new UserError('This command only works in a server.');
-		const warn = deactivateWarning(
-			ctx.db,
-			guild.id,
-			i.options.getInteger('case', true),
-		);
-		if (!warn?.targetId) {
-			throw new UserError('No active warning with this case number.');
+		await ensureDeferred(i);
+		const g = await requireGuildContext(i);
+		const caseNumber = i.options.getInteger('case', true);
+		const warn = getCase(ctx.db, g.guild.id, caseNumber);
+		if (warn?.type !== 'warn' || !warn.active || !warn.targetId) {
+			throw new UserError(NO_WARNING);
 		}
+		const targetId = warn.targetId;
+		const member = await fetchMember(g.guild, targetId);
 		const created = await runSanction(
 			ctx.db,
 			{
-				guildId: guild.id,
+				guildId: g.guild.id,
 				type: 'unwarn',
-				targetId: warn.targetId,
+				targetId,
 				moderatorId: i.user.id,
 				reason: i.options.getString('reason'),
-				hierarchy: null,
+				hierarchy: member ? buildHierarchy(g, member) : null,
 				dmOnSanction: false,
+				ownerId: g.guild.ownerId,
 			},
 			{
 				sendDm: async () => {},
-				apply: async () => {},
-				logCase: (c) => postCaseToModLog(ctx, guild, c),
+				apply: async () => {
+					if (!deactivateWarning(ctx.db, g.guild.id, caseNumber)) {
+						throw new UserError(NO_WARNING);
+					}
+				},
+				logCase: (c) => postCaseToModLog(ctx, g.guild, c),
 			},
 		);
 		await replyCase(
 			i,
 			created,
-			warn.targetId,
-			`unwarned (warning #${warn.caseNumber} removed)`,
+			targetId,
+			`unwarned (warning #${caseNumber} removed)`,
 		);
 	},
 };

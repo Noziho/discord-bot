@@ -2,7 +2,7 @@ import { InteractionContextType, SlashCommandBuilder } from 'discord.js';
 import { UserError } from '../../../core/errors.js';
 import type { SlashCommand } from '../../../core/module.js';
 import { COMMAND_ACCESS } from '../../../core/permissions.js';
-import { sanctionMember } from '../discord.js';
+import { ensureDeferred, sanctionMember } from '../discord.js';
 
 export const unbanCommand: SlashCommand = {
 	data: new SlashCommandBuilder()
@@ -20,6 +20,7 @@ export const unbanCommand: SlashCommand = {
 		const user = i.options.getUser('member', true);
 		const guild = i.guild;
 		if (!guild) throw new UserError('This command only works in a server.');
+		await ensureDeferred(i);
 		const ban = await guild.bans.fetch(user.id).catch(() => null);
 		if (!ban) throw new UserError('This user is not banned.');
 		await sanctionMember(i, ctx, {

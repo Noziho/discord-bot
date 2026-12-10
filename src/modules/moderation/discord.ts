@@ -1,5 +1,6 @@
 import {
 	type ChatInputCommandInteraction,
+	DiscordAPIError,
 	type Guild,
 	type GuildMember,
 	MessageFlags,
@@ -32,11 +33,33 @@ export async function requireGuildContext(
 	return { guild, actor, me };
 }
 
-export function fetchMember(
+const UNKNOWN_MEMBER = 10007;
+const UNKNOWN_USER = 10013;
+
+/** Null only when the member is genuinely absent; other errors propagate. */
+export async function fetchMember(
 	guild: Guild,
 	userId: string,
 ): Promise<GuildMember | null> {
-	return guild.members.fetch(userId).catch(() => null);
+	try {
+		return await guild.members.fetch(userId);
+	} catch (error) {
+		if (
+			error instanceof DiscordAPIError &&
+			(error.code === UNKNOWN_MEMBER || error.code === UNKNOWN_USER)
+		) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+export async function ensureDeferred(
+	i: ChatInputCommandInteraction,
+): Promise<void> {
+	if (!i.deferred && !i.replied) {
+		await i.deferReply({ flags: MessageFlags.Ephemeral });
+	}
 }
 
 export function buildHierarchy(
@@ -78,7 +101,7 @@ export async function postCaseToModLog(
 	const channelId = getGuildConfig(ctx.db, guild.id).modLogChannelId;
 	if (!channelId) return;
 	const channel = await guild.channels.fetch(channelId).catch(() => null);
-	if (!channel || !channel.isTextBased()) return;
+	if (!channel?.isTextBased()) return;
 	await channel.send({ embeds: [caseEmbed(c)] });
 }
 
@@ -106,6 +129,7 @@ export async function sanctionMember(
 	ctx: BotContext,
 	opts: MemberSanctionOptions,
 ): Promise<ModCase> {
+	await ensureDeferred(i);
 	const g = await requireGuildContext(i);
 	const member = await fetchMember(g.guild, opts.user.id);
 	if (!member && opts.requireMember) {
@@ -134,6 +158,7 @@ export async function sanctionMember(
 			hierarchy: member ? buildHierarchy(g, member) : null,
 			dmOnSanction: config.dmOnSanction && opts.sendDm !== false,
 			serverName: g.guild.name,
+			ownerId: g.guild.ownerId,
 		},
 		effects,
 	);
@@ -147,10 +172,10 @@ export async function replyCase(
 	userId: string,
 	verb: string,
 ): Promise<void> {
-	await i.reply({
+	await ensureDeferred(i);
+	await i.editReply({
 		embeds: [
 			successEmbed(`Case #${c.caseNumber}: <@${userId}> has been ${verb}.`),
 		],
-		flags: MessageFlags.Ephemeral,
 	});
 }
