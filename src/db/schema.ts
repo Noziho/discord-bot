@@ -1,0 +1,66 @@
+import {
+	index,
+	integer,
+	sqliteTable,
+	text,
+	uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
+
+export const guildConfig = sqliteTable('guild_config', {
+	guildId: text('guild_id').primaryKey(),
+	logChannelId: text('log_channel_id'),
+	modLogChannelId: text('mod_log_channel_id'),
+	reportChannelId: text('report_channel_id'),
+	modRoleIds: text('mod_role_ids').notNull().default('[]'),
+	adminRoleIds: text('admin_role_ids').notNull().default('[]'),
+	dmOnSanction: integer('dm_on_sanction', { mode: 'boolean' })
+		.notNull()
+		.default(true),
+	updatedAt: integer('updated_at', { mode: 'timestamp' })
+		.notNull()
+		.$defaultFn(() => new Date()),
+});
+
+export const modCaseTypes = [
+	'ban',
+	'unban',
+	'kick',
+	'timeout',
+	'untimeout',
+	'warn',
+	'unwarn',
+	'clear',
+] as const;
+export type ModCaseType = (typeof modCaseTypes)[number];
+
+export const modCase = sqliteTable(
+	'mod_case',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		caseNumber: integer('case_number').notNull(),
+		type: text('type', { enum: modCaseTypes }).notNull(),
+		targetId: text('target_id'),
+		moderatorId: text('moderator_id').notNull(),
+		reason: text('reason'),
+		durationSeconds: integer('duration_seconds'),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+		active: integer('active', { mode: 'boolean' }).notNull().default(true),
+	},
+	(t) => [uniqueIndex('mod_case_guild_case_idx').on(t.guildId, t.caseNumber)],
+);
+
+export const scheduledTask = sqliteTable(
+	'scheduled_task',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		type: text('type').notNull(),
+		guildId: text('guild_id').notNull(),
+		runAt: integer('run_at', { mode: 'timestamp' }).notNull(),
+		payload: text('payload').notNull(),
+		done: integer('done', { mode: 'boolean' }).notNull().default(false),
+	},
+	(t) => [index('scheduled_task_done_run_at_idx').on(t.done, t.runAt)],
+);
