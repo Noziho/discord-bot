@@ -1,0 +1,103 @@
+# Récapitulatif du projet — Bot Discord gratuit tout-en-un
+
+*Mis à jour le 10/12/2026*
+
+## 1. Le projet en bref
+
+| | |
+|---|---|
+| **But** | Un bot Discord tout-en-un, comparable aux bots payants (modération, bienvenue, niveaux, tickets, giveaways, protection…), mais **100 % gratuit** : aucune fonction payante, aucune limite. Tu l'héberges toi-même. |
+| **Exclu** | La musique (ta décision). |
+| **Langue** | Le bot est **entièrement en anglais** : commandes, réponses, logs, code et tests. Seul le README est en français. |
+| **Dépôt** | GitHub privé `Noziho/discord-bot`, branche `main` |
+| **Dossier local** | `C:\Users\Notizouu\Documents\Discord Bot` |
+| **Technique** | TypeScript (strict), Node.js ≥ 22, discord.js 14, base SQLite (fichier `data/bot.db`) via better-sqlite3 + Drizzle, tests Vitest, lint Biome |
+| **Configuration** | Par commandes slash pour l'instant. Un dashboard web viendra en phase 2. |
+| **Documents** | Conception : `docs/superpowers/specs/2026-12-10-bot-discord-design.md` · Plans : `docs/superpowers/plans/` |
+
+## 2. Décisions prises ensemble
+
+- **TypeScript**, plutôt que Rust ou Python, pour l'écosystème et pour pouvoir partager du code avec le futur dashboard.
+- **Modération à deux niveaux.** Les rôles **modérateur** ont `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout` et `/clear`. Les rôles **admin** ont en plus `/kick`, `/ban` et `/unban`. Les permissions Discord natives donnent aussi accès aux commandes correspondantes.
+- **Tous les modules en phase 1**, sauf la musique. Le dashboard web est la phase 2.
+- **Anti-nuke** (ma proposition, que tu n'as pas contestée) : quand quelqu'un dépasse les limites, le bot lui retire tous ses rôles et alerte le propriétaire du serveur.
+- **Développement avec sous-agents** : pour chaque tâche, un agent code puis un relecteur vérifie, et une relecture finale couvre toute la branche.
+
+## 3. Ce qui est fait — étapes 1 et 2 (fusionnées dans `main`, poussées sur GitHub)
+
+**Le socle**
+- Un registre de modules : chaque fonction du bot est un module indépendant, et une erreur dans un module ne fait jamais planter le bot.
+- Les permissions sont vérifiées au même endroit pour toutes les commandes. Elles respectent la hiérarchie des rôles : personne ne peut sanctionner quelqu'un au-dessus de lui, ni le propriétaire, ni soi-même.
+- Une base SQLite avec migrations et une configuration séparée pour chaque serveur.
+- Un planificateur de tâches qui survit aux redémarrages ; il servira aux giveaways, sauvegardes et compteurs.
+- Le démarrage du bot, le script `npm run deploy` qui enregistre les commandes, et un README d'installation en français.
+
+**Les commandes disponibles (12)**
+
+| Module | Commandes | Accès |
+|---|---|---|
+| Config | `/config logs`, `modlogs`, `reports`, `modroles add/remove`, `adminroles add/remove`, `dm enable/disable`, `view` | Propriétaire, Administrateur ou « Gérer le serveur » |
+| Modération | `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/clear` | Modérateur |
+| Modération | `/kick`, `/ban`, `/unban` | Admin |
+| Signalement | `/report` + clic droit « Report message » | Tout le monde (1 signalement par minute) |
+
+**Fonctionnement automatique**
+- **Cas numérotés.** Chaque sanction crée un cas (#1, #2…) par serveur, publié dans le salon des sanctions. La personne sanctionnée reçoit un MP avant la sanction, si l'option est activée.
+- **Logs du serveur :** messages supprimés ou modifiés, arrivées et départs (avec l'âge du compte), bans et débans, rôles, salons, pseudos.
+- **Pas de doublon :** un ban fait par le bot apparaît dans les logs sous la forme « via the bot, case #N ».
+
+**Qualité**
+- 109 tests automatiques passent, et la compilation et le lint ne signalent rien.
+- Les relectures ont corrigé plusieurs failles :
+  - un `/ban` qui contournait la hiérarchie en cas d'erreur réseau ;
+  - un modérateur qui pouvait retirer ses propres avertissements ;
+  - les rôles admin du bot qui pouvaient modifier `/config` ;
+  - un MP de sanction envoyé alors que Discord refusait la sanction ;
+  - l'absence de délai de réponse, qui dépassait la limite de 3 secondes de Discord.
+- Sur ton PC, `.npmrc` (`ignore-scripts=true`) évite que npm essaie de compiler SQLite, ce qui demanderait Visual Studio.
+
+**⚠️ Pas encore testé sur un vrai serveur Discord** : il faut que tu crées l'application et mettes le token dans `.env` (voir le README).
+
+## 4. En cours — étape 3 : utilitaires et embeds
+
+- Le plan est écrit et en attente de ta validation : `docs/superpowers/plans/2026-12-10-utilitaires-embeds.md`.
+- Il contient 4 tâches :
+  1. `/user`, `/avatar`, `/server`, `/ping`, `/botinfo`
+  2. Validation des embeds (couleur, image, liens de message)
+  3. Enregistrement des boutons en base (5 maximum par message)
+  4. `/embed create`, `/embed edit` et `/embed button add` (boutons qui répondent un texte privé)
+
+## 5. Ce qu'il reste à faire
+
+| # | Étape | Contenu |
+|---|---|---|
+| 4 | Bienvenue | Message et image de bienvenue et de départ, rôles automatiques, MP, remerciement des boosts |
+| 5 | Rôles | Panneaux de rôles (boutons, menu, réactions), `/color` |
+| 6 | Niveaux | XP texte et vocal, `/rank` en image, `/top`, rôles récompenses, multiplicateurs |
+| 7 | Tickets | Panneau, catégories, prise en charge, fermeture, transcription HTML |
+| 8 | Candidatures | Formulaire de 5 questions, accepter ou refuser, rôle donné automatiquement |
+| 9 | Giveaways | Bouton pour participer, conditions (rôle, niveau), tirage automatique, reroll |
+| 10 | AutoMod | Mots interdits, liens, invitations, spam, mentions, majuscules → suppression, avertissement ou timeout |
+| 11 | Protection | Anti-raid, anti-nuke, blocage des bots non autorisés, liste de confiance |
+| 12 | Sauvegardes | Sauvegarde du serveur (rôles, salons, emojis…), automatique toutes les 24 h, 30 conservées |
+| 13 | Vocal | Salons temporaires et salons compteurs |
+| 14 | Automatisations | Réponses automatiques, et le système déclencheur → conditions → actions |
+| 15 | Statistiques | Graphiques en image (arrivées, départs, messages, vocal) |
+| 16 | Mini-jeux | Morpion, puissance 4, pierre-feuille-ciseaux, pendu, devine le nombre |
+| Phase 2 | Dashboard web | Configuration par site web (base PostgreSQL) |
+| Ensuite | Hébergement | Hébergement gratuit et Dockerfile |
+
+Chaque étape suit le même cycle : un plan détaillé, ta validation, une branche, le développement avec sous-agents et relectures, une relecture finale, puis la fusion dans `main` et l'envoi sur GitHub.
+
+## 6. Ce que tu dois faire de ton côté
+
+1. Créer l'application sur le portail développeur Discord et activer les intents **Server Members** et **Message Content**.
+2. Remplir `.env` (à partir de `.env.example`) avec `DISCORD_TOKEN`, `CLIENT_ID` et `DEV_GUILD_ID` (ton serveur de test).
+3. Lancer `npm install`, puis `npm run deploy`, puis `npm run dev`, et tester les commandes. Me remonter les erreurs éventuelles.
+
+## 7. Points connus, à traiter plus tard
+
+- Quelques tests manquent sur la partie qui dialogue avec Discord : logs, signalements, commandes. La logique, elle, est testée.
+- Le planificateur : une tâche bloquée peut le geler, et les anciennes tâches terminées ne sont pas nettoyées. À corriger avant les giveaways.
+- Le script `scripts/` n'est pas vérifié par `npm run build`.
+- Il n'y a pas d'arrêt propre (Ctrl+C) : le bot ne ferme pas la base ni le planificateur.
