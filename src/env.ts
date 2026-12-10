@@ -9,7 +9,7 @@ const LOG_LEVELS = [
 	'trace',
 ] as const;
 
-// Une chaîne vide est traitée comme une variable absente.
+// An empty string is treated as a missing variable.
 const emptyToUndefined = (value: unknown) => (value === '' ? undefined : value);
 
 const envSchema = z.object({
@@ -33,7 +33,7 @@ export function loadEnv(
 		const details = result.error.issues
 			.map((issue) => `${issue.path.join('.')}: ${issue.message}`)
 			.join('; ');
-		throw new Error(`Variables d'environnement invalides : ${details}`);
+		throw new Error(`Invalid environment variables: ${details}`);
 	}
 	return result.data;
 }

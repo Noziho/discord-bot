@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Node.js ≥ 22, TypeScript `strict: true`, `"type": "module"`, `module`/`moduleResolution`: `NodeNext`.
-- Noms de commandes, sous-commandes et options **en anglais** (table §7.0 de la conception, elle fait foi). Tous les textes vus sur Discord (réponses, embeds, erreurs, MP, logs du salon) **en anglais**. Le README et les logs console peuvent rester en français pour le propriétaire.
+- Noms de commandes, sous-commandes et options **en anglais** (table §7.0 de la conception, elle fait foi). Tous les textes vus sur Discord (réponses, embeds, erreurs, MP, logs du salon) **en anglais**. Tout le code (logs console, erreurs de démarrage, script de déploiement, commentaires, tests) est aussi en anglais ; seul le README est en français.
 - Toute donnée en BDD porte un `guild_id`. Commandes désactivées en MP (`setContexts(InteractionContextType.Guild)`).
 - Commandes de modération **sans** `default_member_permissions` : vérification dans le code uniquement.
 - Une erreur dans un handler ne fait jamais tomber le processus ; l'utilisateur reçoit en éphémère « Something went wrong. »

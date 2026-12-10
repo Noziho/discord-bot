@@ -13,7 +13,7 @@ beforeEach(() => {
 });
 
 describe('cases', () => {
-	it('numérote par serveur', () => {
+	it('numbers cases per server', () => {
 		expect(
 			createCase(db, {
 				guildId: 'g1',
@@ -40,7 +40,7 @@ describe('cases', () => {
 		).toBe(1);
 	});
 
-	it('renvoie les champs du cas', () => {
+	it('returns the case fields', () => {
 		const c = createCase(db, {
 			guildId: 'g1',
 			type: 'timeout',
@@ -70,7 +70,7 @@ describe('cases', () => {
 		expect(d.targetId).toBeNull();
 	});
 
-	it('liste et désactive les avertissements', () => {
+	it('lists and deactivates warnings', () => {
 		createCase(db, {
 			guildId: 'g1',
 			type: 'warn',
@@ -93,7 +93,7 @@ describe('cases', () => {
 		expect(listActiveWarnings(db, 'g1', 'u')).toEqual([]);
 	});
 
-	it('trie du plus récent au plus ancien', () => {
+	it('orders from newest to oldest', () => {
 		for (let i = 0; i < 3; i++) {
 			createCase(db, {
 				guildId: 'g1',

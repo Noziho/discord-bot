@@ -9,10 +9,10 @@ import { loadEnv } from './env.js';
 import { allModules } from './modules/index.js';
 
 process.on('unhandledRejection', (err) => {
-	logger.error({ err }, 'Promesse rejetée non gérée');
+	logger.error({ err }, 'Unhandled promise rejection');
 });
 process.on('uncaughtException', (err) => {
-	logger.error({ err }, 'Exception non interceptée');
+	logger.error({ err }, 'Uncaught exception');
 });
 
 try {
@@ -30,11 +30,11 @@ try {
 
 	client.once('clientReady', (readyClient) => {
 		scheduler.start();
-		logger.info(`Connecté en tant que ${readyClient.user.tag}`);
+		logger.info(`Logged in as ${readyClient.user.tag}`);
 	});
 
 	await client.login(env.DISCORD_TOKEN);
 } catch (err) {
-	logger.fatal({ err }, 'Échec du démarrage');
+	logger.fatal({ err }, 'Startup failed');
 	process.exit(1);
 }

@@ -13,12 +13,12 @@ try {
 		? Routes.applicationGuildCommands(env.CLIENT_ID, env.DEV_GUILD_ID)
 		: Routes.applicationCommands(env.CLIENT_ID);
 	const target = env.DEV_GUILD_ID
-		? `serveur de dev ${env.DEV_GUILD_ID}`
-		: 'global (tous les serveurs)';
+		? `dev server ${env.DEV_GUILD_ID}`
+		: 'global (all servers)';
 
 	await rest.put(route, { body: commands });
-	console.log(`${commands.length} commande(s) déployée(s) : ${target}`);
+	console.log(`Deployed ${commands.length} command(s) to ${target}`);
 } catch (err) {
-	console.error('Échec du déploiement des commandes :', err);
+	console.error('Failed to deploy commands:', err);
 	process.exit(1);
 }

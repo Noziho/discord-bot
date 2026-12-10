@@ -154,7 +154,7 @@ admin (rôle admin du bot ou permission « Gérer le serveur »), sauf mention c
 **Tout ce que le bot affiche sur Discord est en anglais** : noms de commandes,
 sous-commandes, options, réponses, embeds, formulaires, MP, messages de bienvenue par
 défaut, images générées, logs du salon, mots du pendu. Les textes cités en français
-ailleurs dans ce document sont à traduire en anglais. Le README reste en français. Dans la suite du document, les
+ailleurs dans ce document sont à traduire en anglais. Le code entier (logs console, commentaires, tests) est aussi en anglais ; seul le README reste en français. Dans la suite du document, les
 noms de commandes écrits en français sont remplacés par ceux de ce tableau, qui fait
 foi :
 

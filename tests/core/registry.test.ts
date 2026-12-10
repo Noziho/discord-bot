@@ -62,13 +62,13 @@ const mod = (name: string, ...commands: unknown[]): Module => ({
 });
 
 describe('createRegistry', () => {
-	it('refuse un nom de commande en double', () => {
+	it('rejects a duplicate command name', () => {
 		expect(() =>
 			createRegistry([mod('a', cmd('ping')), mod('b', cmd('ping'))]),
 		).toThrow(/ping/);
 	});
 
-	it('refuse un préfixe de composant en double', () => {
+	it('rejects a duplicate component prefix', () => {
 		const c = { prefix: 'report', execute: async () => {} };
 		expect(() =>
 			createRegistry([
@@ -78,14 +78,14 @@ describe('createRegistry', () => {
 		).toThrow(/report/);
 	});
 
-	it('expose le JSON des commandes', () => {
+	it('exposes the commands JSON', () => {
 		const r = createRegistry([mod('a', cmd('ping'))]);
 		expect(r.commandsJson()).toEqual([{ name: 'ping', description: 'ping' }]);
 	});
 });
 
 describe('handleInteraction', () => {
-	it('route vers la bonne commande', async () => {
+	it('routes to the right command', async () => {
 		const c = cmd('ping');
 		const { ctx } = makeCtx();
 		const i = fakeSlash('ping');
@@ -95,7 +95,7 @@ describe('handleInteraction', () => {
 		).toHaveBeenCalledTimes(1);
 	});
 
-	it('refuse un membre sans le niveau requis, sans exécuter', async () => {
+	it('refuses a member without the required level, without executing', async () => {
 		const c = cmd('ban', async () => {}, {
 			level: 'admin',
 			native: PermissionFlagsBits.BanMembers,
@@ -114,7 +114,7 @@ describe('handleInteraction', () => {
 		expect(arg.flags).toBeDefined();
 	});
 
-	it('autorise via la permission native', async () => {
+	it('allows through the native permission', async () => {
 		const c = cmd('ban', async () => {}, {
 			level: 'admin',
 			native: PermissionFlagsBits.BanMembers,
@@ -129,7 +129,7 @@ describe('handleInteraction', () => {
 		).toHaveBeenCalled();
 	});
 
-	it('refuse hors serveur une commande non-everyone', async () => {
+	it('refuses a non-everyone command outside a server', async () => {
 		const c = cmd('ban', async () => {}, { level: 'admin' });
 		const { ctx } = makeCtx();
 		const i = fakeSlash('ban', { guildId: null, guild: null, member: null });
@@ -140,7 +140,7 @@ describe('handleInteraction', () => {
 		expect(JSON.stringify(i.reply.mock.calls[0])).toContain('permission');
 	});
 
-	it('transforme une UserError en réponse éphémère avec son message', async () => {
+	it('turns a UserError into an ephemeral reply with its message', async () => {
 		const c = cmd('x', async () => {
 			throw new UserError('Nope, bad input.');
 		});
@@ -151,7 +151,7 @@ describe('handleInteraction', () => {
 		expect(logger.error).not.toHaveBeenCalled();
 	});
 
-	it('masque une erreur inattendue et la logue', async () => {
+	it('hides an unexpected error and logs it', async () => {
 		const c = cmd('x', async () => {
 			throw new Error('boom');
 		});
@@ -164,7 +164,7 @@ describe('handleInteraction', () => {
 		expect(logger.error).toHaveBeenCalled();
 	});
 
-	it("utilise followUp si l'interaction est déjà différée", async () => {
+	it('uses followUp when the interaction is already deferred', async () => {
 		const c = cmd('x', async () => {
 			throw new UserError('late');
 		});
@@ -175,7 +175,7 @@ describe('handleInteraction', () => {
 		expect(i.reply).not.toHaveBeenCalled();
 	});
 
-	it('avale et logue une erreur dans replyError', async () => {
+	it('swallows and logs an error inside replyError', async () => {
 		const c = cmd('x', async () => {
 			throw new UserError('late');
 		});
@@ -191,7 +191,7 @@ describe('handleInteraction', () => {
 		expect(logger.error).toHaveBeenCalled();
 	});
 
-	it('route un bouton par préfixe', async () => {
+	it('routes a button by prefix', async () => {
 		const execute = vi.fn(async () => {});
 		const other = vi.fn(async () => {});
 		const { ctx } = makeCtx();
@@ -224,7 +224,7 @@ describe('handleInteraction', () => {
 });
 
 describe('attachEvents', () => {
-	it("un événement qui lance n'interrompt rien", async () => {
+	it('a throwing event handler interrupts nothing', async () => {
 		const { ctx, logger } = makeCtx();
 		const client = new EventEmitter() as unknown as Client;
 		const ok = vi.fn(async () => {});
@@ -250,7 +250,7 @@ describe('attachEvents', () => {
 });
 
 describe('actorFromInteraction', () => {
-	it('gère un membre API (roles: string[])', () => {
+	it('handles an API member (roles: string[])', () => {
 		const a = actorFromInteraction(
 			fakeSlash('x', {
 				member: { roles: ['r1'] },
@@ -259,7 +259,7 @@ describe('actorFromInteraction', () => {
 		);
 		expect(a).toEqual({ roleIds: ['r1'], permissions: 8n, isOwner: false });
 	});
-	it('gère un GuildMember (roles.cache) et le owner', () => {
+	it('handles a GuildMember (roles.cache) and the owner', () => {
 		const a = actorFromInteraction(
 			fakeSlash('x', {
 				member: { roles: { cache: new Map([['r2', {}]]) } },
@@ -269,7 +269,7 @@ describe('actorFromInteraction', () => {
 		expect(a.roleIds).toEqual(['r2']);
 		expect(a.isOwner).toBe(true);
 	});
-	it('sans membre : aucun rôle, permissions 0', () => {
+	it('no member: no roles, permissions 0', () => {
 		const a = actorFromInteraction(
 			fakeSlash('x', { member: null, memberPermissions: null }) as never,
 		);

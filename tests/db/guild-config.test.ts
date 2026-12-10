@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 describe('guild-config', () => {
-	it('renvoie les valeurs par défaut pour un serveur inconnu', () => {
+	it('returns defaults for an unknown server', () => {
 		expect(getGuildConfig(db, 'g1')).toEqual({
 			guildId: 'g1',
 			logChannelId: null,
@@ -26,7 +26,7 @@ describe('guild-config', () => {
 		});
 	});
 
-	it('update crée puis modifie la ligne', () => {
+	it('update creates then modifies the row', () => {
 		updateGuildConfig(db, 'g1', { logChannelId: 'c1' });
 		expect(updateGuildConfig(db, 'g1', { dmOnSanction: false })).toMatchObject({
 			logChannelId: 'c1',
@@ -34,14 +34,14 @@ describe('guild-config', () => {
 		});
 	});
 
-	it('addRole ne duplique pas et removeRole retire', () => {
+	it('addRole does not duplicate and removeRole removes', () => {
 		addRole(db, 'g1', 'mod', 'r1');
 		addRole(db, 'g1', 'mod', 'r1');
 		expect(getGuildConfig(db, 'g1').modRoleIds).toEqual(['r1']);
 		expect(removeRole(db, 'g1', 'mod', 'r1').modRoleIds).toEqual([]);
 	});
 
-	it('isole les serveurs', () => {
+	it('isolates servers', () => {
 		addRole(db, 'g1', 'admin', 'r1');
 		expect(getGuildConfig(db, 'g2').adminRoleIds).toEqual([]);
 	});

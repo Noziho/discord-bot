@@ -31,7 +31,7 @@ export function createScheduler(db: Db, logger: Logger): Scheduler {
 						warnedTypes.add(task.type);
 						logger.warn(
 							{ taskId: task.id, type: task.type },
-							'Aucun handler pour ce type de tâche planifiée',
+							'No handler registered for this scheduled task type',
 						);
 					}
 					continue;
@@ -45,7 +45,7 @@ export function createScheduler(db: Db, logger: Logger): Scheduler {
 				} catch (err) {
 					logger.error(
 						{ err, taskId: task.id, type: task.type },
-						'Erreur dans un handler de tâche planifiée',
+						'Scheduled task handler failed',
 					);
 				}
 				db.update(scheduledTask)
@@ -83,7 +83,7 @@ export function createScheduler(db: Db, logger: Logger): Scheduler {
 		start(intervalMs = 15_000) {
 			if (timer) return;
 			timer = setInterval(() => {
-				tick().catch((err) => logger.error({ err }, 'Erreur du planificateur'));
+				tick().catch((err) => logger.error({ err }, 'Scheduler tick failed'));
 			}, intervalMs);
 		},
 		stop() {

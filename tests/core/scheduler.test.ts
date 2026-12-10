@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe('scheduler', () => {
-	it('exécute une tâche échue une fois puis plus jamais', async () => {
+	it('runs a due task once and never again', async () => {
 		const { logger } = makeLogger();
 		const s = createScheduler(db, logger);
 		const handler = vi.fn().mockResolvedValue(undefined);
@@ -46,7 +46,7 @@ describe('scheduler', () => {
 		});
 	});
 
-	it('ignore une tâche future', async () => {
+	it('ignores a future task', async () => {
 		const { logger } = makeLogger();
 		const s = createScheduler(db, logger);
 		const handler = vi.fn().mockResolvedValue(undefined);
@@ -58,7 +58,7 @@ describe('scheduler', () => {
 		expect(handler).toHaveBeenCalledTimes(1);
 	});
 
-	it('cancel empêche l’exécution', async () => {
+	it('cancel prevents execution', async () => {
 		const { logger } = makeLogger();
 		const s = createScheduler(db, logger);
 		const handler = vi.fn().mockResolvedValue(undefined);
@@ -69,7 +69,7 @@ describe('scheduler', () => {
 		expect(handler).not.toHaveBeenCalled();
 	});
 
-	it('un handler qui lance n’empêche pas les autres et la tâche est marquée faite', async () => {
+	it('a throwing handler does not block the others and the task is marked done', async () => {
 		const { logger, spy } = makeLogger();
 		const s = createScheduler(db, logger);
 		const bad = vi.fn().mockRejectedValue(new Error('boom'));
@@ -85,7 +85,7 @@ describe('scheduler', () => {
 		expect(spy.error).toHaveBeenCalled();
 	});
 
-	it('tâche sans handler : laissée en place, avertissement une seule fois', async () => {
+	it('task without handler: left in place, warned once', async () => {
 		const { logger, spy } = makeLogger();
 		const s = createScheduler(db, logger);
 		s.schedule('orphan', 'g1', at(-1), {});
@@ -98,7 +98,7 @@ describe('scheduler', () => {
 		expect(handler).toHaveBeenCalledTimes(1);
 	});
 
-	it('ne lance pas deux ticks en parallèle', async () => {
+	it('never runs two ticks in parallel', async () => {
 		const { logger } = makeLogger();
 		const s = createScheduler(db, logger);
 		let release: () => void = () => {};
@@ -117,7 +117,7 @@ describe('scheduler', () => {
 		await first;
 	});
 
-	it('start deux fois ne crée qu’un intervalle', async () => {
+	it('calling start twice creates a single interval', async () => {
 		vi.useFakeTimers();
 		const { logger } = makeLogger();
 		const s = createScheduler(db, logger);
@@ -134,7 +134,7 @@ describe('scheduler', () => {
 		expect(handler).toHaveBeenCalledTimes(1);
 	});
 
-	it('les tâches survivent à un nouveau createScheduler sur la même BDD', async () => {
+	it('tasks survive a new createScheduler on the same database', async () => {
 		const file = join(tmpdir(), `sched-${process.pid}-${Date.now()}.db`);
 		const { logger } = makeLogger();
 		let db1: Db | undefined;

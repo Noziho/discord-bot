@@ -20,8 +20,8 @@ import {
 	roleChanged,
 } from './format.js';
 
-// Le ban via le bot est marqué APRES la réponse de l'API, alors que
-// GUILD_BAN_ADD peut arriver avant : on attend un peu avant de consommer.
+// A ban made by the bot is marked AFTER the API call resolves, but
+// GUILD_BAN_ADD can arrive first: wait a little before consuming the mark.
 const BAN_RACE_DELAY_MS = 2000;
 export const timing = {
 	wait: (ms: number): Promise<void> =>
@@ -236,8 +236,8 @@ const events: EventHandler[] = [
 		async execute(ctx, before, after) {
 			const guildId = after.guild.id;
 			const user = { tag: memberTag(after), id: after.id };
-			// Les rôles/pseudo d'un membre partiel (non en cache) sont inconnus :
-			// on ne journalise que les comparaisons fiables.
+			// Roles/nickname of a partial (uncached) member are unknown:
+			// only log comparisons we can trust.
 			if (!before.partial) {
 				const added = [...after.roles.cache.keys()].filter(
 					(id) => !before.roles.cache.has(id),
