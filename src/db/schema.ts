@@ -64,3 +64,19 @@ export const scheduledTask = sqliteTable(
 	},
 	(t) => [index('scheduled_task_done_run_at_idx').on(t.done, t.runAt)],
 );
+
+export const embedButton = sqliteTable(
+	'embed_button',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		channelId: text('channel_id').notNull(),
+		messageId: text('message_id').notNull(),
+		label: text('label').notNull(),
+		response: text('response').notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [index('embed_button_message_idx').on(t.messageId)],
+);

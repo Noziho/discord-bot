@@ -8,6 +8,13 @@
 			"when": 1796922298943,
 			"tag": "0000_sloppy_maddog",
 			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "6",
+			"when": 1796927033546,
+			"tag": "0001_spicy_nemesis",
+			"breakpoints": true
 		}
 	]
 }
