@@ -3,7 +3,7 @@ import { asc, count, eq } from 'drizzle-orm';
 import { UserError } from '../../core/errors.js';
 import { truncate } from '../../core/text.js';
 import type { Db } from '../../db/index.js';
-import { embedButton } from '../../db/schema.js';
+import { customEmbed, embedButton } from '../../db/schema.js';
 
 export const MAX_BUTTONS_PER_MESSAGE = 5;
 
@@ -44,6 +44,26 @@ export function addEmbedButton(
 		}
 		return toEmbedButton(tx.insert(embedButton).values(b).returning().get());
 	});
+}
+
+export function removeEmbedButton(db: Db, id: number): void {
+	db.delete(embedButton).where(eq(embedButton.id, id)).run();
+}
+
+/** Marks a message as created by /embed create. */
+export function recordCustomEmbed(
+	db: Db,
+	e: { guildId: string; channelId: string; messageId: string },
+): void {
+	db.insert(customEmbed).values(e).onConflictDoNothing().run();
+}
+
+export function isCustomEmbed(db: Db, messageId: string): boolean {
+	return !!db
+		.select({ id: customEmbed.messageId })
+		.from(customEmbed)
+		.where(eq(customEmbed.messageId, messageId))
+		.get();
 }
 
 export function listEmbedButtons(db: Db, messageId: string): EmbedButton[] {

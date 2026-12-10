@@ -15,6 +15,13 @@
 			"when": 1796927033546,
 			"tag": "0001_spicy_nemesis",
 			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "6",
+			"when": 1796927401391,
+			"tag": "0002_sudden_callisto",
+			"breakpoints": true
 		}
 	]
 }

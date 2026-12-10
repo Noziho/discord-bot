@@ -80,3 +80,12 @@ export const embedButton = sqliteTable(
 	},
 	(t) => [index('embed_button_message_idx').on(t.messageId)],
 );
+
+export const customEmbed = sqliteTable('custom_embed', {
+	messageId: text('message_id').primaryKey(),
+	guildId: text('guild_id').notNull(),
+	channelId: text('channel_id').notNull(),
+	createdAt: integer('created_at', { mode: 'timestamp' })
+		.notNull()
+		.$defaultFn(() => new Date()),
+});

@@ -5,6 +5,7 @@ import {
 	type ChatInputCommandInteraction,
 	type Guild,
 	type GuildBasedChannel,
+	type GuildMember,
 	type GuildTextBasedChannel,
 	InteractionContextType,
 	type Message,
@@ -28,6 +29,7 @@ import { COMMAND_ACCESS, hasLevel } from '../../core/permissions.js';
 import { actorFromInteraction } from '../../core/registry.js';
 import { truncate } from '../../core/text.js';
 import { getGuildConfig } from '../../db/guild-config.js';
+import type { Db } from '../../db/index.js';
 import {
 	buildCustomEmbed,
 	type EmbedFields,
@@ -39,13 +41,18 @@ import {
 	addEmbedButton,
 	buttonRow,
 	getEmbedButton,
+	isCustomEmbed,
 	listEmbedButtons,
 	MAX_BUTTONS_PER_MESSAGE,
+	recordCustomEmbed,
+	removeEmbedButton,
 } from './buttons.js';
 
 const NO_PERMISSION = "You don't have permission to use this command.";
 const CANNOT_SEND = "I can't send messages in that channel.";
 const NOT_FOUND = 'Message not found.';
+const NOT_CUSTOM = 'I can only edit embeds created with /embed create.';
+const NO_CHANNEL_ACCESS = "You can't access that channel.";
 
 type FieldKey = keyof EmbedFields;
 
@@ -113,15 +120,20 @@ export function checkLinkTarget(link: string, guildId: string): MessageLink {
 	return parsed;
 }
 
-function apiCode(err: unknown): number | undefined {
+function apiCode(err: unknown): number | string | undefined {
 	const code = (err as { code?: unknown } | null)?.code;
-	return typeof code === 'number' ? code : undefined;
+	return typeof code === 'number' || typeof code === 'string'
+		? code
+		: undefined;
 }
 
 /** Maps Discord API errors to user-facing errors; rethrows unknown ones. */
 function mapApiError(err: unknown): never {
 	const code = apiCode(err);
-	if (code === 10003 || code === 10008) throw new UserError(NOT_FOUND);
+	if (code === 10003 || code === 10008 || code === 'GuildChannelUnowned') {
+		throw new UserError(NOT_FOUND);
+	}
+	if (code === 50083) throw new UserError('That thread is archived.');
 	if (code === 50001 || code === 50013) throw new UserError(CANNOT_SEND);
 	throw err;
 }
@@ -163,13 +175,31 @@ const EDIT_PERMS = [
 	PermissionFlagsBits.EmbedLinks,
 ];
 
-/** Fetches a message the bot authored, after permission and ownership checks. */
+/** Refuses channels the invoking member cannot see. */
+function assertMemberCanView(
+	channel: GuildTextBasedChannel,
+	member: unknown,
+): void {
+	const perms = channel.permissionsFor(member as GuildMember);
+	if (!perms?.has(PermissionFlagsBits.ViewChannel)) {
+		throw new UserError(NO_CHANNEL_ACCESS);
+	}
+}
+
+/**
+ * Fetches a message created by /embed create (and authored by the bot), after
+ * member visibility, bot permission and ownership checks.
+ */
 async function fetchOwnMessage(
 	guild: Guild,
+	member: unknown,
+	db: Db,
 	channelId: string,
 	messageId: string,
 ): Promise<{ channel: GuildTextBasedChannel; message: Message }> {
 	const channel = await getTextChannel(guild, channelId);
+	assertMemberCanView(channel, member);
+	if (!isCustomEmbed(db, messageId)) throw new UserError(NOT_CUSTOM);
 	await assertBotCan(guild, channel, EDIT_PERMS);
 	let message: Message;
 	try {
@@ -234,8 +264,14 @@ async function handleCreateSubmit(
 	const built = buildCustomEmbed(readFields(i));
 	if (!built.ok) throw new UserError(built.error);
 	const channel = await getTextChannel(guild, channelId);
+	assertMemberCanView(channel, i.member);
 	await assertBotCan(guild, channel, SEND_PERMS);
-	await runApi(() => channel.send({ embeds: [built.embed] }));
+	const sent = await runApi(() => channel.send({ embeds: [built.embed] }));
+	recordCustomEmbed(ctx.db, {
+		guildId: guild.id,
+		channelId,
+		messageId: sent.id,
+	});
 	await i.reply({
 		embeds: [successEmbed(`Embed posted in <#${channelId}>.`)],
 		flags: MessageFlags.Ephemeral,
@@ -251,9 +287,17 @@ async function handleEditSubmit(
 	const guild = requireAccess(i, ctx);
 	const built = buildCustomEmbed(readFields(i));
 	if (!built.ok) throw new UserError(built.error);
-	const { message } = await fetchOwnMessage(guild, channelId, messageId);
+	const { message } = await fetchOwnMessage(
+		guild,
+		i.member,
+		ctx.db,
+		channelId,
+		messageId,
+	);
 	// Only embeds are sent: the message's buttons are left untouched.
-	await runApi(() => message.edit({ embeds: [built.embed] }));
+	await runApi(() =>
+		message.edit({ embeds: [built.embed, ...message.embeds.slice(1)] }),
+	);
 	await i.reply({
 		embeds: [successEmbed('Embed updated.')],
 		flags: MessageFlags.Ephemeral,
@@ -347,6 +391,7 @@ const embedCommand: SlashCommand = {
 				ChannelType.GuildAnnouncement,
 			]);
 			const target = await getTextChannel(guild, channel.id);
+			assertMemberCanView(target, i.member);
 			await assertBotCan(guild, target, SEND_PERMS);
 			await i.showModal(
 				buildEmbedModal(`embed:create:${channel.id}`, 'Create an embed'),
@@ -358,6 +403,8 @@ const embedCommand: SlashCommand = {
 			);
 			const { message } = await fetchOwnMessage(
 				guild,
+				i.member,
+				ctx.db,
 				link.channelId,
 				link.messageId,
 			);
@@ -384,10 +431,12 @@ async function addButton(
 	);
 	const { message } = await fetchOwnMessage(
 		guild,
+		i.member,
+		ctx.db,
 		link.channelId,
 		link.messageId,
 	);
-	addEmbedButton(ctx.db, {
+	const added = addEmbedButton(ctx.db, {
 		guildId: guild.id,
 		channelId: link.channelId,
 		messageId: link.messageId,
@@ -396,7 +445,12 @@ async function addButton(
 	});
 	const buttons = listEmbedButtons(ctx.db, link.messageId);
 	const row = buttonRow(buttons);
-	await runApi(() => message.edit({ components: row ? [row] : [] }));
+	try {
+		await runApi(() => message.edit({ components: row ? [row] : [] }));
+	} catch (err) {
+		removeEmbedButton(ctx.db, added.id);
+		throw err;
+	}
 	await i.reply({
 		embeds: [
 			successEmbed(

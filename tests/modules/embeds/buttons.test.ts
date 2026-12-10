@@ -4,7 +4,10 @@ import {
 	addEmbedButton,
 	buttonRow,
 	getEmbedButton,
+	isCustomEmbed,
 	listEmbedButtons,
+	recordCustomEmbed,
+	removeEmbedButton,
 } from '../../../src/modules/embeds/buttons.js';
 
 let db: Db;
@@ -47,5 +50,30 @@ describe('embed buttons', () => {
 		expect(btn.custom_id).toBe(`embed:btn:${b.id}`);
 		expect(btn.label).toHaveLength(80);
 		expect(buttonRow([])).toBeNull();
+	});
+});
+
+describe('custom embed registry', () => {
+	it('knows only recorded messages', () => {
+		expect(isCustomEmbed(db, 'm')).toBe(false);
+		recordCustomEmbed(db, { guildId: 'g', channelId: 'c', messageId: 'm' });
+		expect(isCustomEmbed(db, 'm')).toBe(true);
+		expect(isCustomEmbed(db, 'other')).toBe(false);
+	});
+
+	it('recording the same message twice is harmless', () => {
+		const e = { guildId: 'g', channelId: 'c', messageId: 'm' };
+		recordCustomEmbed(db, e);
+		expect(() => recordCustomEmbed(db, e)).not.toThrow();
+	});
+});
+
+describe('removeEmbedButton', () => {
+	it('deletes only the given button', () => {
+		const a = addEmbedButton(db, base);
+		const b = addEmbedButton(db, { ...base, label: 'FAQ' });
+		removeEmbedButton(db, a.id);
+		expect(getEmbedButton(db, a.id)).toBeNull();
+		expect(getEmbedButton(db, b.id)).not.toBeNull();
 	});
 });
