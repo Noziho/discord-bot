@@ -32,7 +32,7 @@
 - Un planificateur de tâches qui survit aux redémarrages ; il servira aux giveaways, sauvegardes et compteurs.
 - Le démarrage du bot, le script `npm run deploy` qui enregistre les commandes, et un README d'installation en français.
 
-**Les commandes disponibles (12)**
+**Les commandes des étapes 1–2 (12)**
 
 | Module | Commandes | Accès |
 |---|---|---|
@@ -58,14 +58,16 @@
 
 **⚠️ Pas encore testé sur un vrai serveur Discord** : il faut que tu crées l'application et mettes le token dans `.env` (voir le README).
 
-## 4. En cours — étape 3 : utilitaires et embeds
+## 4. Étape 3 : utilitaires et embeds — terminée (branche `feat/utilitaires-embeds`, pas encore fusionnée)
 
-- Le plan est écrit et en attente de ta validation : `docs/superpowers/plans/2026-12-10-utilitaires-embeds.md`.
-- Il contient 4 tâches :
-  1. `/user`, `/avatar`, `/server`, `/ping`, `/botinfo`
-  2. Validation des embeds (couleur, image, liens de message)
-  3. Enregistrement des boutons en base (5 maximum par message)
-  4. `/embed create`, `/embed edit` et `/embed button add` (boutons qui répondent un texte privé)
+- **Utilitaires (tout le monde, réponses publiques) :** `/user` (compte, arrivée, rôles ; marche aussi hors serveur), `/avatar`, `/server`, `/ping`, `/botinfo`.
+- **Embeds (niveau admin ou « Gérer le serveur ») :**
+  - `/embed create` : formulaire (titre, description, couleur hex, image http(s), pied de page) puis publication dans le salon choisi.
+  - `/embed edit` : formulaire prérempli ; uniquement sur les embeds créés par `/embed create` (les logs et cas de modération sont protégés), dans un salon que tu peux voir.
+  - `/embed button add` : jusqu'à 5 boutons par message ; un clic répond un texte visible de la personne seule. Enregistrés en base, ils survivent aux redémarrages.
+- Messages d'erreur clairs pour les cas à risque (lien invalide ou d'un autre serveur, embed vide, bouton disparu, salon où le bot ne peut pas écrire, fil archivé).
+- 137 tests passent, compilation et lint propres. Relecture finale : 2 problèmes importants trouvés et corrigés (édition de n'importe quel message du bot, bouton fantôme après un échec).
+- Plan : `docs/superpowers/plans/2026-12-10-utilitaires-embeds.md`.
 
 ## 5. Ce qu'il reste à faire
 
@@ -101,3 +103,4 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le planificateur : une tâche bloquée peut le geler, et les anciennes tâches terminées ne sont pas nettoyées. À corriger avant les giveaways.
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Il n'y a pas d'arrêt propre (Ctrl+C) : le bot ne ferme pas la base ni le planificateur.
+- Étape 3 : pas de `/embed button remove` ; les boutons d'un message supprimé restent en base ; l'âge du compte s'affiche en jours (« 1826d ago ») ; détails cosmétiques sur `/user` (liste de rôles très longue).
