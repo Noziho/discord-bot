@@ -1,6 +1,11 @@
 import type { Module } from '../core/module.js';
 import { configModule } from './config/index.js';
+import { logsModule } from './logs/index.js';
 import { moderationModule } from './moderation/index.js';
 
 // Les modules sont ajoutés ici au fil des tâches suivantes.
-export const allModules: Module[] = [configModule, moderationModule];
+export const allModules: Module[] = [
+	configModule,
+	moderationModule,
+	logsModule,
+];
