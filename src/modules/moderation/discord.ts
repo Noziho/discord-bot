@@ -88,7 +88,7 @@ export function assertBotPermission(
 ): void {
 	if (!permissions.has(native)) {
 		throw new UserError(
-			`I am missing the « ${humanizePermission(native)} » permission.`,
+			`I am missing the "${humanizePermission(native)}" permission.`,
 		);
 	}
 }
@@ -124,6 +124,20 @@ export type MemberSanctionOptions = {
 	sendDm?: boolean;
 };
 
+function canSanction(member: GuildMember, type: CaseType): boolean {
+	switch (type) {
+		case 'timeout':
+		case 'untimeout':
+			return member.moderatable;
+		case 'kick':
+			return member.kickable;
+		case 'ban':
+			return member.bannable;
+		default:
+			return true;
+	}
+}
+
 export async function sanctionMember(
 	i: ChatInputCommandInteraction,
 	ctx: BotContext,
@@ -137,6 +151,13 @@ export async function sanctionMember(
 	}
 	if (opts.botPermission !== undefined) {
 		assertBotPermission(g.me.permissions, opts.botPermission);
+	}
+	// Pre-flight before any side effect (DM): Discord refuses some sanctions
+	// that role positions alone don't predict (e.g. timing out an Administrator).
+	if (member && !canSanction(member, opts.type)) {
+		throw new UserError(
+			"I can't sanction this member (they may have higher permissions than me).",
+		);
 	}
 	const config = getGuildConfig(ctx.db, g.guild.id);
 	const effects: SanctionEffects = {

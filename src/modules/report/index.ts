@@ -101,7 +101,8 @@ async function submitReport(
 	if (!guild) throw new UserError('This command only works in a server.');
 	if (target) checkTarget(i.user, target);
 	const channel = await getReportChannel(guild, ctx);
-	const cd = reportCooldown.tryConsume(`${guild.id}:${i.user.id}`);
+	const cooldownKey = `${guild.id}:${i.user.id}`;
+	const cd = reportCooldown.check(cooldownKey);
 	if (!cd.ok) {
 		throw new UserError(
 			`Please wait ${Math.ceil(cd.retryAfterMs / 1000)} s before sending another report.`,
@@ -116,6 +117,8 @@ async function submitReport(
 			}),
 		],
 	});
+	// Consumed only after a successful send, so a failure doesn't lock the reporter out.
+	reportCooldown.tryConsume(cooldownKey);
 	await i.reply({
 		embeds: [successEmbed('Report sent, thank you.')],
 		flags: MessageFlags.Ephemeral,

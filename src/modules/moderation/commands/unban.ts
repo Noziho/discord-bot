@@ -1,8 +1,19 @@
-import { InteractionContextType, SlashCommandBuilder } from 'discord.js';
+import {
+	DiscordAPIError,
+	InteractionContextType,
+	SlashCommandBuilder,
+} from 'discord.js';
 import { UserError } from '../../../core/errors.js';
 import type { SlashCommand } from '../../../core/module.js';
 import { COMMAND_ACCESS } from '../../../core/permissions.js';
-import { ensureDeferred, sanctionMember } from '../discord.js';
+import {
+	assertBotPermission,
+	ensureDeferred,
+	requireGuildContext,
+	sanctionMember,
+} from '../discord.js';
+
+const UNKNOWN_BAN = 10026;
 
 export const unbanCommand: SlashCommand = {
 	data: new SlashCommandBuilder()
@@ -21,8 +32,19 @@ export const unbanCommand: SlashCommand = {
 		const guild = i.guild;
 		if (!guild) throw new UserError('This command only works in a server.');
 		await ensureDeferred(i);
-		const ban = await guild.bans.fetch(user.id).catch(() => null);
-		if (!ban) throw new UserError('This user is not banned.');
+		const g = await requireGuildContext(i);
+		assertBotPermission(
+			g.me.permissions,
+			COMMAND_ACCESS.unban?.native as bigint,
+		);
+		try {
+			await guild.bans.fetch(user.id);
+		} catch (error) {
+			if (error instanceof DiscordAPIError && error.code === UNKNOWN_BAN) {
+				throw new UserError('This user is not banned.');
+			}
+			throw error;
+		}
 		await sanctionMember(i, ctx, {
 			type: 'unban',
 			verb: 'unbanned',

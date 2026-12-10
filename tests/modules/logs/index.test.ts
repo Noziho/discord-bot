@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+	consumeBotAction,
 	markBotAction,
 	resetBotActions,
 } from '../../../src/core/bot-actions.js';
@@ -40,6 +41,24 @@ describe('logs module', () => {
 		});
 		const embed = send.mock.calls[0]?.[0].embeds[0].toJSON();
 		expect(embed.description).toContain('case #7');
+	});
+
+	it('consumes ban/unban markers even without a log channel', async () => {
+		const db = createDb(':memory:');
+		const bare = { ...ctx, db } as unknown as BotContext;
+		markBotAction('g', 'u', 'ban', 7);
+		markBotAction('g', 'u', 'unban', 8);
+		await handler('guildBanAdd').execute(bare, {
+			guild: { id: 'g' },
+			user: { id: 'u', tag: 'a#1' },
+		});
+		await handler('guildBanRemove').execute(bare, {
+			guild: { id: 'g' },
+			user: { id: 'u', tag: 'a#1' },
+		});
+		expect(consumeBotAction('g', 'u', 'ban')).toBeNull();
+		expect(consumeBotAction('g', 'u', 'unban')).toBeNull();
+		expect(send).not.toHaveBeenCalled();
 	});
 
 	it('ignores bot authors and DMs on delete', async () => {

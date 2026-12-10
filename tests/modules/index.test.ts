@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { COMMAND_ACCESS } from '../../src/core/permissions.js';
+import { createRegistry } from '../../src/core/registry.js';
+import { allModules } from '../../src/modules/index.js';
+
+describe('allModules', () => {
+	it('builds a registry exposing the expected commands', () => {
+		const registry = createRegistry(allModules);
+		const json = registry.commandsJson();
+		const names = json.map((c) => c.name).sort();
+		expect(names).toEqual(
+			[
+				'warn',
+				'warnings',
+				'unwarn',
+				'timeout',
+				'untimeout',
+				'clear',
+				'kick',
+				'ban',
+				'unban',
+				'config',
+				'report',
+				'Report message',
+			].sort(),
+		);
+		for (const c of json) expect(c.default_member_permissions).toBeUndefined();
+	});
+
+	it('every slash command access matches COMMAND_ACCESS', () => {
+		const slash = allModules.flatMap((m) => m.commands ?? []);
+		expect(slash).toHaveLength(11);
+		for (const c of slash) {
+			expect(c.access).toEqual(COMMAND_ACCESS[c.data.name]);
+		}
+	});
+});

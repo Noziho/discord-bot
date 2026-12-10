@@ -79,7 +79,7 @@ export async function runSanction(
 		durationSeconds: plan.durationSeconds ?? null,
 	});
 
-	if (plan.type === 'ban' || plan.type === 'unban' || plan.type === 'kick') {
+	if (plan.type === 'ban' || plan.type === 'unban') {
 		markBotAction(plan.guildId, plan.targetId, plan.type, created.caseNumber);
 	}
 

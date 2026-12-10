@@ -46,9 +46,6 @@ async function sendLog(
 	}
 }
 
-const hasLogChannel = (ctx: BotContext, guildId: string) =>
-	getGuildConfig(ctx.db, guildId).logChannelId !== null;
-
 const userRef = (u: { tag: string; id: string }) => ({ tag: u.tag, id: u.id });
 
 function diffRole(a: Role, b: Role): string[] {
@@ -162,7 +159,6 @@ const events: EventHandler[] = [
 		event: 'guildBanAdd',
 		async execute(ctx, ban) {
 			const guildId = ban.guild.id;
-			if (!hasLogChannel(ctx, guildId)) return;
 			await timing.wait(BAN_RACE_DELAY_MS);
 			const viaBot = consumeBotAction(guildId, ban.user.id, 'ban');
 			await sendLog(ctx, guildId, banChanged('ban', userRef(ban.user), viaBot));
@@ -172,7 +168,6 @@ const events: EventHandler[] = [
 		event: 'guildBanRemove',
 		async execute(ctx, ban) {
 			const guildId = ban.guild.id;
-			if (!hasLogChannel(ctx, guildId)) return;
 			await timing.wait(BAN_RACE_DELAY_MS);
 			const viaBot = consumeBotAction(guildId, ban.user.id, 'unban');
 			await sendLog(

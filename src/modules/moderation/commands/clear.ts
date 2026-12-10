@@ -69,7 +69,7 @@ export const clearCommand: SlashCommand = {
 			type: 'clear',
 			targetId: user?.id ?? null,
 			moderatorId: i.user.id,
-			reason: `${deleted} messages deleted`,
+			reason: `${deleted} message${deleted === 1 ? '' : 's'} deleted`,
 		});
 		await postCaseToModLog(ctx, g.guild, created).catch(() => {});
 		await i.editReply({

@@ -13,7 +13,8 @@ const actor = (roleIds: string[], permissions = 0n, isOwner = false) => ({
 	permissions,
 	isOwner,
 });
-const { ModerateMembers, BanMembers, Administrator } = PermissionFlagsBits;
+const { ModerateMembers, BanMembers, Administrator, ManageGuild } =
+	PermissionFlagsBits;
 
 describe('hasLevel', () => {
 	it('everyone is always allowed', () => {
@@ -57,6 +58,36 @@ describe('hasLevel', () => {
 	});
 	it('admin role without native permission works for admin level', () => {
 		expect(hasLevel(actor(['adm']), cfg, 'admin')).toBe(true);
+	});
+});
+
+describe('hasLevel native', () => {
+	it('admin role alone is refused', () => {
+		expect(hasLevel(actor(['adm']), cfg, 'native', ManageGuild)).toBe(false);
+	});
+	it('moderator role alone is refused', () => {
+		expect(hasLevel(actor(['mod']), cfg, 'native', ManageGuild)).toBe(false);
+	});
+	it('native permission is allowed', () => {
+		expect(hasLevel(actor([], ManageGuild), cfg, 'native', ManageGuild)).toBe(
+			true,
+		);
+	});
+	it('wrong native permission is refused', () => {
+		expect(hasLevel(actor([], BanMembers), cfg, 'native', ManageGuild)).toBe(
+			false,
+		);
+	});
+	it('Administrator and owner are allowed', () => {
+		expect(hasLevel(actor([], Administrator), cfg, 'native', ManageGuild)).toBe(
+			true,
+		);
+		expect(hasLevel(actor([], 0n, true), cfg, 'native', ManageGuild)).toBe(
+			true,
+		);
+	});
+	it('no native permission given: only owner/Administrator', () => {
+		expect(hasLevel(actor(['adm']), cfg, 'native')).toBe(false);
 	});
 });
 
@@ -140,7 +171,7 @@ describe('COMMAND_ACCESS', () => {
 			native: PermissionFlagsBits.BanMembers,
 		});
 		expect(COMMAND_ACCESS.config).toEqual({
-			level: 'admin',
+			level: 'native',
 			native: PermissionFlagsBits.ManageGuild,
 		});
 		expect(COMMAND_ACCESS.report).toEqual({ level: 'everyone' });

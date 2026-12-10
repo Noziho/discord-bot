@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from 'discord.js';
 import type { GuildConfig } from '../db/guild-config.js';
 
-export type PermissionLevel = 'everyone' | 'moderator' | 'admin';
+export type PermissionLevel = 'everyone' | 'moderator' | 'admin' | 'native';
 
 export type Actor = {
 	roleIds: string[];
@@ -24,6 +24,8 @@ export function hasLevel(
 		(actor.permissions & nativePermission) === nativePermission
 	)
 		return true;
+	// 'native': reserved to owner, Administrator or the native permission.
+	if (level === 'native') return false;
 	const isAdmin = actor.roleIds.some((r) => config.adminRoleIds.includes(r));
 	if (level === 'admin') return isAdmin;
 	return isAdmin || actor.roleIds.some((r) => config.modRoleIds.includes(r));
@@ -86,6 +88,6 @@ export const COMMAND_ACCESS: Record<
 	kick: { level: 'admin', native: PermissionFlagsBits.KickMembers },
 	ban: { level: 'admin', native: PermissionFlagsBits.BanMembers },
 	unban: { level: 'admin', native: PermissionFlagsBits.BanMembers },
-	config: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
+	config: { level: 'native', native: PermissionFlagsBits.ManageGuild },
 	report: { level: 'everyone' },
 };

@@ -15,7 +15,11 @@ export const warnCommand: SlashCommand = {
 				.setRequired(true),
 		)
 		.addStringOption((o) =>
-			o.setName('reason').setDescription('Reason').setMaxLength(1000),
+			o
+				.setName('reason')
+				.setDescription('Reason')
+				.setMaxLength(1000)
+				.setRequired(true),
 		),
 	access: COMMAND_ACCESS.warn,
 	async execute(i, ctx) {
@@ -23,7 +27,7 @@ export const warnCommand: SlashCommand = {
 			type: 'warn',
 			verb: 'warned',
 			user: i.options.getUser('member', true),
-			reason: i.options.getString('reason'),
+			reason: i.options.getString('reason', true),
 			requireMember: true,
 			apply: async () => {},
 		});

@@ -93,6 +93,11 @@ describe('runSanction', () => {
 		expect(order).toEqual(['dm', 'apply']);
 	});
 
+	it('does not mark a bot action for kick (nothing consumes it)', async () => {
+		await runSanction(db, { ...plan, type: 'kick' }, fx);
+		expect(consumeBotAction('g1', 't', 'kick')).toBeNull();
+	});
+
 	it('no DM when dmOnSanction is false', async () => {
 		await runSanction(db, { ...plan, dmOnSanction: false }, fx);
 		expect(fx.sendDm).not.toHaveBeenCalled();
