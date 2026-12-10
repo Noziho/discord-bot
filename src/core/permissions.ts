@@ -90,4 +90,9 @@ export const COMMAND_ACCESS: Record<
 	unban: { level: 'admin', native: PermissionFlagsBits.BanMembers },
 	config: { level: 'native', native: PermissionFlagsBits.ManageGuild },
 	report: { level: 'everyone' },
+	user: { level: 'everyone' },
+	avatar: { level: 'everyone' },
+	server: { level: 'everyone' },
+	ping: { level: 'everyone' },
+	botinfo: { level: 'everyone' },
 };

@@ -3,6 +3,7 @@ import { configModule } from './config/index.js';
 import { logsModule } from './logs/index.js';
 import { moderationModule } from './moderation/index.js';
 import { reportModule } from './report/index.js';
+import { utilityModule } from './utility/index.js';
 
 // Feature modules are registered here.
 export const allModules: Module[] = [
@@ -10,4 +11,5 @@ export const allModules: Module[] = [
 	moderationModule,
 	logsModule,
 	reportModule,
+	utilityModule,
 ];
