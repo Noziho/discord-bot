@@ -4,6 +4,7 @@ import { embedsModule } from './embeds/index.js';
 import { logsModule } from './logs/index.js';
 import { moderationModule } from './moderation/index.js';
 import { reportModule } from './report/index.js';
+import { rolesModule } from './roles/index.js';
 import { utilityModule } from './utility/index.js';
 import { welcomeModule } from './welcome/index.js';
 
@@ -16,4 +17,5 @@ export const allModules: Module[] = [
 	utilityModule,
 	embedsModule,
 	welcomeModule,
+	rolesModule,
 ];

@@ -17,6 +17,7 @@ export function createClient(): Client {
 			Partials.Channel,
 			Partials.GuildMember,
 			Partials.User,
+			Partials.Reaction,
 		],
 	});
 }
