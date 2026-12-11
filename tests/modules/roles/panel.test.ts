@@ -76,14 +76,24 @@ describe('describeChange', () => {
 	});
 });
 
+function must<T>(value: T | undefined): T {
+	if (value === undefined) throw new Error('expected a value');
+	return value;
+}
+
+const withEntry = (patch: Partial<PanelEntry>, n = 1): PanelEntry[] =>
+	entries(n).map((e, i) => (i === 0 ? { ...e, ...patch } : e));
+
+const firstJson = (rows: ReturnType<typeof panelComponents>) =>
+	must(must(rows[0]).components[0]).toJSON() as Record<string, unknown>;
+
 describe('panelEmbed', () => {
 	it('lists entries', () => {
-		const list = entries(2);
-		list[0] = { ...list[0]!, emoji: '👍', label: 'Gamers' };
+		const list = withEntry({ emoji: '👍', label: 'Gamers' }, 2);
 		const json = panelEmbed(panel(), list).toJSON();
 		expect(json.title).toBe('Pick roles');
 		expect(json.color).toBe(0x5865f2);
-		expect(json.description).toBe('`👍 `<@&r1>` — Gamers`\n<@&r2>');
+		expect(json.description).toBe('👍 <@&r1> — Gamers\n<@&r2>');
 	});
 	it('shows a hint when empty', () => {
 		expect(panelEmbed(panel(), []).toJSON().description).toBe(
@@ -99,24 +109,25 @@ describe('panelComponents', () => {
 	it('lays out up to 25 buttons in rows of 5', () => {
 		const rows = panelComponents(panel(), entries(12), new Map());
 		expect(rows.map((r) => r.components.length)).toEqual([5, 5, 2]);
-		const first = rows[0]!.components[0]!.toJSON() as {
-			custom_id: string;
-			style: number;
-		};
+		const first = firstJson(rows);
 		expect(first.custom_id).toBe('roles:btn:1');
 		expect(first.style).toBe(2);
 	});
-	it('puts the emoji on buttons when present', () => {
-		const list = entries(1);
-		list[0] = { ...list[0]!, emoji: '👍' };
-		const btn = panelComponents(
-			panel(),
-			list,
-			new Map(),
-		)[0]!.components[0]!.toJSON() as {
-			emoji?: { name: string };
-		};
-		expect(btn.emoji?.name).toBe('👍');
+	it('puts a unicode emoji on buttons', () => {
+		const json = firstJson(
+			panelComponents(panel(), withEntry({ emoji: '👍' }), new Map()),
+		);
+		expect(json.emoji).toMatchObject({ name: '👍' });
+	});
+	it('parses custom emojis on buttons', () => {
+		const json = firstJson(
+			panelComponents(
+				panel(),
+				withEntry({ emoji: '<:pog:123456789012345678>' }),
+				new Map(),
+			),
+		);
+		expect(json.emoji).toMatchObject({ id: '123456789012345678', name: 'pog' });
 	});
 	it('builds a single-choice menu in unique mode', () => {
 		const rows = panelComponents(
@@ -125,7 +136,7 @@ describe('panelComponents', () => {
 			new Map(),
 		);
 		expect(rows).toHaveLength(1);
-		const menu = rows[0]!.components[0]!.toJSON() as {
+		const menu = firstJson(rows) as {
 			custom_id: string;
 			placeholder: string;
 			min_values: number;
@@ -139,33 +150,47 @@ describe('panelComponents', () => {
 		expect(menu.options.map((o) => o.value)).toEqual(['1', '2', '3']);
 	});
 	it('allows all entries in a non-unique menu', () => {
-		const menu = panelComponents(
-			panel({ type: 'menu' }),
-			entries(3),
-			new Map(),
-		)[0]!.components[0]!.toJSON() as { max_values: number };
+		const menu = firstJson(
+			panelComponents(panel({ type: 'menu' }), entries(3), new Map()),
+		);
 		expect(menu.max_values).toBe(3);
 	});
+	it('parses unicode and custom emojis on menu options', () => {
+		const list = entries(3).map((e, i) =>
+			i === 0
+				? { ...e, emoji: '👍' }
+				: i === 1
+					? { ...e, emoji: '<a:spin:123456789012345678>' }
+					: e,
+		);
+		const menu = firstJson(
+			panelComponents(panel({ type: 'menu' }), list, new Map()),
+		) as { options: { emoji?: Record<string, unknown> }[] };
+		expect(menu.options[0]?.emoji).toMatchObject({ name: '👍' });
+		expect(menu.options[1]?.emoji).toMatchObject({
+			id: '123456789012345678',
+			name: 'spin',
+			animated: true,
+		});
+		expect(menu.options[2]?.emoji).toBeUndefined();
+	});
 	it('falls back to the role name, then "Role", for labels', () => {
-		const list = entries(3);
-		list[0] = { ...list[0]!, label: 'Custom' };
+		const list = withEntry({ label: 'Custom' }, 3);
 		const rows = panelComponents(panel(), list, new Map([['r2', 'Named']]));
-		const labels = rows[0]!.components.map(
+		const labels = must(rows[0]).components.map(
 			(c) => (c.toJSON() as { label: string }).label,
 		);
 		expect(labels).toEqual(['Custom', 'Named', 'Role']);
 	});
 	it('truncates long labels to 80 characters', () => {
-		const list = entries(1);
-		list[0] = { ...list[0]!, label: 'x'.repeat(100) };
-		const btn = panelComponents(
-			panel(),
-			list,
-			new Map(),
-		)[0]!.components[0]!.toJSON() as {
-			label: string;
-		};
-		expect(btn.label).toHaveLength(80);
+		const json = firstJson(
+			panelComponents(
+				panel(),
+				withEntry({ label: 'x'.repeat(100) }),
+				new Map(),
+			),
+		);
+		expect(String(json.label)).toHaveLength(80);
 	});
 });
 

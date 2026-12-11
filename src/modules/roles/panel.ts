@@ -3,7 +3,9 @@ import {
 	ButtonBuilder,
 	ButtonStyle,
 	EmbedBuilder,
+	resolvePartialEmoji,
 	StringSelectMenuBuilder,
+	StringSelectMenuOptionBuilder,
 } from 'discord.js';
 import { COLORS } from '../../core/embeds.js';
 import { truncate } from '../../core/text.js';
@@ -57,13 +59,21 @@ export function panelEmbed(
 			: entries
 					.map(
 						(e) =>
-							`${e.emoji ? `\`${e.emoji} \`` : ''}<@&${e.roleId}>${e.label ? `\` — ${e.label}\`` : ''}`,
+							`${e.emoji ? `${e.emoji} ` : ''}<@&${e.roleId}>${e.label ? ` — ${e.label}` : ''}`,
 					)
 					.join('\n');
 	return new EmbedBuilder()
 		.setTitle(panel.title)
 		.setColor(COLORS.info)
 		.setDescription(description);
+}
+
+function emojiOf(raw: string): {
+	id?: string;
+	name?: string;
+	animated?: boolean;
+} {
+	return resolvePartialEmoji(raw) ?? { name: raw };
 }
 
 export function panelComponents(
@@ -83,11 +93,10 @@ export function panelComponents(
 			.setMaxValues(panel.mode === 'unique' ? 1 : entries.length)
 			.addOptions(
 				entries.map((e) => {
-					const option: { label: string; value: string; emoji?: string } = {
-						label: text(e),
-						value: String(e.id),
-					};
-					if (e.emoji) option.emoji = e.emoji;
+					const option = new StringSelectMenuOptionBuilder()
+						.setLabel(text(e))
+						.setValue(String(e.id));
+					if (e.emoji) option.setEmoji(emojiOf(e.emoji));
 					return option;
 				}),
 			);
@@ -105,7 +114,7 @@ export function panelComponents(
 				.setCustomId(`roles:btn:${e.id}`)
 				.setStyle(ButtonStyle.Secondary)
 				.setLabel(text(e));
-			if (e.emoji) button.setEmoji(e.emoji);
+			if (e.emoji) button.setEmoji(emojiOf(e.emoji));
 			return button;
 		});
 		rows.push(
