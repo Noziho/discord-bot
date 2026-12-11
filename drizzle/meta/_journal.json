@@ -22,6 +22,13 @@
 			"when": 1796927401391,
 			"tag": "0002_sudden_callisto",
 			"breakpoints": true
+		},
+		{
+			"idx": 3,
+			"version": "6",
+			"when": 1796997368100,
+			"tag": "0003_concerned_lady_bullseye",
+			"breakpoints": true
 		}
 	]
 }
