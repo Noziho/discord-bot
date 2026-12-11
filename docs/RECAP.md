@@ -90,11 +90,21 @@
 - 227 tests passent. Relectures : une faille entre serveurs (suppression des rôles par réaction d'un autre serveur) et un risque de gain de permissions corrigés.
 - Plan : `docs/superpowers/plans/2026-12-11-roles-couleurs.md`.
 
+## 4 quater. Étape 6 : niveaux et XP — terminée (branche `feat/niveaux-xp`)
+
+- **XP** : 15 à 25 XP par message (une fois par minute au plus), 10 XP par minute en vocal (au moins 2 personnes non sourdes, hors salon AFK et hors public d'une scène). Pas d'XP pour les bots, webhooks et messages système. Niveau suivant = 5n² + 50n + 100 XP.
+- **`/rank`** (tout le monde) : carte image avec avatar, niveau, rang et barre de progression. **`/top`** : classement par pages de 10 avec boutons ; les ex æquo ont le même rang.
+- **`/levels`** (admins) : rôles récompenses (cumulés ou remplacés), salons/catégories/rôles exclus, multiplicateurs par rôle (0,1 à 5, le plus haut s'applique), annonces (même salon, salon choisi ou désactivées, message personnalisable avec `{user}` et `{level}`), `settings`.
+- **`/xp give|remove|reset`** (admins) : marche aussi pour un membre parti ; remise à zéro de tout le serveur avec bouton de confirmation.
+- **Sécurité** : mêmes règles de rôles qu'à l'étape 5 (vérifiées à la configuration et au moment de donner le rôle) ; les annonces ne mentionnent que le membre concerné.
+- Code partagé déplacé dans `src/core` (calcul des niveaux, dessin des cartes, filtre des rôles distribuables, vérification des rôles à la configuration) ; les données XP sont dans `src/db/levels.ts` pour que les giveaways puissent lire les niveaux.
+- 256 tests passent. La relecture finale a fait corriger : salons vocaux/catégories impossibles à exclure, XP d'un membre parti impossible à retirer, rangs ex æquo différents entre `/rank` et `/top`, minuterie vocale coûteuse sur un serveur vide.
+- Plan : `docs/superpowers/plans/2026-12-11-niveaux-xp.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 6 | Niveaux | XP texte et vocal, `/rank` en image, `/top`, rôles récompenses, multiplicateurs |
 | 7 | Tickets | Panneau, catégories, prise en charge, fermeture, transcription HTML |
 | 8 | Candidatures | Formulaire de 5 questions, accepter ou refuser, rôle donné automatiquement |
 | 9 | Giveaways | Bouton pour participer, conditions (rôle, niveau), tirage automatique, reroll |
@@ -122,6 +132,7 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le planificateur : une tâche bloquée peut le geler, et les anciennes tâches terminées ne sont pas nettoyées. À corriger avant les giveaways.
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Il n'y a pas d'arrêt propre (Ctrl+C) : le bot ne ferme pas la base ni le planificateur.
+- Étape 6 : une nouvelle récompense n'est donnée qu'au prochain passage de niveau ; `/xp reset` de tout le serveur ne retire pas les rôles déjà donnés ; la mémoire du délai entre messages n'est jamais vidée (petite) ; la carte `/rank` utilise les polices système.
 - Étape 5 : les panneaux/réactions d'un salon supprimé ou d'un serveur quitté restent en base ; après suppression d'un rôle, son bouton reste affiché jusqu'à la prochaine modification du panneau ; `/roles reaction remove` peut demander l'emoji exact affiché (❤ / ❤️) ; rôles de couleur à placer à la main si le bot n'a pas pu les déplacer.
 - Étape 4 : seul le premier boost d'une personne est remercié ; polices système (installer une police sur Linux) ; n'ajouter que des URL de fond fiables.
 - Étape 3 : pas de `/embed button remove` ; les boutons d'un message supprimé restent en base ; l'âge du compte s'affiche en jours (« 1826d ago ») ; détails cosmétiques sur `/user` (liste de rôles très longue).
