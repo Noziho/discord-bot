@@ -79,7 +79,7 @@
 - 169 tests passent. Relecture finale : 4 problèmes importants corrigés (faille des rôles automatiques, boosts manqués, rôles retardés, lenteur pendant un raid).
 - Plan : `docs/superpowers/plans/2026-12-10-bienvenue-depart-boosts.md`.
 
-## 4 ter. Étape 5 : rôles et couleurs — terminée (branche `feat/roles-couleurs`, pas encore fusionnée)
+## 4 ter. Étape 5 : rôles et couleurs — terminée (fusionnée dans `main`)
 
 - **`/roles panel create|add|remove`** : panneau de rôles à boutons ou à menu, modes normal (clic = ajoute/retire), unique (un seul rôle du panneau) ou ajout seul ; 25 rôles max ; le texte du panneau liste les rôles et se met à jour.
 - **`/roles reaction add|remove`** : rôles par réaction sur n'importe quel message du serveur (20 max par message).
