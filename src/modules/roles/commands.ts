@@ -9,7 +9,6 @@ import {
 	type Message,
 	MessageFlags,
 	PermissionFlagsBits,
-	type Role,
 	SlashCommandBuilder,
 } from 'discord.js';
 import { apiCode, mapApiError } from '../../core/api-errors.js';
@@ -18,7 +17,7 @@ import { UserError } from '../../core/errors.js';
 import type { BotContext, SlashCommand } from '../../core/module.js';
 import { checkLinkTarget } from '../../core/parse.js';
 import { COMMAND_ACCESS } from '../../core/permissions.js';
-import { roleProblem } from '../../core/role-safety.js';
+import { checkRoleForSetup } from '../../core/role-setup.js';
 import {
 	panelComponents,
 	panelEmbed,
@@ -110,42 +109,6 @@ async function callerOf(
 	guild: Guild,
 ): Promise<GuildMember> {
 	return guild.members.fetch(i.user.id);
-}
-
-/** Shared checks before a role is attached to a panel or a reaction. */
-async function checkRoleForSetup(
-	i: ChatInputCommandInteraction,
-	guild: Guild,
-): Promise<Role> {
-	const me = guild.members.me ?? (await guild.members.fetchMe());
-	if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) {
-		throw new UserError('I need the Manage Roles permission.');
-	}
-	const picked = i.options.getRole('role', true);
-	const role =
-		guild.roles.cache.get(picked.id) ?? (await guild.roles.fetch(picked.id));
-	if (!role) throw new UserError("I can't manage this role.");
-	const unrestricted = guild.ownerId === i.user.id;
-	const caller = unrestricted ? null : await guild.members.fetch(i.user.id);
-	const isAdmin =
-		caller?.permissions.has(PermissionFlagsBits.Administrator) ?? true;
-	const problem = roleProblem(
-		{
-			id: role.id,
-			position: role.position,
-			managed: role.managed,
-			permissions: role.permissions.bitfield,
-		},
-		{
-			guildId: guild.id,
-			botTopPosition: me.roles.highest.position,
-			callerTopPosition: caller ? caller.roles.highest.position : null,
-			callerPermissions:
-				caller && !isAdmin ? caller.permissions.bitfield : null,
-		},
-	);
-	if (problem) throw new UserError(problem);
-	return role;
 }
 
 function readEmoji(raw: string | null): { key: string; value: string } | null {
