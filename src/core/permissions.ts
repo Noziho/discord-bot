@@ -94,6 +94,11 @@ export const COMMAND_ACCESS: Record<
 	goodbye: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	boost: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	roles: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
+	color: { level: 'everyone' },
+	'color palette': {
+		level: 'admin',
+		native: PermissionFlagsBits.ManageGuild,
+	},
 	report: { level: 'everyone' },
 	user: { level: 'everyone' },
 	avatar: { level: 'everyone' },

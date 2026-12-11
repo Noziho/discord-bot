@@ -33,6 +33,7 @@ describe('allModules', () => {
 				'goodbye',
 				'boost',
 				'roles',
+				'color',
 			].sort(),
 		);
 		for (const c of json) expect(c.default_member_permissions).toBeUndefined();
@@ -40,7 +41,7 @@ describe('allModules', () => {
 
 	it('every slash command access matches COMMAND_ACCESS', () => {
 		const slash = allModules.flatMap((m) => m.commands ?? []);
-		expect(slash).toHaveLength(21);
+		expect(slash).toHaveLength(22);
 		for (const c of slash) {
 			expect(c.access).toEqual(COMMAND_ACCESS[c.data.name]);
 		}
@@ -48,6 +49,14 @@ describe('allModules', () => {
 
 	it('gives /roles admin access with Manage Server', () => {
 		expect(COMMAND_ACCESS.roles).toEqual({
+			level: 'admin',
+			native: PermissionFlagsBits.ManageGuild,
+		});
+	});
+
+	it('gives /color to everyone and its palette to admins', () => {
+		expect(COMMAND_ACCESS.color).toEqual({ level: 'everyone' });
+		expect(COMMAND_ACCESS['color palette']).toEqual({
 			level: 'admin',
 			native: PermissionFlagsBits.ManageGuild,
 		});

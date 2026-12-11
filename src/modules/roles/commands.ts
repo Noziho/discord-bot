@@ -63,7 +63,7 @@ const REACT_PERMS = [
 	PermissionFlagsBits.AddReactions,
 ];
 
-function requireGuild(i: { guild: Guild | null }): Guild {
+export function requireGuild(i: { guild: Guild | null }): Guild {
 	if (!i.guild) throw new UserError('This command only works in a server.');
 	return i.guild;
 }

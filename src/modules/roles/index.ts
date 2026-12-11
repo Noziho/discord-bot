@@ -11,6 +11,7 @@ import type {
 	Module,
 } from '../../core/module.js';
 import { assignableIn } from './assignable.js';
+import { colorCommand, colorComponents } from './color-command.js';
 import { rolesCommand } from './commands.js';
 import { rolesEvents } from './events.js';
 import { describeChange, planPanelClick, restrictPlan } from './panel.js';
@@ -98,7 +99,7 @@ const rolesComponents: ComponentHandler = {
 
 export const rolesModule: Module = {
 	name: 'roles',
-	commands: [rolesCommand],
-	components: [rolesComponents],
+	commands: [rolesCommand, colorCommand],
+	components: [rolesComponents, colorComponents],
 	events: rolesEvents,
 };
