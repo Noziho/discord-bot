@@ -1,6 +1,6 @@
 import type { Guild } from 'discord.js';
+import { assignableIn } from '../../core/assignable-roles.js';
 import type { BotContext, EventHandler } from '../../core/module.js';
-import { assignableIn } from './assignable.js';
 import { reactionKey } from './panel.js';
 import { deleteByMessage, deleteByRole, getReactionRole } from './store.js';
 

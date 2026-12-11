@@ -8,6 +8,7 @@ import {
 	SlashCommandBuilder,
 } from 'discord.js';
 import { apiCode } from '../../core/api-errors.js';
+import { assignableIn } from '../../core/assignable-roles.js';
 import { successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import type {
@@ -19,7 +20,6 @@ import { formatColor, parseColor } from '../../core/parse.js';
 import { COMMAND_ACCESS, hasLevel } from '../../core/permissions.js';
 import { actorFromInteraction } from '../../core/registry.js';
 import { getGuildConfig } from '../../db/guild-config.js';
-import { assignableIn } from './assignable.js';
 import { canGrantColor, colorMenu, planColorChange } from './color.js';
 import { requireGuild } from './commands.js';
 import { applyPlan } from './panel.js';
