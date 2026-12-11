@@ -171,7 +171,77 @@ describe('color roles', () => {
 	});
 });
 
+describe('color names with accents', () => {
+	it('detects duplicates and finds by name across non-ASCII case', () => {
+		addColor(db, { guildId: 'g', name: 'Écarlate', color: 1, roleId: 'r' });
+		expect(() =>
+			addColor(db, { guildId: 'g', name: 'écarlate', color: 2, roleId: 'r2' }),
+		).toThrow('A color with that name already exists.');
+		expect(removeColorByName(db, 'g', 'ÉCARLATE')?.roleId).toBe('r');
+		expect(listColors(db, 'g')).toEqual([]);
+	});
+});
+
 describe('cleanup', () => {
+	it('leaves another message alone on deleteByMessage', () => {
+		const p1 = panel('m');
+		const p2 = panel('m2');
+		const e2 = addEntry(db, {
+			panelId: p2.id,
+			roleId: 'r',
+			emoji: null,
+			label: null,
+		});
+		addEntry(db, { panelId: p1.id, roleId: 'r', emoji: null, label: null });
+		addReactionRole(db, {
+			guildId: 'g',
+			channelId: 'c',
+			messageId: 'm2',
+			emojiKey: 'x',
+			emoji: 'x',
+			roleId: 'r',
+		});
+		deleteByMessage(db, 'm');
+		expect(getPanelByMessage(db, 'm2')).toEqual(p2);
+		expect(getEntry(db, e2.id)).toEqual(e2);
+		expect(getReactionRole(db, 'm2', 'x')).not.toBeNull();
+	});
+
+	it('leaves the same role id in another guild alone on deleteByRole', () => {
+		const other = createPanel(db, {
+			guildId: 'g2',
+			channelId: 'c',
+			messageId: 'mo',
+			title: 'T',
+			type: 'menu',
+			mode: 'unique',
+		});
+		const e = addEntry(db, {
+			panelId: other.id,
+			roleId: 'r1',
+			emoji: null,
+			label: null,
+		});
+		addReactionRole(db, {
+			guildId: 'g2',
+			channelId: 'c',
+			messageId: 'mo',
+			emojiKey: 'x',
+			emoji: 'x',
+			roleId: 'r1',
+		});
+		const c = addColor(db, {
+			guildId: 'g2',
+			name: 'Red',
+			color: 1,
+			roleId: 'r1',
+		});
+		deleteByRole(db, 'g', 'r1');
+		expect(getEntry(db, e.id)).toEqual(e);
+		expect(getReactionRole(db, 'mo', 'x')).not.toBeNull();
+		expect(getColor(db, c.id)).toEqual(c);
+	});
+
 	it('removes everything tied to a deleted message', () => {
 		const p = panel();
 		const e = addEntry(db, {

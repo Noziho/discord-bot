@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { UserError } from '../../core/errors.js';
 import type { Db } from '../../db/index.js';
 import {
@@ -259,16 +259,13 @@ function assertCanAddColorIn(db: Db | Tx, guildId: string, name: string): void {
 	if ((existing?.n ?? 0) >= MAX_PALETTE) {
 		throw new UserError(`The palette is full (${MAX_PALETTE} colors).`);
 	}
+	const wanted = name.toLowerCase();
 	const dup = db
-		.select({ id: colorRole.id })
+		.select({ name: colorRole.name })
 		.from(colorRole)
-		.where(
-			and(
-				eq(colorRole.guildId, guildId),
-				sql`lower(${colorRole.name}) = ${name.toLowerCase()}`,
-			),
-		)
-		.get();
+		.where(eq(colorRole.guildId, guildId))
+		.all()
+		.some((r) => r.name.toLowerCase() === wanted);
 	if (dup) throw new UserError('A color with that name already exists.');
 }
 
@@ -303,17 +300,19 @@ export function removeColorByName(
 	guildId: string,
 	name: string,
 ): ColorRole | null {
-	const row = db
-		.delete(colorRole)
-		.where(
-			and(
-				eq(colorRole.guildId, guildId),
-				sql`lower(${colorRole.name}) = ${name.toLowerCase()}`,
-			),
-		)
-		.returning()
-		.get();
-	return row ? toColor(row) : null;
+	const wanted = name.toLowerCase();
+	return db.transaction((tx) => {
+		const match = tx
+			.select()
+			.from(colorRole)
+			.where(eq(colorRole.guildId, guildId))
+			.orderBy(asc(colorRole.id))
+			.all()
+			.find((r) => r.name.toLowerCase() === wanted);
+		if (!match) return null;
+		tx.delete(colorRole).where(eq(colorRole.id, match.id)).run();
+		return toColor(match);
+	});
 }
 
 export function deleteColor(db: Db, id: number): void {
