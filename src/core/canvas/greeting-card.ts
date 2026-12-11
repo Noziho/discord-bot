@@ -1,9 +1,5 @@
-import {
-	createCanvas,
-	type Image,
-	loadImage,
-	type SKRSContext2D,
-} from '@napi-rs/canvas';
+import { createCanvas, type Image } from '@napi-rs/canvas';
+import { drawRoundAvatar, fitText, tryLoadImage } from './draw.js';
 
 export const CARD_WIDTH = 1024;
 export const CARD_HEIGHT = 450;
@@ -13,7 +9,6 @@ const MAX_TEXT_WIDTH = 900;
 const AVATAR_DIAMETER = 220;
 const AVATAR_TOP = 40;
 const RING_WIDTH = 6;
-const FONT_FAMILY = 'sans-serif';
 
 export interface GreetingCardOptions {
 	title: string;
@@ -28,39 +23,9 @@ const decoded = new WeakMap<Buffer, Image | null>();
 async function loadBackground(buffer: Buffer | null): Promise<Image | null> {
 	if (!buffer) return null;
 	if (decoded.has(buffer)) return decoded.get(buffer) ?? null;
-	const image = await tryLoad(buffer);
+	const image = await tryLoadImage(buffer);
 	decoded.set(buffer, image);
 	return image;
-}
-
-async function tryLoad(buffer: Buffer | null): Promise<Image | null> {
-	if (!buffer) return null;
-	try {
-		return await loadImage(buffer);
-	} catch {
-		return null;
-	}
-}
-
-/** Sets the font and returns text that fits MAX_TEXT_WIDTH (shrinking, then trimming with an ellipsis). */
-function fitText(
-	ctx: SKRSContext2D,
-	text: string,
-	weight: string,
-	maxSize: number,
-): string {
-	let size = maxSize;
-	ctx.font = `${weight} ${size}px ${FONT_FAMILY}`;
-	while (size > 32 && ctx.measureText(text).width > MAX_TEXT_WIDTH) {
-		size -= 2;
-		ctx.font = `${weight} ${Math.max(size, 32)}px ${FONT_FAMILY}`;
-	}
-	let out = text;
-	while (out.length > 0 && ctx.measureText(out).width > MAX_TEXT_WIDTH) {
-		out = `${out.slice(0, -2).trimEnd()}…`;
-		if (out === '…') break;
-	}
-	return out;
 }
 
 export async function renderGreetingCard(
@@ -96,41 +61,23 @@ export async function renderGreetingCard(
 	const cy = AVATAR_TOP + AVATAR_DIAMETER / 2;
 	const radius = AVATAR_DIAMETER / 2;
 
-	// White ring
-	ctx.beginPath();
-	ctx.arc(cx, cy, radius + RING_WIDTH, 0, Math.PI * 2);
-	ctx.fillStyle = '#FFFFFF';
-	ctx.fill();
-
-	// Avatar (or gray placeholder circle)
-	ctx.save();
-	ctx.beginPath();
-	ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-	ctx.closePath();
-	ctx.clip();
-	const avatar = await tryLoad(o.avatar);
-	if (avatar) {
-		ctx.drawImage(
-			avatar,
-			cx - radius,
-			cy - radius,
-			AVATAR_DIAMETER,
-			AVATAR_DIAMETER,
-		);
-	} else {
-		ctx.fillStyle = '#80848E';
-		ctx.fillRect(cx - radius, cy - radius, AVATAR_DIAMETER, AVATAR_DIAMETER);
-	}
-	ctx.restore();
+	drawRoundAvatar(
+		ctx,
+		await tryLoadImage(o.avatar),
+		cx,
+		cy,
+		radius,
+		RING_WIDTH,
+	);
 
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'alphabetic';
 
-	const title = fitText(ctx, o.title, 'bold', 56);
+	const title = fitText(ctx, o.title, 'bold', 56, MAX_TEXT_WIDTH);
 	ctx.fillStyle = '#FFFFFF';
 	ctx.fillText(title, cx, 360);
 
-	const subtitle = fitText(ctx, o.subtitle, 'normal', 34);
+	const subtitle = fitText(ctx, o.subtitle, 'normal', 34, MAX_TEXT_WIDTH);
 	ctx.fillStyle = '#C4C9CE';
 	ctx.fillText(subtitle, cx, 410);
 

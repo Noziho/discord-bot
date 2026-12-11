@@ -1,6 +1,7 @@
 import type { Module } from '../core/module.js';
 import { configModule } from './config/index.js';
 import { embedsModule } from './embeds/index.js';
+import { levelsModule } from './levels/index.js';
 import { logsModule } from './logs/index.js';
 import { moderationModule } from './moderation/index.js';
 import { reportModule } from './report/index.js';
@@ -18,4 +19,5 @@ export const allModules: Module[] = [
 	embedsModule,
 	welcomeModule,
 	rolesModule,
+	levelsModule,
 ];

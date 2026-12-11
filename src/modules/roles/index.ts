@@ -4,13 +4,13 @@ import {
 	MessageFlags,
 } from 'discord.js';
 import { apiCode } from '../../core/api-errors.js';
+import { assignableIn } from '../../core/assignable-roles.js';
 import { UserError } from '../../core/errors.js';
 import type {
 	BotContext,
 	ComponentHandler,
 	Module,
 } from '../../core/module.js';
-import { assignableIn } from './assignable.js';
 import { colorCommand, colorComponents } from './color-command.js';
 import { rolesCommand } from './commands.js';
 import { rolesEvents } from './events.js';

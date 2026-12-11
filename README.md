@@ -81,14 +81,29 @@ npm test
 - `/color pick` : chacun choisit sa couleur de pseudo dans la palette du serveur.
 - `/color palette add|remove` : gère la palette (24 couleurs maximum, réservé aux administrateurs).
 
+## Niveaux
+
+- Chaque message gagne de l'XP (délai de 60 s entre deux gains) ; le vocal en rapporte aussi, à condition d'être au moins deux dans le salon (membres AFK et sourds exclus).
+- Formule : passer du niveau N au suivant demande `5·N² + 50·N + 100` XP.
+- `/rank [member]` : carte de rang ; `/top [page]` : classement paginé.
+- `/levels reward add|remove|mode` : rôles donnés à un niveau (cumulés ou remplacés).
+- `/levels exclude add|remove` : salons et rôles qui ne gagnent pas d'XP.
+- `/levels multiplier set|remove` : multiplicateur d'XP par rôle (0,1 à 5).
+- `/levels announce` : annonces de niveau (même salon, salon dédié ou désactivées) et message personnalisé (`{user}`, `{level}`).
+- `/levels settings` : récapitulatif de la configuration.
+- `/xp give|remove|reset` : ajuste l'XP d'un membre ; `/xp reset` sans membre remet tout le serveur à zéro (avec confirmation).
+
 ## Limites connues
 
 - Les URL d'arrière-plan (`/welcome background`, `/goodbye background`) sont téléchargées par le bot : n'ajoute que des URL de confiance, et n'expose pas le bot à des serveurs dont les administrateurs ne sont pas fiables.
 - Les images utilisent les polices du système : sur un hôte Linux, installe des polices (par exemple `fonts-dejavu`) sinon le texte peut ne pas s'afficher.
 - Le bot a besoin de la permission « Gérer les rôles », et son rôle doit être placé au-dessus des rôles qu'il distribue.
-- Un admin du bot ne peut mettre sur un panneau, une réaction ou en rôle automatique (`/welcome autorole`) que des rôles dont il possède déjà toutes les permissions (sauf le propriétaire du serveur et les administrateurs).
+- Un admin du bot ne peut mettre sur un panneau, une réaction, en rôle automatique (`/welcome autorole`) ou en récompense de niveau (`/levels reward add`) que des rôles dont il possède déjà toutes les permissions (sauf le propriétaire du serveur et les administrateurs).
 - Un rôle de couleur ne s'affiche que s'il est le rôle coloré le plus haut du membre.
 - Seul le premier boost d'un membre est remercié : un boost supplémentaire d'un membre qui booste déjà n'est pas détecté.
+- Le délai de 60 s entre deux gains d'XP est remis à zéro au redémarrage du bot.
+- Une nouvelle récompense est donnée aux membres déjà au-dessus de ce niveau seulement à leur prochain passage de niveau (ou après un `/xp give`).
+- `/xp reset` sans membre ne retire pas les rôles de récompense déjà donnés.
 
 ## Dépannage
 

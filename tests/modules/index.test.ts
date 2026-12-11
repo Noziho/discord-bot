@@ -34,6 +34,10 @@ describe('allModules', () => {
 				'boost',
 				'roles',
 				'color',
+				'levels',
+				'xp',
+				'rank',
+				'top',
 			].sort(),
 		);
 		for (const c of json) expect(c.default_member_permissions).toBeUndefined();
@@ -41,7 +45,7 @@ describe('allModules', () => {
 
 	it('every slash command access matches COMMAND_ACCESS', () => {
 		const slash = allModules.flatMap((m) => m.commands ?? []);
-		expect(slash).toHaveLength(22);
+		expect(slash).toHaveLength(26);
 		for (const c of slash) {
 			expect(c.access).toEqual(COMMAND_ACCESS[c.data.name]);
 		}
@@ -60,5 +64,16 @@ describe('allModules', () => {
 			level: 'admin',
 			native: PermissionFlagsBits.ManageGuild,
 		});
+	});
+
+	it('gives /levels and /xp admin access, /rank and /top to everyone', () => {
+		const admin = {
+			level: 'admin',
+			native: PermissionFlagsBits.ManageGuild,
+		};
+		expect(COMMAND_ACCESS.levels).toEqual(admin);
+		expect(COMMAND_ACCESS.xp).toEqual(admin);
+		expect(COMMAND_ACCESS.rank).toEqual({ level: 'everyone' });
+		expect(COMMAND_ACCESS.top).toEqual({ level: 'everyone' });
 	});
 });

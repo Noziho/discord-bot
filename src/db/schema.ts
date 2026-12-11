@@ -1,6 +1,8 @@
 import {
 	index,
 	integer,
+	primaryKey,
+	real,
 	sqliteTable,
 	text,
 	uniqueIndex,
@@ -182,4 +184,61 @@ export const colorRole = sqliteTable(
 			.$defaultFn(() => new Date()),
 	},
 	(t) => [index('color_role_guild_idx').on(t.guildId)],
+);
+
+export const levelMember = sqliteTable(
+	'level_member',
+	{
+		guildId: text('guild_id').notNull(),
+		userId: text('user_id').notNull(),
+		xp: integer('xp').notNull().default(0),
+	},
+	(t) => [
+		primaryKey({ columns: [t.guildId, t.userId] }),
+		index('level_member_guild_xp_idx').on(t.guildId, t.xp),
+	],
+);
+
+export const levelAnnounceModes = ['same', 'channel', 'off'] as const;
+export const levelRewardModes = ['stack', 'replace'] as const;
+
+export const levelConfig = sqliteTable('level_config', {
+	guildId: text('guild_id').primaryKey(),
+	announceMode: text('announce_mode', { enum: levelAnnounceModes })
+		.notNull()
+		.default('same'),
+	announceChannelId: text('announce_channel_id'),
+	announceMessage: text('announce_message'),
+	rewardMode: text('reward_mode', { enum: levelRewardModes })
+		.notNull()
+		.default('stack'),
+	excludedChannelIds: text('excluded_channel_ids').notNull().default('[]'),
+	excludedRoleIds: text('excluded_role_ids').notNull().default('[]'),
+	updatedAt: integer('updated_at', { mode: 'timestamp' })
+		.notNull()
+		.$defaultFn(() => new Date()),
+});
+
+export const levelReward = sqliteTable(
+	'level_reward',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		level: integer('level').notNull(),
+		roleId: text('role_id').notNull(),
+	},
+	(t) => [uniqueIndex('level_reward_guild_role_idx').on(t.guildId, t.roleId)],
+);
+
+export const levelMultiplier = sqliteTable(
+	'level_multiplier',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		roleId: text('role_id').notNull(),
+		value: real('value').notNull(),
+	},
+	(t) => [
+		uniqueIndex('level_multiplier_guild_role_idx').on(t.guildId, t.roleId),
+	],
 );

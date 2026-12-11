@@ -1,5 +1,5 @@
 import type { Guild, GuildMember } from 'discord.js';
-import { assignableRoleIds } from '../../core/role-safety.js';
+import { assignableRoleIds } from './role-safety.js';
 
 /** Keeps the roles the bot can grant right now, using live role data. */
 export function assignableIn(
