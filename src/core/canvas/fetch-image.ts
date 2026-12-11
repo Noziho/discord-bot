@@ -29,11 +29,15 @@ export async function fetchImage(
 	const timer = setTimeout(() => controller.abort(), timeoutMs);
 	try {
 		const res = await fetchFn(url, { signal: controller.signal });
-		if (!res.ok) return null;
-		if (!res.headers.get('content-type')?.toLowerCase().startsWith('image/'))
+		const reject = async (): Promise<null> => {
+			await res.body?.cancel().catch(() => undefined);
 			return null;
+		};
+		if (!res.ok) return reject();
+		if (!res.headers.get('content-type')?.toLowerCase().startsWith('image/'))
+			return reject();
 		const declared = Number(res.headers.get('content-length'));
-		if (Number.isFinite(declared) && declared > maxBytes) return null;
+		if (Number.isFinite(declared) && declared > maxBytes) return reject();
 		if (!res.body) return null;
 
 		const chunks: Uint8Array[] = [];
@@ -62,10 +66,12 @@ const FAILURE_TTL_MS = 60 * 1000;
 const MAX_ENTRIES = 20;
 
 const cache = new Map<string, { value: Buffer | null; expiresAt: number }>();
+const inFlight = new Map<string, Promise<Buffer | null>>();
 
 /** Clears the background cache (used by tests). */
 export function clearImageCache(): void {
 	cache.clear();
+	inFlight.clear();
 }
 
 /** Like fetchImage, but cached: 10 minutes on success, 1 minute on failure, 20 entries max. */
@@ -74,16 +80,25 @@ export async function fetchBackground(url: string): Promise<Buffer | null> {
 	if (hit && hit.expiresAt > Date.now()) return hit.value;
 	cache.delete(url);
 
-	const value = await fetchImage(url);
-	cache.delete(url);
-	cache.set(url, {
-		value,
-		expiresAt: Date.now() + (value ? SUCCESS_TTL_MS : FAILURE_TTL_MS),
-	});
-	while (cache.size > MAX_ENTRIES) {
-		const oldest = cache.keys().next().value;
-		if (oldest === undefined) break;
-		cache.delete(oldest);
-	}
-	return value;
+	const pending = inFlight.get(url);
+	if (pending) return pending;
+	const request = fetchImage(url)
+		.then((value) => {
+			cache.delete(url);
+			cache.set(url, {
+				value,
+				expiresAt: Date.now() + (value ? SUCCESS_TTL_MS : FAILURE_TTL_MS),
+			});
+			while (cache.size > MAX_ENTRIES) {
+				const oldest = cache.keys().next().value;
+				if (oldest === undefined) break;
+				cache.delete(oldest);
+			}
+			return value;
+		})
+		.finally(() => {
+			if (inFlight.get(url) === request) inFlight.delete(url);
+		});
+	inFlight.set(url, request);
+	return request;
 }

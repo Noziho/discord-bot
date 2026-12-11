@@ -43,6 +43,18 @@ type GreetingConfigPatch = Partial<
 	}
 >;
 
+function parseIds(raw: string | undefined): string[] {
+	if (!raw) return [];
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		return Array.isArray(parsed)
+			? parsed.filter((x): x is string => typeof x === 'string')
+			: [];
+	} catch {
+		return [];
+	}
+}
+
 export function getGreetingConfig(db: Db, guildId: string): GreetingConfig {
 	const row = db
 		.select()
@@ -62,7 +74,7 @@ export function getGreetingConfig(db: Db, guildId: string): GreetingConfig {
 		goodbyeImage: row?.goodbyeImage ?? true,
 		boostChannelId: row?.boostChannelId ?? null,
 		boostMessage: row?.boostMessage ?? DEFAULT_MESSAGES.boost,
-		autoroleIds: row ? (JSON.parse(row.autoroleIds) as string[]) : [],
+		autoroleIds: parseIds(row?.autoroleIds),
 	};
 }
 

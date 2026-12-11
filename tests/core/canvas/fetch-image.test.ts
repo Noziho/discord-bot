@@ -118,4 +118,20 @@ describe('fetchBackground', () => {
 		expect(calls.mock.calls.length).toBe(before + 1);
 		fetchSpy.mockRestore();
 	});
+
+	it('shares one request between concurrent calls', async () => {
+		const ok = vi.fn(async () => png());
+		const fetchSpy = vi
+			.spyOn(globalThis, 'fetch')
+			.mockImplementation(ok as unknown as typeof fetch);
+		const [a, b, c] = await Promise.all([
+			fetchBackground('https://x/same.png'),
+			fetchBackground('https://x/same.png'),
+			fetchBackground('https://x/same.png'),
+		]);
+		expect(ok).toHaveBeenCalledTimes(1);
+		expect(a).toBe(b);
+		expect(b).toBe(c);
+		fetchSpy.mockRestore();
+	});
 });

@@ -1,3 +1,4 @@
+import { loadImage } from '@napi-rs/canvas';
 import {
 	ChannelType,
 	type ChatInputCommandInteraction,
@@ -21,7 +22,11 @@ import {
 	removeAutorole,
 	updateGreetingConfig,
 } from '../../db/greeting-config.js';
-import { buildGreeting, type GreetingKind } from './greeting.js';
+import {
+	buildGreeting,
+	DANGEROUS_ROLE_PERMISSIONS,
+	type GreetingKind,
+} from './greeting.js';
 import {
 	cleanImageUrl,
 	cleanTemplate,
@@ -34,9 +39,8 @@ const CANNOT_SEND = "I can't send messages in that channel.";
 const SEND_PERMS = [
 	PermissionFlagsBits.ViewChannel,
 	PermissionFlagsBits.SendMessages,
-	PermissionFlagsBits.AttachFiles,
-	PermissionFlagsBits.EmbedLinks,
 ];
+const MAX_BACKGROUND_SIDE = 4096;
 
 const LABELS: Record<GreetingKind, string> = {
 	welcome: 'Welcome',
@@ -160,7 +164,13 @@ async function setBackground(
 		return;
 	}
 	const url = cleanImageUrl(raw);
-	if ((await fetchImage(url)) === null) {
+	const buffer = await fetchImage(url);
+	const image = buffer ? await loadImage(buffer).catch(() => null) : null;
+	if (
+		!image ||
+		image.width > MAX_BACKGROUND_SIDE ||
+		image.height > MAX_BACKGROUND_SIDE
+	) {
 		throw new UserError('I could not load that image.');
 	}
 	updateGreetingConfig(ctx.db, guildId, { [`${kind}Background`]: url });
@@ -271,6 +281,22 @@ async function handleAutorole(
 	}
 	if (full.position >= me.roles.highest.position) {
 		throw new UserError('This role is above my highest role.');
+	}
+	if (full.permissions.bitfield & DANGEROUS_ROLE_PERMISSIONS) {
+		throw new UserError(
+			"This role has dangerous permissions and can't be given automatically.",
+		);
+	}
+	const caller = await guild.members.fetch(i.user.id);
+	if (
+		guild.ownerId !== i.user.id &&
+		full.position >= caller.roles.highest.position
+	) {
+		throw new UserError('This role is equal to or above your highest role.');
+	}
+	// Forget roles that were deleted from the server.
+	for (const id of getGreetingConfig(ctx.db, guild.id).autoroleIds) {
+		if (!guild.roles.cache.has(id)) removeAutorole(ctx.db, guild.id, id);
 	}
 	addAutorole(ctx.db, guild.id, role.id);
 	await replyOk(i, `Auto role added: <@&${role.id}>.`);

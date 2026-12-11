@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { UserError } from '../../src/core/errors.js';
+import { UserError } from '../../../src/core/errors.js';
 import {
 	cleanImageUrl,
 	cleanTemplate,
-} from '../../src/modules/welcome/input.js';
+} from '../../../src/modules/welcome/input.js';
 
 describe('cleanTemplate', () => {
 	it('trims the text', () => {

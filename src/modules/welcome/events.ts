@@ -3,6 +3,7 @@ import type { BotContext, EventHandler } from '../../core/module.js';
 import {
 	type GreetingConfig,
 	getGreetingConfig,
+	removeAutorole,
 } from '../../db/greeting-config.js';
 import {
 	assignableRoleIds,
@@ -35,21 +36,40 @@ async function sendGreeting(
 	const channel = await guild.channels.fetch(channelId).catch(() => null);
 	if (!channel?.isTextBased() || !('send' in channel)) return;
 	const payload = await buildGreeting(kind, cfg, target(guild, p));
+	const me = guild.members.me;
+	if (
+		payload.files.length > 0 &&
+		me &&
+		!channel.permissionsFor(me)?.has(PermissionFlagsBits.AttachFiles)
+	) {
+		payload.files = [];
+	}
 	await channel.send(payload);
 }
 
 async function giveAutoroles(
+	ctx: BotContext,
 	guild: Guild,
 	memberId: string,
-	roleIds: string[],
+	configured: string[],
 ): Promise<void> {
+	// Forget roles that were deleted from the server.
+	const roleIds = configured.filter((id) => {
+		if (guild.roles.cache.has(id)) return true;
+		removeAutorole(ctx.db, guild.id, id);
+		return false;
+	});
 	const me = guild.members.me;
 	if (!me || roleIds.length === 0) return;
 	if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) return;
 	const roles = new Map(
 		[...guild.roles.cache.values()].map((r) => [
 			r.id,
-			{ position: r.position, managed: r.managed },
+			{
+				position: r.position,
+				managed: r.managed,
+				permissions: r.permissions.bitfield,
+			},
 		]),
 	);
 	const ids = assignableRoleIds(
@@ -91,24 +111,33 @@ export const welcomeEvents: EventHandler[] = [
 					size: 256,
 				}),
 			};
+			// Independent tasks: auto roles must never wait for the image or the DM.
+			const tasks: Promise<unknown>[] = [];
 			if (cfg.welcomeChannelId) {
 				const channelId = cfg.welcomeChannelId;
-				await guarded(ctx, guild.id, 'Failed to send welcome message', () =>
-					sendGreeting(guild, 'welcome', cfg, channelId, p),
+				tasks.push(
+					guarded(ctx, guild.id, 'Failed to send welcome message', () =>
+						sendGreeting(guild, 'welcome', cfg, channelId, p),
+					),
 				);
 			}
 			if (cfg.welcomeDm) {
 				const text = renderTemplate(cfg.welcomeDm, target(guild, p));
 				// Closed DMs are expected: ignore silently.
-				await member
-					.send({ content: text, allowedMentions: { users: [member.id] } })
-					.catch(() => undefined);
-			}
-			if (autoroleTiming(member) === 'now') {
-				await guarded(ctx, guild.id, 'Failed to assign auto roles', () =>
-					giveAutoroles(guild, member.id, cfg.autoroleIds),
+				tasks.push(
+					member
+						.send({ content: text, allowedMentions: { users: [member.id] } })
+						.catch(() => undefined),
 				);
 			}
+			if (autoroleTiming(member) === 'now') {
+				tasks.push(
+					guarded(ctx, guild.id, 'Failed to assign auto roles', () =>
+						giveAutoroles(ctx, guild, member.id, cfg.autoroleIds),
+					),
+				);
+			}
+			await Promise.allSettled(tasks);
 		},
 	},
 	{
@@ -119,6 +148,7 @@ export const welcomeEvents: EventHandler[] = [
 			if (!before.partial && before.pending === true && !after.pending) {
 				await guarded(ctx, guild.id, 'Failed to assign auto roles', () =>
 					giveAutoroles(
+						ctx,
 						guild,
 						after.id,
 						getGreetingConfig(ctx.db, guild.id).autoroleIds,

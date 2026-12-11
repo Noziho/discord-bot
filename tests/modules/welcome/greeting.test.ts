@@ -1,3 +1,4 @@
+import { PermissionFlagsBits } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { getGreetingConfig } from '../../../src/db/greeting-config.js';
 import { createDb } from '../../../src/db/index.js';
@@ -5,6 +6,7 @@ import {
 	assignableRoleIds,
 	autoroleTiming,
 	buildGreeting,
+	DANGEROUS_ROLE_PERMISSIONS,
 	isNewBoost,
 } from '../../../src/modules/welcome/greeting.js';
 
@@ -83,10 +85,27 @@ describe('buildGreeting', () => {
 
 describe('auto role rules', () => {
 	const roles = new Map([
-		['g', { position: 0, managed: false }],
-		['low', { position: 1, managed: false }],
-		['high', { position: 9, managed: false }],
-		['bot', { position: 3, managed: true }],
+		['g', { position: 0, managed: false, permissions: 0n }],
+		['low', { position: 1, managed: false, permissions: 0n }],
+		['high', { position: 9, managed: false, permissions: 0n }],
+		['bot', { position: 3, managed: true, permissions: 0n }],
+		['admin', { position: 2, managed: false, permissions: 8n }],
+		[
+			'ban',
+			{
+				position: 2,
+				managed: false,
+				permissions: PermissionFlagsBits.BanMembers,
+			},
+		],
+		[
+			'chat',
+			{
+				position: 2,
+				managed: false,
+				permissions: PermissionFlagsBits.SendMessages,
+			},
+		],
 	]);
 
 	it('keeps only assignable roles, in order', () => {
@@ -95,15 +114,41 @@ describe('auto role rules', () => {
 		).toEqual(['low']);
 	});
 
+	it('drops roles with dangerous permissions', () => {
+		expect(
+			assignableRoleIds(['admin', 'ban', 'chat', 'low'], roles, 5, 'g'),
+		).toEqual(['chat', 'low']);
+		expect(
+			DANGEROUS_ROLE_PERMISSIONS & PermissionFlagsBits.ManageRoles,
+		).not.toBe(0n);
+		expect(DANGEROUS_ROLE_PERMISSIONS & PermissionFlagsBits.SendMessages).toBe(
+			0n,
+		);
+	});
+
 	it('picks the timing from the screening state', () => {
 		expect(autoroleTiming({ pending: true })).toBe('on_screening_pass');
 		expect(autoroleTiming({ pending: false })).toBe('now');
 	});
 
-	it('detects a new boost only from a known null previous value', () => {
-		expect(isNewBoost(null, new Date())).toBe(true);
-		expect(isNewBoost(undefined, new Date())).toBe(false);
-		expect(isNewBoost(new Date(), new Date())).toBe(false);
-		expect(isNewBoost(null, null)).toBe(false);
+	it('detects a new boost from a known null previous value', () => {
+		const now = new Date('2026-01-01T00:00:00Z');
+		expect(isNewBoost(null, now, now)).toBe(true);
+		expect(isNewBoost(new Date(), new Date(), now)).toBe(false);
+		expect(isNewBoost(null, null, now)).toBe(false);
+	});
+
+	it('for an uncached member, only trusts a very recent boost', () => {
+		const now = new Date('2026-01-01T00:00:00Z');
+		expect(isNewBoost(undefined, new Date(now.getTime() - 30_000), now)).toBe(
+			true,
+		);
+		expect(isNewBoost(undefined, new Date(now.getTime() - 60_000), now)).toBe(
+			true,
+		);
+		expect(isNewBoost(undefined, new Date(now.getTime() - 61_000), now)).toBe(
+			false,
+		);
+		expect(isNewBoost(undefined, null, now)).toBe(false);
 	});
 });

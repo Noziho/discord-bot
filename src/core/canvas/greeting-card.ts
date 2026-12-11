@@ -22,6 +22,17 @@ export interface GreetingCardOptions {
 	background: Buffer | null;
 }
 
+const decoded = new WeakMap<Buffer, Image | null>();
+
+/** Decodes a background once per cached Buffer instance (fetchBackground returns the same one). */
+async function loadBackground(buffer: Buffer | null): Promise<Image | null> {
+	if (!buffer) return null;
+	if (decoded.has(buffer)) return decoded.get(buffer) ?? null;
+	const image = await tryLoad(buffer);
+	decoded.set(buffer, image);
+	return image;
+}
+
 async function tryLoad(buffer: Buffer | null): Promise<Image | null> {
 	if (!buffer) return null;
 	try {
@@ -61,7 +72,7 @@ export async function renderGreetingCard(
 	ctx.fillStyle = DEFAULT_CARD_COLOR;
 	ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
-	const background = await tryLoad(o.background);
+	const background = await loadBackground(o.background);
 	if (background && background.width > 0 && background.height > 0) {
 		// Cover-crop: scale to fill the card, centered.
 		const scale = Math.max(
@@ -119,9 +130,9 @@ export async function renderGreetingCard(
 	ctx.fillStyle = '#FFFFFF';
 	ctx.fillText(title, cx, 360);
 
-	const subtitle = fitText(ctx, o.subtitle, '', 34);
+	const subtitle = fitText(ctx, o.subtitle, 'normal', 34);
 	ctx.fillStyle = '#C4C9CE';
 	ctx.fillText(subtitle, cx, 410);
 
-	return canvas.toBuffer('image/png');
+	return canvas.encode('png');
 }
