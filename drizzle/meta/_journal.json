@@ -29,6 +29,13 @@
 			"when": 1796997368100,
 			"tag": "0003_concerned_lady_bullseye",
 			"breakpoints": true
+		},
+		{
+			"idx": 4,
+			"version": "6",
+			"when": 1797002866401,
+			"tag": "0004_lame_tarantula",
+			"breakpoints": true
 		}
 	]
 }
