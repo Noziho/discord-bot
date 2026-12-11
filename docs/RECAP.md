@@ -90,7 +90,7 @@
 - 227 tests passent. Relectures : une faille entre serveurs (suppression des rôles par réaction d'un autre serveur) et un risque de gain de permissions corrigés.
 - Plan : `docs/superpowers/plans/2026-12-11-roles-couleurs.md`.
 
-## 4 quater. Étape 6 : niveaux et XP — terminée (branche `feat/niveaux-xp`)
+## 4 quater. Étape 6 : niveaux et XP — terminée (fusionnée dans `main`)
 
 - **XP** : 15 à 25 XP par message (une fois par minute au plus), 10 XP par minute en vocal (au moins 2 personnes non sourdes, hors salon AFK et hors public d'une scène). Pas d'XP pour les bots, webhooks et messages système. Niveau suivant = 5n² + 50n + 100 XP.
 - **`/rank`** (tout le monde) : carte image avec avatar, niveau, rang et barre de progression. **`/top`** : classement par pages de 10 avec boutons ; les ex æquo ont le même rang.
