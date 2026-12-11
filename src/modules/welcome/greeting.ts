@@ -1,20 +1,7 @@
-import { PermissionFlagsBits } from 'discord.js';
 import { fetchBackground, fetchImage } from '../../core/canvas/fetch-image.js';
 import { renderGreetingCard } from '../../core/canvas/greeting-card.js';
 import type { GreetingConfig } from '../../db/greeting-config.js';
 import { renderTemplate, type TemplateVars } from './template.js';
-
-/** Permissions that must never be handed out automatically to new members. */
-export const DANGEROUS_ROLE_PERMISSIONS =
-	PermissionFlagsBits.Administrator |
-	PermissionFlagsBits.BanMembers |
-	PermissionFlagsBits.KickMembers |
-	PermissionFlagsBits.ManageGuild |
-	PermissionFlagsBits.ManageRoles |
-	PermissionFlagsBits.ManageChannels |
-	PermissionFlagsBits.ManageWebhooks |
-	PermissionFlagsBits.ModerateMembers |
-	PermissionFlagsBits.MentionEveryone;
 
 export type GreetingKind = 'welcome' | 'goodbye' | 'boost';
 export type GreetingTarget = TemplateVars & { avatarUrl: string };
@@ -89,28 +76,6 @@ export async function buildGreeting(
 		// A broken card must never prevent the text message from being sent.
 	}
 	return payload;
-}
-
-/** Keeps, in order, the roles the bot can actually grant. */
-export function assignableRoleIds(
-	roleIds: string[],
-	roles: Map<
-		string,
-		{ position: number; managed: boolean; permissions: bigint }
-	>,
-	botTopPosition: number,
-	guildId: string,
-): string[] {
-	return roleIds.filter((id) => {
-		if (id === guildId) return false;
-		const role = roles.get(id);
-		return (
-			!!role &&
-			!role.managed &&
-			role.position < botTopPosition &&
-			(role.permissions & DANGEROUS_ROLE_PERMISSIONS) === 0n
-		);
-	});
 }
 
 export function autoroleTiming(member: {

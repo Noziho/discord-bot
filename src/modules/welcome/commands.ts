@@ -16,17 +16,14 @@ import { COLORS, successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import type { BotContext, SlashCommand } from '../../core/module.js';
 import { COMMAND_ACCESS } from '../../core/permissions.js';
+import { DANGEROUS_ROLE_PERMISSIONS } from '../../core/role-safety.js';
 import {
 	addAutorole,
 	getGreetingConfig,
 	removeAutorole,
 	updateGreetingConfig,
 } from '../../db/greeting-config.js';
-import {
-	buildGreeting,
-	DANGEROUS_ROLE_PERMISSIONS,
-	type GreetingKind,
-} from './greeting.js';
+import { buildGreeting, type GreetingKind } from './greeting.js';
 import {
 	cleanImageUrl,
 	cleanTemplate,

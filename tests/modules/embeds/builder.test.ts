@@ -3,63 +3,7 @@ import { COLORS } from '../../../src/core/embeds.js';
 import {
 	buildCustomEmbed,
 	embedToFields,
-	parseColor,
-	parseMessageLink,
 } from '../../../src/modules/embeds/builder.js';
-
-const G = '111111111111111111';
-const C = '222222222222222222';
-const M = '333333333333333333';
-
-describe('parseColor', () => {
-	it('accepts hex with or without hash, any case, trimmed', () => {
-		expect(parseColor('#5865F2')).toBe(0x5865f2);
-		expect(parseColor(' 5865f2 ')).toBe(0x5865f2);
-	});
-
-	it('rejects invalid input', () => {
-		for (const bad of [
-			'',
-			'#12345',
-			'blue',
-			'#GGGGGG',
-			'#1234567',
-			'##123456',
-		]) {
-			expect(parseColor(bad)).toBeNull();
-		}
-	});
-});
-
-describe('parseMessageLink', () => {
-	it('parses valid links on all hosts', () => {
-		expect(
-			parseMessageLink(`https://discord.com/channels/${G}/${C}/${M}`),
-		).toEqual({ guildId: G, channelId: C, messageId: M });
-		for (const host of [
-			'ptb.discord.com',
-			'canary.discord.com',
-			'discordapp.com',
-		]) {
-			expect(
-				parseMessageLink(`https://${host}/channels/${G}/${C}/${M}`),
-			).not.toBeNull();
-		}
-	});
-
-	it('rejects invalid links', () => {
-		for (const bad of [
-			'',
-			'hello',
-			'https://example.com/channels/1/2/3',
-			`https://discord.com/channels/@me/${C}/${M}`,
-			`https://discord.com/channels/${G}/${C}`,
-			`https://discord.com/channels/1/${C}/${M}`,
-		]) {
-			expect(parseMessageLink(bad)).toBeNull();
-		}
-	});
-});
 
 describe('buildCustomEmbed', () => {
 	it('requires a title or a description', () => {
