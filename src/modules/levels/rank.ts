@@ -43,13 +43,17 @@ export const rankCommand: SlashCommand = {
 		const user = i.options.getUser('member') ?? i.user;
 		if (user.bot) throw new UserError("Bots don't earn XP.");
 		await i.deferReply();
+		const member =
+			i.guild?.members.cache.get(user.id) ??
+			(await i.guild?.members.fetch(user.id).catch(() => null)) ??
+			null;
 		const xp = getXp(ctx.db, guildId, user.id);
 		const progress = levelFromXp(xp);
 		const avatar = await fetchImage(
 			user.displayAvatarURL({ extension: 'png', size: 256 }),
 		);
 		const png = await renderRankCard({
-			username: user.displayName,
+			username: member?.displayName ?? user.displayName,
 			avatar,
 			level: progress.level,
 			rank: rankOf(ctx.db, guildId, user.id),
@@ -77,8 +81,8 @@ function leaderboardPage(
 	const page = Math.min(Math.max(1, requested), total);
 	const rows = topPage(ctx.db, guildId, page - 1, PAGE_SIZE);
 	const lines = rows.map(
-		(r, idx) =>
-			`**${(page - 1) * PAGE_SIZE + idx + 1}.** <@${r.userId}> — Level ${levelFromXp(r.xp).level} (${r.xp.toLocaleString('en-US')} XP)`,
+		(r) =>
+			`**${r.rank}.** <@${r.userId}> — Level ${levelFromXp(r.xp).level} (${r.xp.toLocaleString('en-US')} XP)`,
 	);
 	const embed = new EmbedBuilder()
 		.setColor(COLORS.info)

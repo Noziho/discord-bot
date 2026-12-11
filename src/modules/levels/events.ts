@@ -29,13 +29,24 @@ function roleIdsOf(member: GuildMember): Set<string> {
 
 async function voiceTick(ctx: BotContext, guild: Guild): Promise<void> {
 	if (!guild.members.me) return;
+	// Nobody can earn alone: skip before touching the database.
+	if (guild.voiceStates.cache.size < 2) return;
+	const byChannel = new Map<string, GuildMember[]>();
+	for (const state of guild.voiceStates.cache.values()) {
+		if (!state.channelId || !state.member) continue;
+		const list = byChannel.get(state.channelId) ?? [];
+		list.push(state.member);
+		byChannel.set(state.channelId, list);
+	}
 	const cfg = getLevelConfig(ctx.db, guild.id);
 	const multipliers = listMultipliers(ctx.db, guild.id);
 	const gains: { userId: string; amount: number }[] = [];
 	const members = new Map<string, GuildMember>();
 	const channelOf = new Map<string, string>();
-	for (const channel of guild.channels.cache.values()) {
-		if (!channel.isVoiceBased()) continue;
+	for (const [channelId, present] of byChannel) {
+		if (present.length < 2) continue;
+		const channel = guild.channels.cache.get(channelId);
+		if (!channel?.isVoiceBased()) continue;
 		if (
 			isExcluded(
 				cfg,
@@ -45,16 +56,17 @@ async function voiceTick(ctx: BotContext, guild: Guild): Promise<void> {
 		) {
 			continue;
 		}
-		const snapshot: VoiceMember[] = [...channel.members.values()].map((m) => ({
+		const snapshot: VoiceMember[] = present.map((m) => ({
 			userId: m.id,
 			bot: m.user.bot,
-			deaf: Boolean(m.voice.selfDeaf || m.voice.serverDeaf),
+			// Stage audience (suppressed) members are listeners, not participants.
+			deaf: Boolean(m.voice.selfDeaf || m.voice.serverDeaf || m.voice.suppress),
 		}));
 		for (const userId of voiceEarners(
 			snapshot,
 			channel.id === guild.afkChannelId,
 		)) {
-			const member = channel.members.get(userId);
+			const member = present.find((m) => m.id === userId);
 			if (!member) continue;
 			const roles = roleIdsOf(member);
 			if (
@@ -86,13 +98,22 @@ async function voiceTick(ctx: BotContext, guild: Guild): Promise<void> {
 	}
 }
 
+let ticking = false;
+
 async function tickAll(ctx: BotContext): Promise<void> {
-	for (const guild of ctx.client.guilds.cache.values()) {
-		try {
-			await voiceTick(ctx, guild);
-		} catch (err) {
-			ctx.logger.warn({ err, guildId: guild.id }, 'Voice XP tick failed');
+	// A slow tick must not overlap the next one.
+	if (ticking) return;
+	ticking = true;
+	try {
+		for (const guild of ctx.client.guilds.cache.values()) {
+			try {
+				await voiceTick(ctx, guild);
+			} catch (err) {
+				ctx.logger.warn({ err, guildId: guild.id }, 'Voice XP tick failed');
+			}
 		}
+	} finally {
+		ticking = false;
 	}
 }
 

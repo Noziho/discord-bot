@@ -98,10 +98,11 @@ npm test
 - Les URL d'arrière-plan (`/welcome background`, `/goodbye background`) sont téléchargées par le bot : n'ajoute que des URL de confiance, et n'expose pas le bot à des serveurs dont les administrateurs ne sont pas fiables.
 - Les images utilisent les polices du système : sur un hôte Linux, installe des polices (par exemple `fonts-dejavu`) sinon le texte peut ne pas s'afficher.
 - Le bot a besoin de la permission « Gérer les rôles », et son rôle doit être placé au-dessus des rôles qu'il distribue.
-- Un admin du bot ne peut mettre sur un panneau, une réaction ou en rôle automatique (`/welcome autorole`) que des rôles dont il possède déjà toutes les permissions (sauf le propriétaire du serveur et les administrateurs).
+- Un admin du bot ne peut mettre sur un panneau, une réaction, en rôle automatique (`/welcome autorole`) ou en récompense de niveau (`/levels reward add`) que des rôles dont il possède déjà toutes les permissions (sauf le propriétaire du serveur et les administrateurs).
 - Un rôle de couleur ne s'affiche que s'il est le rôle coloré le plus haut du membre.
 - Seul le premier boost d'un membre est remercié : un boost supplémentaire d'un membre qui booste déjà n'est pas détecté.
 - Le délai de 60 s entre deux gains d'XP est remis à zéro au redémarrage du bot.
+- Une nouvelle récompense est donnée aux membres déjà au-dessus de ce niveau seulement à leur prochain passage de niveau (ou après un `/xp give`).
 - `/xp reset` sans membre ne retire pas les rôles de récompense déjà donnés.
 
 ## Dépannage

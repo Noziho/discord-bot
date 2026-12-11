@@ -112,9 +112,14 @@ export function topPage(
 	guildId: string,
 	page: number,
 	pageSize = 10,
-): { userId: string; xp: number }[] {
+): { userId: string; xp: number; rank: number }[] {
+	// rank() gives tied members the same rank, like rankOf.
 	return db
-		.select({ userId: levelMember.userId, xp: levelMember.xp })
+		.select({
+			userId: levelMember.userId,
+			xp: levelMember.xp,
+			rank: sql<number>`rank() over (order by ${levelMember.xp} desc)`,
+		})
 		.from(levelMember)
 		.where(and(eq(levelMember.guildId, guildId), gt(levelMember.xp, 0)))
 		.orderBy(desc(levelMember.xp), asc(levelMember.userId))

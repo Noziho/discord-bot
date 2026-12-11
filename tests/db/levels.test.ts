@@ -32,6 +32,24 @@ beforeEach(() => {
 	db = createDb(':memory:');
 });
 
+describe('top ranks', () => {
+	it('gives tied members the same rank across pages', () => {
+		setXp(db, 'g', 'a', 100);
+		setXp(db, 'g', 'b', 50);
+		setXp(db, 'g', 'c', 50);
+		setXp(db, 'g', 'd', 10);
+		const p0 = topPage(db, 'g', 0, 2);
+		const p1 = topPage(db, 'g', 1, 2);
+		expect(p0.map((r) => r.rank)).toEqual([1, 2]);
+		expect(p1.map((r) => [r.userId, r.rank])).toEqual([
+			['c', 2],
+			['d', 4],
+		]);
+		expect(rankOf(db, 'g', 'c')).toBe(2);
+		expect(rankOf(db, 'g', 'd')).toBe(4);
+	});
+});
+
 describe('member xp', () => {
 	it('creates the row, accumulates and never goes below 0', () => {
 		expect(getXp(db, 'g', 'u')).toBe(0);
@@ -77,10 +95,10 @@ describe('member xp', () => {
 		const p0 = topPage(db, 'g', 0);
 		const p1 = topPage(db, 'g', 1);
 		expect(p0).toHaveLength(10);
-		expect(p0[0]).toEqual({ userId: 'u12', xp: 120 });
+		expect(p0[0]).toEqual({ userId: 'u12', xp: 120, rank: 1 });
 		expect(p1).toEqual([
-			{ userId: 'u02', xp: 20 },
-			{ userId: 'u01', xp: 10 },
+			{ userId: 'u02', xp: 20, rank: 11 },
+			{ userId: 'u01', xp: 10, rank: 12 },
 		]);
 		expect(rankedCount(db, 'g')).toBe(12);
 	});

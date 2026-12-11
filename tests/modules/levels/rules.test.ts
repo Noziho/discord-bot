@@ -40,6 +40,13 @@ describe('level rules', () => {
 			),
 		).toBe(true);
 	});
+	it('excludes forum posts and categories', () => {
+		const cfg = { excludedChannelIds: ['forum', 'cat'], excludedRoleIds: [] };
+		// Post (thread) -> forum parent -> category.
+		expect(isExcluded(cfg, ['post', 'forum', 'cat2'], new Set())).toBe(true);
+		expect(isExcluded(cfg, ['post', 'other', 'cat'], new Set())).toBe(true);
+		expect(isExcluded(cfg, ['voice', 'cat'], new Set())).toBe(true);
+	});
 	it('needs two listening humans outside AFK', () => {
 		const u = (id: string, o: Partial<VoiceMember> = {}) => ({
 			userId: id,

@@ -11,6 +11,7 @@ import {
 	MessageFlags,
 	PermissionFlagsBits,
 	SlashCommandBuilder,
+	type User,
 } from 'discord.js';
 import { COLORS, successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
@@ -40,6 +41,16 @@ import {
 	updateLevelConfig,
 } from '../../db/levels.js';
 import { syncRewards } from './level-up.js';
+
+const EXCLUDABLE_CHANNEL_TYPES = [
+	ChannelType.GuildText,
+	ChannelType.GuildAnnouncement,
+	ChannelType.GuildVoice,
+	ChannelType.GuildStageVoice,
+	ChannelType.GuildCategory,
+	ChannelType.GuildForum,
+	ChannelType.GuildMedia,
+] as const;
 
 const MAX_XP_AMOUNT = 1_000_000;
 const FIELD_LIMIT = 1024;
@@ -96,8 +107,7 @@ async function exclude(
 	add: boolean,
 ): Promise<void> {
 	const channel = i.options.getChannel('channel', false, [
-		ChannelType.GuildText,
-		ChannelType.GuildAnnouncement,
+		...EXCLUDABLE_CHANNEL_TYPES,
 	]);
 	const role = i.options.getRole('role');
 	if ((channel === null) === (role === null)) {
@@ -155,7 +165,11 @@ async function announce(
 			: mode === 'same'
 				? 'in the channel where the member is chatting'
 				: 'disabled';
-	await reply(i, `Level-up announcements: ${where}.`);
+	const ignored =
+		picked && mode !== 'channel'
+			? ' (The channel was ignored for this mode.)'
+			: '';
+	await reply(i, `Level-up announcements: ${where}.${ignored}`);
 }
 
 function settings(
@@ -171,8 +185,10 @@ function settings(
 			{
 				name: 'Announcements',
 				value:
-					cfg.announceMode === 'channel' && cfg.announceChannelId
-						? `Channel: <#${cfg.announceChannelId}>`
+					cfg.announceMode === 'channel'
+						? cfg.announceChannelId
+							? `Channel: <#${cfg.announceChannelId}>`
+							: 'Mode: channel (no channel set — nothing is announced)'
 						: `Mode: ${cfg.announceMode}`,
 			},
 			{ name: 'Message', value: cfg.announceMessage.slice(0, FIELD_LIMIT) },
@@ -271,11 +287,8 @@ export const levelsCommand: SlashCommand = {
 						.addChannelOption((o) =>
 							o
 								.setName('channel')
-								.setDescription('The channel')
-								.addChannelTypes(
-									ChannelType.GuildText,
-									ChannelType.GuildAnnouncement,
-								),
+								.setDescription('The channel, category or forum')
+								.addChannelTypes(...EXCLUDABLE_CHANNEL_TYPES),
 						)
 						.addRoleOption((o) => o.setName('role').setDescription('The role')),
 				)
@@ -286,11 +299,8 @@ export const levelsCommand: SlashCommand = {
 						.addChannelOption((o) =>
 							o
 								.setName('channel')
-								.setDescription('The channel')
-								.addChannelTypes(
-									ChannelType.GuildText,
-									ChannelType.GuildAnnouncement,
-								),
+								.setDescription('The channel, category or forum')
+								.addChannelTypes(...EXCLUDABLE_CHANNEL_TYPES),
 						)
 						.addRoleOption((o) => o.setName('role').setDescription('The role')),
 				),
@@ -400,15 +410,17 @@ export const levelsCommand: SlashCommand = {
 	},
 };
 
-async function fetchTarget(
+/** The picked user, and their member when they are still in the server. */
+async function pickTarget(
 	i: ChatInputCommandInteraction,
 	guild: Guild,
-): Promise<GuildMember> {
-	const user = i.options.getUser('member', true);
+	required: boolean,
+): Promise<{ user: User; member: GuildMember | null } | null> {
+	const user = i.options.getUser('member', required);
+	if (!user) return null;
 	if (user.bot) throw new UserError("Bots don't earn XP.");
 	const member = await guild.members.fetch(user.id).catch(() => null);
-	if (!member) throw new UserError('Member not found.');
-	return member;
+	return { user, member };
 }
 
 async function adjustXp(
@@ -418,13 +430,15 @@ async function adjustXp(
 	sign: 1 | -1,
 ): Promise<void> {
 	const amount = i.options.getInteger('amount', true);
-	const member = await fetchTarget(i, guild);
+	const target = await pickTarget(i, guild, true);
+	if (!target) return;
 	await i.deferReply({ flags: MessageFlags.Ephemeral });
-	const { after } = addXp(ctx.db, guild.id, member.id, sign * amount);
-	await syncRewards(ctx, guild, member, after);
+	const { after } = addXp(ctx.db, guild.id, target.user.id, sign * amount);
+	// Members who left the server keep their XP but have no roles to sync.
+	if (target.member) await syncRewards(ctx, guild, target.member, after);
 	await reply(
 		i,
-		`**${member.displayName}** now has ${after.toLocaleString('en-US')} XP (level ${levelFromXp(after).level}).`,
+		`<@${target.user.id}> now has ${after.toLocaleString('en-US')} XP (level ${levelFromXp(after).level}).`,
 	);
 }
 
@@ -436,15 +450,12 @@ async function resetXp(
 	ctx: BotContext,
 	guild: Guild,
 ): Promise<void> {
-	const user = i.options.getUser('member');
-	if (user) {
-		if (user.bot) throw new UserError("Bots don't earn XP.");
-		const member = await guild.members.fetch(user.id).catch(() => null);
-		if (!member) throw new UserError('Member not found.');
+	const target = await pickTarget(i, guild, false);
+	if (target) {
 		await i.deferReply({ flags: MessageFlags.Ephemeral });
-		resetMember(ctx.db, guild.id, member.id);
-		await syncRewards(ctx, guild, member, 0);
-		await reply(i, `XP reset for **${member.displayName}**.`);
+		resetMember(ctx.db, guild.id, target.user.id);
+		if (target.member) await syncRewards(ctx, guild, target.member, 0);
+		await reply(i, `XP reset for <@${target.user.id}>.`);
 		return;
 	}
 	const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
