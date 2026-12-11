@@ -89,3 +89,26 @@ export const customEmbed = sqliteTable('custom_embed', {
 		.notNull()
 		.$defaultFn(() => new Date()),
 });
+
+export const greetingConfig = sqliteTable('greeting_config', {
+	guildId: text('guild_id').primaryKey(),
+	welcomeChannelId: text('welcome_channel_id'),
+	welcomeMessage: text('welcome_message'),
+	welcomeBackground: text('welcome_background'),
+	welcomeDm: text('welcome_dm'),
+	welcomeImage: integer('welcome_image', { mode: 'boolean' })
+		.notNull()
+		.default(true),
+	goodbyeChannelId: text('goodbye_channel_id'),
+	goodbyeMessage: text('goodbye_message'),
+	goodbyeBackground: text('goodbye_background'),
+	goodbyeImage: integer('goodbye_image', { mode: 'boolean' })
+		.notNull()
+		.default(true),
+	boostChannelId: text('boost_channel_id'),
+	boostMessage: text('boost_message'),
+	autoroleIds: text('autorole_ids').notNull().default('[]'),
+	updatedAt: integer('updated_at', { mode: 'timestamp' })
+		.notNull()
+		.$defaultFn(() => new Date()),
+});

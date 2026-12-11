@@ -69,11 +69,20 @@
 - 137 tests passent, compilation et lint propres. Relecture finale : 2 problèmes importants trouvés et corrigés (édition de n'importe quel message du bot, bouton fantôme après un échec).
 - Plan : `docs/superpowers/plans/2026-12-10-utilitaires-embeds.md`.
 
+## 4 bis. Étape 4 : bienvenue, départ, boosts — terminée (branche `feat/bienvenue-depart-boosts`, pas encore fusionnée)
+
+- **`/welcome`** : salon, message avec variables `{user}` `{username}` `{server}` `{count}`, image on/off, fond personnalisé, rôles automatiques (10 max), MP de bienvenue, `test` (aperçu privé).
+- **`/goodbye`** : salon, message, image, fond, `test`. **`/boost`** : salon, message, `test`.
+- **Image générée** 1024×450 : fond ou couleur, avatar rond, « Welcome {username} », « Member #N ».
+- **Sécurité** : les messages ne notifient que le membre concerné (jamais `@everyone`) ; les rôles automatiques puissants (Administrateur, Bannir, Gérer le serveur…) sont refusés, et il faut être au-dessus du rôle pour l'ajouter ; images de fond limitées (8 Mo, 4096 px, 5 s).
+- Rôles donnés seulement après acceptation des règles si le serveur l'exige ; bots ignorés ; pendant un raid, l'image est générée en arrière-plan et le fond téléchargé une seule fois.
+- 169 tests passent. Relecture finale : 4 problèmes importants corrigés (faille des rôles automatiques, boosts manqués, rôles retardés, lenteur pendant un raid).
+- Plan : `docs/superpowers/plans/2026-12-10-bienvenue-depart-boosts.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 4 | Bienvenue | Message et image de bienvenue et de départ, rôles automatiques, MP, remerciement des boosts |
 | 5 | Rôles | Panneaux de rôles (boutons, menu, réactions), `/color` |
 | 6 | Niveaux | XP texte et vocal, `/rank` en image, `/top`, rôles récompenses, multiplicateurs |
 | 7 | Tickets | Panneau, catégories, prise en charge, fermeture, transcription HTML |
@@ -103,4 +112,5 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le planificateur : une tâche bloquée peut le geler, et les anciennes tâches terminées ne sont pas nettoyées. À corriger avant les giveaways.
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Il n'y a pas d'arrêt propre (Ctrl+C) : le bot ne ferme pas la base ni le planificateur.
+- Étape 4 : seul le premier boost d'une personne est remercié ; polices système (installer une police sur Linux) ; n'ajouter que des URL de fond fiables.
 - Étape 3 : pas de `/embed button remove` ; les boutons d'un message supprimé restent en base ; l'âge du compte s'affiche en jours (« 1826d ago ») ; détails cosmétiques sur `/user` (liste de rôles très longue).
