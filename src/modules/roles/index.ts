@@ -14,7 +14,12 @@ import { assignableIn } from './assignable.js';
 import { colorCommand, colorComponents } from './color-command.js';
 import { rolesCommand } from './commands.js';
 import { rolesEvents } from './events.js';
-import { describeChange, planPanelClick, restrictPlan } from './panel.js';
+import {
+	applyPlan,
+	describeChange,
+	planPanelClick,
+	restrictPlan,
+} from './panel.js';
 import { getEntry, getPanel, listEntries } from './store.js';
 
 const NOT_CONFIGURED = 'This option is no longer configured.';
@@ -55,12 +60,17 @@ async function handleClick(
 	if (!guild || !resolved || !panel || panel.guildId !== guild.id) {
 		throw new UserError(NOT_CONFIGURED);
 	}
+	// Acknowledge first: the API calls below can take longer than 3 seconds.
+	// deferUpdate resets a select menu on screen; the answer is a follow-up.
+	await i.deferUpdate();
 	const member: GuildMember = await guild.members.fetch(i.user.id);
 	const me = guild.members.me ?? (await guild.members.fetchMe());
+	const current = new Set(member.roles.cache.keys());
+	current.delete(guild.id);
 	const plan = planPanelClick(
 		panel.mode,
 		listEntries(ctx.db, panel.id).map((e) => e.roleId),
-		new Set(member.roles.cache.keys()),
+		current,
 		resolved.clicked,
 	);
 	// Roles may have changed since setup: re-check what the bot can grant.
@@ -70,16 +80,16 @@ async function handleClick(
 	const { add, remove } = restrictPlan(panel.mode, plan, allowed);
 	const skipped =
 		add.length + remove.length < plan.add.length + plan.remove.length;
+	const final = applyPlan(current, { add, remove });
 	try {
-		if (add.length > 0) await member.roles.add(add, 'Role panel');
-		if (remove.length > 0) await member.roles.remove(remove, 'Role panel');
+		if (final) await member.roles.set(final, 'Role panel');
 	} catch (err) {
 		if (apiCode(err) === 50013) {
 			throw new UserError("I don't have permission to manage these roles.");
 		}
 		throw err;
 	}
-	await i.reply({
+	await i.followUp({
 		content:
 			describeChange(add, remove) +
 			(skipped ? ' Some roles could not be changed.' : ''),

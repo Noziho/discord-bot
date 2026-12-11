@@ -12,6 +12,9 @@ export const DANGEROUS_ROLE_PERMISSIONS =
 	PermissionFlagsBits.ModerateMembers |
 	PermissionFlagsBits.MentionEveryone;
 
+/** Setup refusal: the caller may not hand out permissions they lack. */
+export const NOT_YOUR_PERMISSIONS = "This role has permissions you don't have.";
+
 export type RoleFacts = {
 	id: string;
 	position: number;
@@ -48,6 +51,8 @@ export function roleProblem(
 		guildId: string;
 		botTopPosition: number;
 		callerTopPosition: number | null;
+		/** Caller's guild permissions; null for the owner, an admin or a click. */
+		callerPermissions: bigint | null;
 	},
 ): string | null {
 	if (role.id === o.guildId || role.managed) return "I can't manage this role.";
@@ -59,6 +64,12 @@ export function roleProblem(
 	}
 	if (o.callerTopPosition !== null && role.position >= o.callerTopPosition) {
 		return 'This role is equal to or above your highest role.';
+	}
+	if (
+		o.callerPermissions !== null &&
+		(role.permissions & ~o.callerPermissions) !== 0n
+	) {
+		return NOT_YOUR_PERMISSIONS;
 	}
 	return null;
 }

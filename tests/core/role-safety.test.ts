@@ -52,7 +52,12 @@ describe('assignableRoleIds', () => {
 
 describe('roleProblem', () => {
 	const base = { id: 'r', position: 3, managed: false, permissions: 0n };
-	const o = { guildId: 'g', botTopPosition: 5, callerTopPosition: 4 };
+	const o = {
+		guildId: 'g',
+		botTopPosition: 5,
+		callerTopPosition: 4,
+		callerPermissions: null as bigint | null,
+	};
 
 	it('accepts a plain role below bot and caller', () => {
 		expect(roleProblem(base, o)).toBeNull();
@@ -82,5 +87,28 @@ describe('roleProblem', () => {
 		expect(
 			roleProblem({ ...base, position: 4 }, { ...o, callerTopPosition: null }),
 		).toBeNull();
+	});
+
+	it("rejects permissions the caller doesn't have", () => {
+		const role = { ...base, permissions: PermissionFlagsBits.SendMessages };
+		expect(roleProblem(role, { ...o, callerPermissions: 0n })).toBe(
+			"This role has permissions you don't have.",
+		);
+		expect(
+			roleProblem(role, {
+				...o,
+				callerPermissions:
+					PermissionFlagsBits.SendMessages | PermissionFlagsBits.AddReactions,
+			}),
+		).toBeNull();
+		expect(roleProblem(role, { ...o, callerPermissions: null })).toBeNull();
+	});
+	it('checks position before caller permissions', () => {
+		expect(
+			roleProblem(
+				{ ...base, position: 4, permissions: PermissionFlagsBits.SendMessages },
+				{ ...o, callerPermissions: 0n },
+			),
+		).toBe('This role is equal to or above your highest role.');
 	});
 });

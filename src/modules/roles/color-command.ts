@@ -22,6 +22,7 @@ import { getGuildConfig } from '../../db/guild-config.js';
 import { assignableIn } from './assignable.js';
 import { canGrantColor, colorMenu, planColorChange } from './color.js';
 import { requireGuild } from './commands.js';
+import { applyPlan } from './panel.js';
 import {
 	addColor,
 	assertCanAddColor,
@@ -58,11 +59,12 @@ async function reply(
 	i: ChatInputCommandInteraction,
 	description: string,
 ): Promise<void> {
-	await i.reply({
+	const payload = {
 		embeds: [successEmbed(description)],
-		flags: MessageFlags.Ephemeral,
-		allowedMentions: { parse: [] },
-	});
+		allowedMentions: { parse: [] as never[] },
+	};
+	if (i.deferred) await i.editReply(payload);
+	else await i.reply({ ...payload, flags: MessageFlags.Ephemeral });
 }
 
 async function pick(
@@ -103,6 +105,7 @@ async function paletteAdd(
 	}
 	// Validate before creating anything on Discord.
 	assertCanAddColor(ctx.db, guild.id, name);
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
 	const role = await guild.roles.create({
 		name,
 		color,
@@ -110,9 +113,11 @@ async function paletteAdd(
 		mentionable: false,
 		reason: `Color palette: added by ${i.user.tag}`,
 	});
+	let positioned = true;
 	try {
 		await guild.roles.setPosition(role, me.roles.highest.position - 1);
 	} catch (err) {
+		positioned = false;
 		ctx.logger.warn({ err, roleId: role.id }, 'Could not position color role');
 	}
 	try {
@@ -128,7 +133,14 @@ async function paletteAdd(
 			);
 		throw err;
 	}
-	await reply(i, `Added the color **${name}** (${formatColor(color)}).`);
+	await reply(
+		i,
+		`Added the color **${name}** (${formatColor(color)}).${
+			positioned
+				? ''
+				: " I couldn't move its role under mine, so it may not show — move it manually in Server Settings → Roles."
+		}`,
+	);
 }
 
 async function paletteRemove(
@@ -220,14 +232,14 @@ export const colorComponents: ComponentHandler = {
 			deleteColor(ctx.db, chosen.id);
 			throw new UserError(UNAVAILABLE);
 		}
+		// Acknowledge first: the API calls below can take longer than 3 seconds.
+		await i.deferUpdate();
 		const member: GuildMember = await guild.members.fetch(i.user.id);
 		const me = guild.members.me ?? (await guild.members.fetchMe());
 		const palette = listColors(ctx.db, guild.id).map((c) => c.roleId);
-		const plan = planColorChange(
-			palette,
-			new Set(member.roles.cache.keys()),
-			chosen?.roleId ?? null,
-		);
+		const current = new Set(member.roles.cache.keys());
+		current.delete(guild.id);
+		const plan = planColorChange(palette, current, chosen?.roleId ?? null);
 		const allowed = new Set(
 			assignableIn(guild, me, [
 				...plan.add,
@@ -240,19 +252,22 @@ export const colorComponents: ComponentHandler = {
 		}
 		const add = plan.add.filter((id) => allowed.has(id));
 		const remove = plan.remove.filter((id) => allowed.has(id));
+		const final = applyPlan(current, { add, remove });
 		try {
-			if (remove.length > 0) await member.roles.remove(remove, 'Color picker');
-			if (add.length > 0) await member.roles.add(add, 'Color picker');
+			if (final) await member.roles.set(final, 'Color picker');
 		} catch (err) {
 			if (apiCode(err) === 50013) {
 				throw new UserError("I don't have permission to manage these roles.");
 			}
 			throw err;
 		}
-		await i.update({
-			content: chosen
-				? `Your color is now **${chosen.name}**.`
-				: 'Your color was removed.',
+		let content: string;
+		if (chosen) content = `Your color is now **${chosen.name}**.`;
+		else if (remove.length < plan.remove.length) {
+			content = "I couldn't remove your color.";
+		} else content = 'Your color was removed.';
+		await i.editReply({
+			content,
 			components: [],
 			allowedMentions: { parse: [] },
 		});

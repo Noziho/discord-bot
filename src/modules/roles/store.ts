@@ -297,26 +297,6 @@ export function getColor(db: Db, id: number): ColorRole | null {
 	return row ? toColor(row) : null;
 }
 
-export function removeColorByName(
-	db: Db,
-	guildId: string,
-	name: string,
-): ColorRole | null {
-	const wanted = name.toLowerCase();
-	return db.transaction((tx) => {
-		const match = tx
-			.select()
-			.from(colorRole)
-			.where(eq(colorRole.guildId, guildId))
-			.orderBy(asc(colorRole.id))
-			.all()
-			.find((r) => r.name.toLowerCase() === wanted);
-		if (!match) return null;
-		tx.delete(colorRole).where(eq(colorRole.id, match.id)).run();
-		return toColor(match);
-	});
-}
-
 export function deleteColor(db: Db, id: number): void {
 	db.delete(colorRole).where(eq(colorRole.id, id)).run();
 }

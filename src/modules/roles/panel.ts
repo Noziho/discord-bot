@@ -39,6 +39,22 @@ export function planPanelClick(
 	return { add, remove };
 }
 
+/**
+ * The member's final role list after a plan (current - remove + add), or null
+ * when nothing would change.
+ */
+export function applyPlan(
+	current: ReadonlySet<string>,
+	plan: { add: string[]; remove: string[] },
+): string[] | null {
+	const final = new Set(current);
+	for (const id of plan.remove) final.delete(id);
+	for (const id of plan.add) final.add(id);
+	const unchanged =
+		final.size === current.size && [...final].every((id) => current.has(id));
+	return unchanged ? null : [...final];
+}
+
 export function describeChange(add: string[], remove: string[]): string {
 	const parts: string[] = [];
 	if (add.length > 0)

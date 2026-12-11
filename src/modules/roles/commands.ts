@@ -125,10 +125,10 @@ async function checkRoleForSetup(
 	const role =
 		guild.roles.cache.get(picked.id) ?? (await guild.roles.fetch(picked.id));
 	if (!role) throw new UserError("I can't manage this role.");
-	const callerTop =
-		guild.ownerId === i.user.id
-			? null
-			: (await guild.members.fetch(i.user.id)).roles.highest.position;
+	const unrestricted = guild.ownerId === i.user.id;
+	const caller = unrestricted ? null : await guild.members.fetch(i.user.id);
+	const isAdmin =
+		caller?.permissions.has(PermissionFlagsBits.Administrator) ?? true;
 	const problem = roleProblem(
 		{
 			id: role.id,
@@ -139,7 +139,9 @@ async function checkRoleForSetup(
 		{
 			guildId: guild.id,
 			botTopPosition: me.roles.highest.position,
-			callerTopPosition: callerTop,
+			callerTopPosition: caller ? caller.roles.highest.position : null,
+			callerPermissions:
+				caller && !isAdmin ? caller.permissions.bitfield : null,
 		},
 	);
 	if (problem) throw new UserError(problem);
@@ -168,11 +170,12 @@ async function reply(
 	i: ChatInputCommandInteraction,
 	description: string,
 ): Promise<void> {
-	await i.reply({
+	const payload = {
 		embeds: [successEmbed(description)],
-		flags: MessageFlags.Ephemeral,
-		allowedMentions: { parse: [] },
-	});
+		allowedMentions: { parse: [] as never[] },
+	};
+	if (i.deferred) await i.editReply(payload);
+	else await i.reply({ ...payload, flags: MessageFlags.Ephemeral });
 }
 
 /** Re-renders a panel message from the database. */
@@ -266,6 +269,7 @@ async function panelAdd(
 	await assertBotCan(guild, channel, EDIT_PERMS, MISSING_PERMS);
 	const role = await checkRoleForSetup(i, guild);
 	const message = await fetchMessage(channel, link.messageId);
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
 	const entry = addEntry(ctx.db, {
 		panelId: panel.id,
 		roleId: role.id,
@@ -326,23 +330,43 @@ async function reactionAdd(
 	await assertBotCan(guild, channel, REACT_PERMS, MISSING_PERMS);
 	const role = await checkRoleForSetup(i, guild);
 	const message = await fetchMessage(channel, link.messageId);
-	addReactionRole(ctx.db, {
+	const rule = {
 		guildId: guild.id,
 		channelId: link.channelId,
 		messageId: link.messageId,
+		roleId: role.id,
+	};
+	// Insert first so limits and duplicates are refused before reacting.
+	addReactionRole(ctx.db, {
+		...rule,
 		emojiKey: emoji.key,
 		emoji: emoji.value,
-		roleId: role.id,
 	});
+	let stored = { key: emoji.key, value: emoji.value };
 	try {
-		await message.react(emoji.value);
+		const reaction = await message.react(emoji.value);
+		// Discord may normalise the emoji (variation selectors): store its key.
+		const key = reactionKey(reaction.emoji);
+		if (key !== null && key !== emoji.key) {
+			const value = reaction.emoji.id
+				? emoji.value
+				: (reaction.emoji.name ?? emoji.value);
+			removeReactionRole(ctx.db, guild.id, link.messageId, emoji.key);
+			stored = { key, value };
+			addReactionRole(ctx.db, {
+				...rule,
+				emojiKey: stored.key,
+				emoji: stored.value,
+			});
+		}
 	} catch (err) {
 		removeReactionRole(ctx.db, guild.id, link.messageId, emoji.key);
+		if (err instanceof UserError) throw err;
 		const code = apiCode(err);
 		if (code === 10014 || code === 50035) throw new UserError(INVALID_EMOJI);
 		return mapApiError(err);
 	}
-	await reply(i, `${emoji.value} now gives <@&${role.id}>.`);
+	await reply(i, `${stored.value} now gives <@&${role.id}>.`);
 }
 
 async function reactionRemove(

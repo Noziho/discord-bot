@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	applyPlan,
 	describeChange,
 	panelComponents,
 	panelEmbed,
@@ -34,6 +35,20 @@ const entries = (n: number): PanelEntry[] =>
 		emoji: null,
 		label: null,
 	}));
+
+describe('applyPlan', () => {
+	it('computes current - remove + add', () => {
+		const out = applyPlan(has('a', 'x'), { add: ['b'], remove: ['a'] });
+		expect(out?.sort()).toEqual(['b', 'x']);
+	});
+	it('returns null when nothing changes', () => {
+		expect(applyPlan(has('a'), { add: [], remove: [] })).toBeNull();
+		expect(applyPlan(has('a'), { add: ['a'], remove: ['z'] })).toBeNull();
+	});
+	it('can empty the list', () => {
+		expect(applyPlan(has('a'), { add: [], remove: ['a'] })).toEqual([]);
+	});
+});
 
 describe('planPanelClick', () => {
 	it('normal mode toggles each clicked role', () => {

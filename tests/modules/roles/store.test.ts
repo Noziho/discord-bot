@@ -16,7 +16,6 @@ import {
 	getReactionRole,
 	listColors,
 	listEntries,
-	removeColorByName,
 	removeEntry,
 	removeReactionRole,
 } from '../../../src/modules/roles/store.js';
@@ -168,23 +167,14 @@ describe('color roles', () => {
 			addColor(db, { guildId: 'g', name: 'rED', color: 2, roleId: 'r2' }),
 		).toThrow('A color with that name already exists.');
 	});
-
-	it('finds colors by name regardless of case', () => {
-		addColor(db, { guildId: 'g', name: 'Red', color: 0xff0000, roleId: 'r' });
-		expect(removeColorByName(db, 'g', 'red')?.roleId).toBe('r');
-		expect(listColors(db, 'g')).toEqual([]);
-		expect(removeColorByName(db, 'g', 'red')).toBeNull();
-	});
 });
 
 describe('color names with accents', () => {
-	it('detects duplicates and finds by name across non-ASCII case', () => {
+	it('detects duplicates across non-ASCII case', () => {
 		addColor(db, { guildId: 'g', name: 'Écarlate', color: 1, roleId: 'r' });
 		expect(() =>
 			addColor(db, { guildId: 'g', name: 'écarlate', color: 2, roleId: 'r2' }),
 		).toThrow('A color with that name already exists.');
-		expect(removeColorByName(db, 'g', 'ÉCARLATE')?.roleId).toBe('r');
-		expect(listColors(db, 'g')).toEqual([]);
 	});
 });
 
