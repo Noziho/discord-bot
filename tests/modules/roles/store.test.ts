@@ -106,9 +106,15 @@ describe('reaction roles', () => {
 	it('adds, gets and removes a reaction role', () => {
 		const r = addReactionRole(db, rr('👍'));
 		expect(getReactionRole(db, 'm', '👍')).toEqual(r);
-		expect(removeReactionRole(db, 'm', '👍')).toEqual(r);
-		expect(removeReactionRole(db, 'm', '👍')).toBeNull();
+		expect(removeReactionRole(db, 'g', 'm', '👍')).toEqual(r);
+		expect(removeReactionRole(db, 'g', 'm', '👍')).toBeNull();
 		expect(getReactionRole(db, 'm', '👍')).toBeNull();
+	});
+
+	it("does not remove another guild's reaction role", () => {
+		const r = addReactionRole(db, rr('👍'));
+		expect(removeReactionRole(db, 'other', 'm', '👍')).toBeNull();
+		expect(getReactionRole(db, 'm', '👍')).toEqual(r);
 	});
 
 	it('rejects a 21st reaction role', () => {

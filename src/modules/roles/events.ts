@@ -1,6 +1,6 @@
 import type { Guild } from 'discord.js';
 import type { BotContext, EventHandler } from '../../core/module.js';
-import { assignableRoleIds } from '../../core/role-safety.js';
+import { assignableIn } from './assignable.js';
 import { reactionKey } from './panel.js';
 import { deleteByMessage, deleteByRole, getReactionRole } from './store.js';
 
@@ -25,21 +25,7 @@ async function applyReactionRole(
 	const member = await g.members.fetch(userId);
 	if (member.user.bot) return;
 	const me = g.members.me ?? (await g.members.fetchMe());
-	const ok = assignableRoleIds(
-		[rule.roleId],
-		new Map(
-			g.roles.cache.map((r) => [
-				r.id,
-				{
-					position: r.position,
-					managed: r.managed,
-					permissions: r.permissions.bitfield,
-				},
-			]),
-		),
-		me.roles.highest.position,
-		g.id,
-	);
+	const ok = assignableIn(g, me, [rule.roleId]);
 	if (ok.length === 0) return;
 	if (give) await member.roles.add(rule.roleId, 'Reaction role');
 	else await member.roles.remove(rule.roleId, 'Reaction role');
@@ -79,10 +65,12 @@ export const rolesEvents: EventHandler[] = [
 	{
 		event: 'messageDeleteBulk',
 		async execute(ctx, messages) {
-			try {
-				for (const id of messages.keys()) deleteByMessage(ctx.db, id);
-			} catch (err) {
-				ctx.logger.warn({ err }, 'Failed to clean up deleted messages');
+			for (const id of messages.keys()) {
+				try {
+					deleteByMessage(ctx.db, id);
+				} catch (err) {
+					ctx.logger.warn({ err, messageId: id }, 'Failed to clean up message');
+				}
 			}
 		},
 	},

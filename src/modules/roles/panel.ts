@@ -146,3 +146,22 @@ export function reactionKey(emoji: {
 }): string | null {
 	return emoji.id ?? emoji.name;
 }
+
+/**
+ * Keeps only the assignable part of a plan. In unique mode, when the role to
+ * add is not assignable nothing is removed either: a member must never lose
+ * roles and gain nothing.
+ */
+export function restrictPlan(
+	mode: PanelMode,
+	plan: { add: string[]; remove: string[] },
+	assignable: ReadonlySet<string>,
+): { add: string[]; remove: string[] } {
+	if (mode === 'unique' && plan.add.some((id) => !assignable.has(id))) {
+		return { add: [], remove: [] };
+	}
+	return {
+		add: plan.add.filter((id) => assignable.has(id)),
+		remove: plan.remove.filter((id) => assignable.has(id)),
+	};
+}

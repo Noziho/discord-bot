@@ -10,10 +10,10 @@ import type {
 	ComponentHandler,
 	Module,
 } from '../../core/module.js';
-import { assignableRoleIds } from '../../core/role-safety.js';
+import { assignableIn } from './assignable.js';
 import { rolesCommand } from './commands.js';
 import { rolesEvents } from './events.js';
-import { describeChange, planPanelClick } from './panel.js';
+import { describeChange, planPanelClick, restrictPlan } from './panel.js';
 import { getEntry, getPanel, listEntries } from './store.js';
 
 const NOT_CONFIGURED = 'This option is no longer configured.';
@@ -64,24 +64,9 @@ async function handleClick(
 	);
 	// Roles may have changed since setup: re-check what the bot can grant.
 	const allowed = new Set(
-		assignableRoleIds(
-			[...plan.add, ...plan.remove],
-			new Map(
-				guild.roles.cache.map((r) => [
-					r.id,
-					{
-						position: r.position,
-						managed: r.managed,
-						permissions: r.permissions.bitfield,
-					},
-				]),
-			),
-			me.roles.highest.position,
-			guild.id,
-		),
+		assignableIn(guild, me, [...plan.add, ...plan.remove]),
 	);
-	const add = plan.add.filter((r) => allowed.has(r));
-	const remove = plan.remove.filter((r) => allowed.has(r));
+	const { add, remove } = restrictPlan(panel.mode, plan, allowed);
 	const skipped =
 		add.length + remove.length < plan.add.length + plan.remove.length;
 	try {

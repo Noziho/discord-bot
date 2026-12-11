@@ -6,6 +6,7 @@ import {
 	parseEmojiInput,
 	planPanelClick,
 	reactionKey,
+	restrictPlan,
 } from '../../../src/modules/roles/panel.js';
 import type {
 	PanelEntry,
@@ -216,5 +217,25 @@ describe('reactionKey', () => {
 		expect(reactionKey({ id: '1', name: 'pog' })).toBe('1');
 		expect(reactionKey({ id: null, name: '👍' })).toBe('👍');
 		expect(reactionKey({ id: null, name: null })).toBeNull();
+	});
+});
+
+describe('restrictPlan', () => {
+	it('filters a normal plan to assignable roles', () => {
+		expect(
+			restrictPlan('normal', { add: ['a', 'b'], remove: ['c'] }, has('a', 'c')),
+		).toEqual({ add: ['a'], remove: ['c'] });
+	});
+
+	it('removes nothing in unique mode when the new role is not assignable', () => {
+		expect(
+			restrictPlan('unique', { add: ['a'], remove: ['b'] }, has('b')),
+		).toEqual({ add: [], remove: [] });
+	});
+
+	it('keeps a full unique plan when everything is assignable', () => {
+		expect(
+			restrictPlan('unique', { add: ['a'], remove: ['b'] }, has('a', 'b')),
+		).toEqual({ add: ['a'], remove: ['b'] });
 	});
 });

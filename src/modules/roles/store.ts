@@ -232,6 +232,7 @@ export function getReactionRole(
 
 export function removeReactionRole(
 	db: Db,
+	guildId: string,
 	messageId: string,
 	emojiKey: string,
 ): ReactionRole | null {
@@ -239,6 +240,7 @@ export function removeReactionRole(
 		.delete(reactionRole)
 		.where(
 			and(
+				eq(reactionRole.guildId, guildId),
 				eq(reactionRole.messageId, messageId),
 				eq(reactionRole.emojiKey, emojiKey),
 			),

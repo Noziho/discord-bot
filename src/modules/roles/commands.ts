@@ -31,6 +31,7 @@ import {
 	createPanel,
 	deleteEntry,
 	getPanelByMessage,
+	getReactionRole,
 	listEntries,
 	type PanelMode,
 	type PanelType,
@@ -96,12 +97,19 @@ async function assertBotCan(
 
 function assertMemberCanView(
 	channel: GuildTextBasedChannel,
-	member: unknown,
+	member: GuildMember,
 ): void {
-	const perms = channel.permissionsFor(member as GuildMember);
+	const perms = channel.permissionsFor(member);
 	if (!perms?.has(PermissionFlagsBits.ViewChannel)) {
 		throw new UserError(NO_CHANNEL_ACCESS);
 	}
+}
+
+async function callerOf(
+	i: ChatInputCommandInteraction,
+	guild: Guild,
+): Promise<GuildMember> {
+	return guild.members.fetch(i.user.id);
 }
 
 /** Shared checks before a role is attached to a panel or a reaction. */
@@ -209,7 +217,7 @@ async function panelCreate(
 	const mode = i.options.getString('mode', true) as PanelMode;
 	const title = i.options.getString('title') ?? 'Choose your roles';
 	const channel = await getTextChannel(guild, picked.id);
-	assertMemberCanView(channel, i.member);
+	assertMemberCanView(channel, await callerOf(i, guild));
 	await assertBotCan(guild, channel, SEND_PERMS, CANNOT_SEND);
 	const draft = {
 		guildId: guild.id,
@@ -254,7 +262,7 @@ async function panelAdd(
 	const panel = getPanelByMessage(ctx.db, link.messageId);
 	if (!panel || panel.guildId !== guild.id) throw new UserError(NOT_A_PANEL);
 	const channel = await getTextChannel(guild, link.channelId);
-	assertMemberCanView(channel, i.member);
+	assertMemberCanView(channel, await callerOf(i, guild));
 	await assertBotCan(guild, channel, EDIT_PERMS, MISSING_PERMS);
 	const role = await checkRoleForSetup(i, guild);
 	const message = await fetchMessage(channel, link.messageId);
@@ -286,13 +294,19 @@ async function panelRemove(
 	const panel = getPanelByMessage(ctx.db, link.messageId);
 	if (!panel || panel.guildId !== guild.id) throw new UserError(NOT_A_PANEL);
 	const channel = await getTextChannel(guild, link.channelId);
-	assertMemberCanView(channel, i.member);
+	assertMemberCanView(channel, await callerOf(i, guild));
 	await assertBotCan(guild, channel, EDIT_PERMS, MISSING_PERMS);
 	const message = await fetchMessage(channel, link.messageId);
 	if (!removeEntry(ctx.db, panel.id, role.id)) {
 		throw new UserError('That role is not on this panel.');
 	}
-	await refreshPanel(guild, ctx, panel, message);
+	try {
+		await refreshPanel(guild, ctx, panel, message);
+	} catch (err) {
+		if (!(err instanceof UserError)) throw err;
+		await reply(i, "Role removed, but I couldn't update the panel message.");
+		return;
+	}
 	await reply(i, `Removed <@&${role.id}> from the panel.`);
 }
 
@@ -308,7 +322,7 @@ async function reactionAdd(
 	const emoji = readEmoji(i.options.getString('emoji', true));
 	if (!emoji) throw new UserError(INVALID_EMOJI);
 	const channel = await getTextChannel(guild, link.channelId);
-	assertMemberCanView(channel, i.member);
+	assertMemberCanView(channel, await callerOf(i, guild));
 	await assertBotCan(guild, channel, REACT_PERMS, MISSING_PERMS);
 	const role = await checkRoleForSetup(i, guild);
 	const message = await fetchMessage(channel, link.messageId);
@@ -323,7 +337,7 @@ async function reactionAdd(
 	try {
 		await message.react(emoji.value);
 	} catch (err) {
-		removeReactionRole(ctx.db, link.messageId, emoji.key);
+		removeReactionRole(ctx.db, guild.id, link.messageId, emoji.key);
 		const code = apiCode(err);
 		if (code === 10014 || code === 50035) throw new UserError(INVALID_EMOJI);
 		return mapApiError(err);
@@ -343,8 +357,12 @@ async function reactionRemove(
 	const emoji = readEmoji(i.options.getString('emoji', true));
 	if (!emoji) throw new UserError(INVALID_EMOJI);
 	const channel = await getTextChannel(guild, link.channelId);
-	assertMemberCanView(channel, i.member);
-	const removed = removeReactionRole(ctx.db, link.messageId, emoji.key);
+	assertMemberCanView(channel, await callerOf(i, guild));
+	const rule = getReactionRole(ctx.db, link.messageId, emoji.key);
+	const removed =
+		rule && rule.guildId === guild.id
+			? removeReactionRole(ctx.db, guild.id, link.messageId, emoji.key)
+			: null;
 	if (!removed) {
 		throw new UserError('No reaction role uses that emoji on this message.');
 	}
