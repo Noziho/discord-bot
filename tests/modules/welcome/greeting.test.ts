@@ -1,12 +1,9 @@
-import { PermissionFlagsBits } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { getGreetingConfig } from '../../../src/db/greeting-config.js';
 import { createDb } from '../../../src/db/index.js';
 import {
-	assignableRoleIds,
 	autoroleTiming,
 	buildGreeting,
-	DANGEROUS_ROLE_PERMISSIONS,
 	isNewBoost,
 } from '../../../src/modules/welcome/greeting.js';
 
@@ -84,48 +81,6 @@ describe('buildGreeting', () => {
 });
 
 describe('auto role rules', () => {
-	const roles = new Map([
-		['g', { position: 0, managed: false, permissions: 0n }],
-		['low', { position: 1, managed: false, permissions: 0n }],
-		['high', { position: 9, managed: false, permissions: 0n }],
-		['bot', { position: 3, managed: true, permissions: 0n }],
-		['admin', { position: 2, managed: false, permissions: 8n }],
-		[
-			'ban',
-			{
-				position: 2,
-				managed: false,
-				permissions: PermissionFlagsBits.BanMembers,
-			},
-		],
-		[
-			'chat',
-			{
-				position: 2,
-				managed: false,
-				permissions: PermissionFlagsBits.SendMessages,
-			},
-		],
-	]);
-
-	it('keeps only assignable roles, in order', () => {
-		expect(
-			assignableRoleIds(['high', 'low', 'gone', 'bot', 'g'], roles, 5, 'g'),
-		).toEqual(['low']);
-	});
-
-	it('drops roles with dangerous permissions', () => {
-		expect(
-			assignableRoleIds(['admin', 'ban', 'chat', 'low'], roles, 5, 'g'),
-		).toEqual(['chat', 'low']);
-		expect(
-			DANGEROUS_ROLE_PERMISSIONS & PermissionFlagsBits.ManageRoles,
-		).not.toBe(0n);
-		expect(DANGEROUS_ROLE_PERMISSIONS & PermissionFlagsBits.SendMessages).toBe(
-			0n,
-		);
-	});
-
 	it('picks the timing from the screening state', () => {
 		expect(autoroleTiming({ pending: true })).toBe('on_screening_pass');
 		expect(autoroleTiming({ pending: false })).toBe('now');

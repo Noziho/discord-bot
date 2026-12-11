@@ -17,6 +17,7 @@ import {
 	TextInputBuilder,
 	TextInputStyle,
 } from 'discord.js';
+import { mapApiError } from '../../core/api-errors.js';
 import { successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import type {
@@ -25,6 +26,7 @@ import type {
 	Module,
 	SlashCommand,
 } from '../../core/module.js';
+import { checkLinkTarget } from '../../core/parse.js';
 import { COMMAND_ACCESS, hasLevel } from '../../core/permissions.js';
 import { actorFromInteraction } from '../../core/registry.js';
 import { truncate } from '../../core/text.js';
@@ -34,8 +36,6 @@ import {
 	buildCustomEmbed,
 	type EmbedFields,
 	embedToFields,
-	type MessageLink,
-	parseMessageLink,
 } from './builder.js';
 import {
 	addEmbedButton,
@@ -108,34 +108,6 @@ export function buildEmbedModal(
 		);
 	}
 	return modal;
-}
-
-/** Parses a message link and checks it targets the given guild. */
-export function checkLinkTarget(link: string, guildId: string): MessageLink {
-	const parsed = parseMessageLink(link);
-	if (!parsed) throw new UserError('Invalid message link.');
-	if (parsed.guildId !== guildId) {
-		throw new UserError('That message is not in this server.');
-	}
-	return parsed;
-}
-
-function apiCode(err: unknown): number | string | undefined {
-	const code = (err as { code?: unknown } | null)?.code;
-	return typeof code === 'number' || typeof code === 'string'
-		? code
-		: undefined;
-}
-
-/** Maps Discord API errors to user-facing errors; rethrows unknown ones. */
-function mapApiError(err: unknown): never {
-	const code = apiCode(err);
-	if (code === 10003 || code === 10008 || code === 'GuildChannelUnowned') {
-		throw new UserError(NOT_FOUND);
-	}
-	if (code === 50083) throw new UserError('That thread is archived.');
-	if (code === 50001 || code === 50013) throw new UserError(CANNOT_SEND);
-	throw err;
 }
 
 async function getTextChannel(

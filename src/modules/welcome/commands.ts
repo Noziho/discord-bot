@@ -17,16 +17,16 @@ import { UserError } from '../../core/errors.js';
 import type { BotContext, SlashCommand } from '../../core/module.js';
 import { COMMAND_ACCESS } from '../../core/permissions.js';
 import {
+	DANGEROUS_ROLE_PERMISSIONS,
+	NOT_YOUR_PERMISSIONS,
+} from '../../core/role-safety.js';
+import {
 	addAutorole,
 	getGreetingConfig,
 	removeAutorole,
 	updateGreetingConfig,
 } from '../../db/greeting-config.js';
-import {
-	buildGreeting,
-	DANGEROUS_ROLE_PERMISSIONS,
-	type GreetingKind,
-} from './greeting.js';
+import { buildGreeting, type GreetingKind } from './greeting.js';
 import {
 	cleanImageUrl,
 	cleanTemplate,
@@ -293,6 +293,13 @@ async function handleAutorole(
 		full.position >= caller.roles.highest.position
 	) {
 		throw new UserError('This role is equal to or above your highest role.');
+	}
+	if (
+		guild.ownerId !== i.user.id &&
+		!caller.permissions.has(PermissionFlagsBits.Administrator) &&
+		(full.permissions.bitfield & ~caller.permissions.bitfield) !== 0n
+	) {
+		throw new UserError(NOT_YOUR_PERMISSIONS);
 	}
 	// Forget roles that were deleted from the server.
 	for (const id of getGreetingConfig(ctx.db, guild.id).autoroleIds) {

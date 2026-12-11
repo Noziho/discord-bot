@@ -74,10 +74,20 @@ Quand tout va bien, la console affiche `Connecté en tant que <nom du bot>`.
 npm test
 ```
 
+## Rôles et couleurs
+
+- `/roles panel create|add|remove` : panneaux de rôles avec boutons ou menu (modes normal, unique ou ajout seul).
+- `/roles reaction add|remove` : donne un rôle quand on réagit à un message avec un émoji.
+- `/color pick` : chacun choisit sa couleur de pseudo dans la palette du serveur.
+- `/color palette add|remove` : gère la palette (24 couleurs maximum, réservé aux administrateurs).
+
 ## Limites connues
 
 - Les URL d'arrière-plan (`/welcome background`, `/goodbye background`) sont téléchargées par le bot : n'ajoute que des URL de confiance, et n'expose pas le bot à des serveurs dont les administrateurs ne sont pas fiables.
 - Les images utilisent les polices du système : sur un hôte Linux, installe des polices (par exemple `fonts-dejavu`) sinon le texte peut ne pas s'afficher.
+- Le bot a besoin de la permission « Gérer les rôles », et son rôle doit être placé au-dessus des rôles qu'il distribue.
+- Un admin du bot ne peut mettre sur un panneau, une réaction ou en rôle automatique (`/welcome autorole`) que des rôles dont il possède déjà toutes les permissions (sauf le propriétaire du serveur et les administrateurs).
+- Un rôle de couleur ne s'affiche que s'il est le rôle coloré le plus haut du membre.
 - Seul le premier boost d'un membre est remercié : un boost supplémentaire d'un membre qui booste déjà n'est pas détecté.
 
 ## Dépannage

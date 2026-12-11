@@ -1,36 +1,6 @@
 import { TextInputStyle } from 'discord.js';
 import { describe, expect, it } from 'vitest';
-import { UserError } from '../../../src/core/errors.js';
-import {
-	buildEmbedModal,
-	checkLinkTarget,
-} from '../../../src/modules/embeds/index.js';
-
-const G = '123456789012345678';
-const C = '223456789012345678';
-const M = '323456789012345678';
-
-describe('checkLinkTarget', () => {
-	it('returns the parsed link for this guild', () => {
-		expect(
-			checkLinkTarget(`https://discord.com/channels/${G}/${C}/${M}`, G),
-		).toEqual({ guildId: G, channelId: C, messageId: M });
-	});
-
-	it('rejects an invalid link', () => {
-		expect(() => checkLinkTarget('nope', G)).toThrow('Invalid message link.');
-	});
-
-	it('rejects a link from another server', () => {
-		const fn = () =>
-			checkLinkTarget(
-				`https://discord.com/channels/999999999999999999/${C}/${M}`,
-				G,
-			);
-		expect(fn).toThrow(UserError);
-		expect(fn).toThrow('That message is not in this server.');
-	});
-});
+import { buildEmbedModal } from '../../../src/modules/embeds/index.js';
 
 describe('buildEmbedModal', () => {
 	it('builds five optional inputs with the expected limits', () => {

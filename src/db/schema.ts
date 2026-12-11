@@ -112,3 +112,74 @@ export const greetingConfig = sqliteTable('greeting_config', {
 		.notNull()
 		.$defaultFn(() => new Date()),
 });
+
+export const rolePanelTypes = ['buttons', 'menu'] as const;
+export const rolePanelModes = ['normal', 'unique', 'add_only'] as const;
+
+export const rolePanel = sqliteTable(
+	'role_panel',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		channelId: text('channel_id').notNull(),
+		messageId: text('message_id').notNull(),
+		title: text('title').notNull(),
+		type: text('type', { enum: rolePanelTypes }).notNull(),
+		mode: text('mode', { enum: rolePanelModes }).notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [uniqueIndex('role_panel_message_idx').on(t.messageId)],
+);
+
+export const rolePanelEntry = sqliteTable(
+	'role_panel_entry',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		panelId: integer('panel_id').notNull(),
+		roleId: text('role_id').notNull(),
+		emoji: text('emoji'),
+		label: text('label'),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [
+		uniqueIndex('role_panel_entry_panel_role_idx').on(t.panelId, t.roleId),
+	],
+);
+
+export const reactionRole = sqliteTable(
+	'reaction_role',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		channelId: text('channel_id').notNull(),
+		messageId: text('message_id').notNull(),
+		emojiKey: text('emoji_key').notNull(),
+		emoji: text('emoji').notNull(),
+		roleId: text('role_id').notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [
+		uniqueIndex('reaction_role_message_emoji_idx').on(t.messageId, t.emojiKey),
+	],
+);
+
+export const colorRole = sqliteTable(
+	'color_role',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		name: text('name').notNull(),
+		color: integer('color').notNull(),
+		roleId: text('role_id').notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [index('color_role_guild_idx').on(t.guildId)],
+);

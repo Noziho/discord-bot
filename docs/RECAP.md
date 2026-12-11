@@ -79,11 +79,21 @@
 - 169 tests passent. Relecture finale : 4 problèmes importants corrigés (faille des rôles automatiques, boosts manqués, rôles retardés, lenteur pendant un raid).
 - Plan : `docs/superpowers/plans/2026-12-10-bienvenue-depart-boosts.md`.
 
+## 4 ter. Étape 5 : rôles et couleurs — terminée (branche `feat/roles-couleurs`, pas encore fusionnée)
+
+- **`/roles panel create|add|remove`** : panneau de rôles à boutons ou à menu, modes normal (clic = ajoute/retire), unique (un seul rôle du panneau) ou ajout seul ; 25 rôles max ; le texte du panneau liste les rôles et se met à jour.
+- **`/roles reaction add|remove`** : rôles par réaction sur n'importe quel message du serveur (20 max par message).
+- **`/color pick`** (tout le monde) : menu de couleurs, une seule à la fois. **`/color palette add|remove`** (admins) : le bot crée un rôle par couleur juste sous le sien (24 max).
+- **Sécurité** : jamais de rôle au-dessus du bot ni avec des permissions dangereuses (vérifié à la configuration et à chaque clic) ; il faut être au-dessus du rôle et avoir soi-même toutes ses permissions pour le distribuer (règle ajoutée aussi aux rôles automatiques de bienvenue) ; tout est cloisonné par serveur.
+- Clics confirmés tout de suite à Discord et rôles changés en une seule requête (pas d'« interaction échouée » ni de changement à moitié fait) ; nettoyage automatique quand un message ou un rôle est supprimé.
+- Code partagé déplacé dans `src/core` (liens de message, couleurs, erreurs Discord, sûreté des rôles).
+- 227 tests passent. Relectures : une faille entre serveurs (suppression des rôles par réaction d'un autre serveur) et un risque de gain de permissions corrigés.
+- Plan : `docs/superpowers/plans/2026-12-11-roles-couleurs.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 5 | Rôles | Panneaux de rôles (boutons, menu, réactions), `/color` |
 | 6 | Niveaux | XP texte et vocal, `/rank` en image, `/top`, rôles récompenses, multiplicateurs |
 | 7 | Tickets | Panneau, catégories, prise en charge, fermeture, transcription HTML |
 | 8 | Candidatures | Formulaire de 5 questions, accepter ou refuser, rôle donné automatiquement |
@@ -112,5 +122,6 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le planificateur : une tâche bloquée peut le geler, et les anciennes tâches terminées ne sont pas nettoyées. À corriger avant les giveaways.
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Il n'y a pas d'arrêt propre (Ctrl+C) : le bot ne ferme pas la base ni le planificateur.
+- Étape 5 : les panneaux/réactions d'un salon supprimé ou d'un serveur quitté restent en base ; après suppression d'un rôle, son bouton reste affiché jusqu'à la prochaine modification du panneau ; `/roles reaction remove` peut demander l'emoji exact affiché (❤ / ❤️) ; rôles de couleur à placer à la main si le bot n'a pas pu les déplacer.
 - Étape 4 : seul le premier boost d'une personne est remercié ; polices système (installer une police sur Linux) ; n'ajouter que des URL de fond fiables.
 - Étape 3 : pas de `/embed button remove` ; les boutons d'un message supprimé restent en base ; l'âge du compte s'affiche en jours (« 1826d ago ») ; détails cosmétiques sur `/user` (liste de rôles très longue).

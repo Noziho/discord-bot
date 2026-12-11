@@ -1,12 +1,12 @@
 import { type Guild, PermissionFlagsBits } from 'discord.js';
 import type { BotContext, EventHandler } from '../../core/module.js';
+import { assignableRoleIds } from '../../core/role-safety.js';
 import {
 	type GreetingConfig,
 	getGreetingConfig,
 	removeAutorole,
 } from '../../db/greeting-config.js';
 import {
-	assignableRoleIds,
 	autoroleTiming,
 	buildGreeting,
 	type GreetingKind,
