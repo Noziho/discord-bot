@@ -69,7 +69,7 @@
 - 137 tests passent, compilation et lint propres. Relecture finale : 2 problèmes importants trouvés et corrigés (édition de n'importe quel message du bot, bouton fantôme après un échec).
 - Plan : `docs/superpowers/plans/2026-12-10-utilitaires-embeds.md`.
 
-## 4 bis. Étape 4 : bienvenue, départ, boosts — terminée (branche `feat/bienvenue-depart-boosts`, pas encore fusionnée)
+## 4 bis. Étape 4 : bienvenue, départ, boosts — terminée (fusionnée dans `main`)
 
 - **`/welcome`** : salon, message avec variables `{user}` `{username}` `{server}` `{count}`, image on/off, fond personnalisé, rôles automatiques (10 max), MP de bienvenue, `test` (aperçu privé).
 - **`/goodbye`** : salon, message, image, fond, `test`. **`/boost`** : salon, message, `test`.
