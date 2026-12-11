@@ -28,6 +28,9 @@ describe('allModules', () => {
 				'ping',
 				'botinfo',
 				'embed',
+				'welcome',
+				'goodbye',
+				'boost',
 			].sort(),
 		);
 		for (const c of json) expect(c.default_member_permissions).toBeUndefined();
@@ -35,7 +38,7 @@ describe('allModules', () => {
 
 	it('every slash command access matches COMMAND_ACCESS', () => {
 		const slash = allModules.flatMap((m) => m.commands ?? []);
-		expect(slash).toHaveLength(17);
+		expect(slash).toHaveLength(20);
 		for (const c of slash) {
 			expect(c.access).toEqual(COMMAND_ACCESS[c.data.name]);
 		}
