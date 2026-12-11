@@ -20,7 +20,7 @@ import { COMMAND_ACCESS, hasLevel } from '../../core/permissions.js';
 import { actorFromInteraction } from '../../core/registry.js';
 import { getGuildConfig } from '../../db/guild-config.js';
 import { assignableIn } from './assignable.js';
-import { colorMenu, planColorChange } from './color.js';
+import { canGrantColor, colorMenu, planColorChange } from './color.js';
 import { requireGuild } from './commands.js';
 import {
 	addColor,
@@ -28,7 +28,6 @@ import {
 	deleteColor,
 	getColor,
 	listColors,
-	removeColorByName,
 } from './store.js';
 
 const NO_PERMISSION = "You don't have permission to use this command.";
@@ -119,7 +118,14 @@ async function paletteAdd(
 	try {
 		addColor(ctx.db, { guildId: guild.id, name, color, roleId: role.id });
 	} catch (err) {
-		await role.delete('Color palette: rollback').catch(() => undefined);
+		await role
+			.delete('Color palette: rollback')
+			.catch((deleteErr) =>
+				ctx.logger.warn(
+					{ err: deleteErr, roleId: role.id },
+					'Failed to delete color role after error',
+				),
+			);
 		throw err;
 	}
 	await reply(i, `Added the color **${name}** (${formatColor(color)}).`);
@@ -130,18 +136,19 @@ async function paletteRemove(
 	ctx: BotContext,
 	guild: Guild,
 ): Promise<void> {
-	const removed = removeColorByName(
-		ctx.db,
-		guild.id,
-		i.options.getString('name', true).trim(),
+	const name = i.options.getString('name', true).trim().toLowerCase();
+	const found = listColors(ctx.db, guild.id).find(
+		(c) => c.name.toLowerCase() === name,
 	);
-	if (!removed) throw new UserError('No color with that name.');
+	if (!found) throw new UserError('No color with that name.');
 	try {
-		await guild.roles.delete(removed.roleId, 'Color palette: removed');
+		await guild.roles.delete(found.roleId, 'Color palette: removed');
 	} catch (err) {
-		// A role that is already gone is fine.
+		// A role that is already gone is fine; anything else keeps the entry.
 		if (apiCode(err) !== 10011) throw err;
 	}
+	deleteColor(ctx.db, found.id);
+	const removed = found;
 	await reply(i, `Removed the color **${removed.name}**.`);
 }
 
@@ -222,8 +229,15 @@ export const colorComponents: ComponentHandler = {
 			chosen?.roleId ?? null,
 		);
 		const allowed = new Set(
-			assignableIn(guild, me, [...plan.add, ...plan.remove]),
+			assignableIn(guild, me, [
+				...plan.add,
+				...plan.remove,
+				...(chosen ? [chosen.roleId] : []),
+			]),
 		);
+		if (!canGrantColor(chosen?.roleId ?? null, allowed)) {
+			throw new UserError("I can't give you this color.");
+		}
 		const add = plan.add.filter((id) => allowed.has(id));
 		const remove = plan.remove.filter((id) => allowed.has(id));
 		try {

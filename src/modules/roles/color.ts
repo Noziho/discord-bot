@@ -42,3 +42,11 @@ export function colorMenu(
 		);
 	return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu);
 }
+
+/** A chosen color can only be applied when the bot may still grant it. */
+export function canGrantColor(
+	chosenRoleId: string | null,
+	allowed: ReadonlySet<string>,
+): boolean {
+	return chosenRoleId === null || allowed.has(chosenRoleId);
+}

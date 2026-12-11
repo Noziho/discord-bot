@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	canGrantColor,
 	colorMenu,
 	planColorChange,
 } from '../../../src/modules/roles/color.js';
@@ -56,5 +57,17 @@ describe('colorMenu', () => {
 			value: '1',
 		});
 		expect(menu.options[2]).toMatchObject({ label: 'No color', value: 'none' });
+	});
+});
+
+describe('canGrantColor', () => {
+	it('always allows "none"', () => {
+		expect(canGrantColor(null, new Set())).toBe(true);
+	});
+	it('allows a color the bot can grant', () => {
+		expect(canGrantColor('red', new Set(['red']))).toBe(true);
+	});
+	it('refuses a color filtered out by the safety check', () => {
+		expect(canGrantColor('red', new Set(['blue']))).toBe(false);
 	});
 });
