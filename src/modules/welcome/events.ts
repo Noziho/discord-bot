@@ -1,5 +1,6 @@
 import { type Guild, PermissionFlagsBits } from 'discord.js';
 import type { BotContext, EventHandler } from '../../core/module.js';
+import { isRaidActive } from '../../core/raid-state.js';
 import { assignableRoleIds } from '../../core/role-safety.js';
 import {
 	type GreetingConfig,
@@ -100,7 +101,7 @@ export const welcomeEvents: EventHandler[] = [
 	{
 		event: 'guildMemberAdd',
 		async execute(ctx, member) {
-			if (member.user.bot) return;
+			if (member.user.bot || isRaidActive(member.guild.id)) return;
 			const guild = member.guild;
 			const cfg = getGreetingConfig(ctx.db, guild.id);
 			const p: Person = {

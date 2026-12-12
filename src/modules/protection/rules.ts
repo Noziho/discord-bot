@@ -119,7 +119,7 @@ export function nukeAlertText(
 	const result = {
 		stripped: 'Their roles were removed.',
 		kicked: 'The bot was kicked.',
-		failed: 'I could not act:',
+		failed: 'I could not fully act:',
 	}[outcome];
 	const head = `Anti-nuke: <@${executorId}> ${NUKE_LABELS[kind]} too fast. ${result}`;
 	return [head, ...problems].join('\n');

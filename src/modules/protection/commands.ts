@@ -176,7 +176,6 @@ export const protectionCommand: SlashCommand = {
 			requireOwner(i, guild);
 			const user = i.options.getUser('member', true);
 			if (sub === 'add') {
-				if (user.bot) throw new UserError('Bots cannot be trusted.');
 				await reply(
 					i,
 					`<@${user.id}> ${addTrusted(db, guild.id, user.id) ? 'is now trusted.' : 'is already trusted.'}`,

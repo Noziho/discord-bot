@@ -7,6 +7,7 @@ import {
 	type MessageCreateOptions,
 } from 'discord.js';
 import type { BotContext } from '../../core/module.js';
+import { markRaid } from '../../core/raid-state.js';
 import { getGuildConfig } from '../../db/guild-config.js';
 import {
 	botBlockText,
@@ -16,6 +17,7 @@ import {
 	isTooYoung,
 	type NukeKind,
 	nukeAlertText,
+	RAID_MODE_MS,
 	RAID_TIMEOUT_MS,
 	raidAlertText,
 	youngAccountText,
@@ -36,11 +38,22 @@ async function sendLog(
 	ctx: BotContext,
 	guild: Guild,
 	options: MessageCreateOptions,
+	alertText?: string,
 ): Promise<void> {
 	const { modLogChannelId } = getGuildConfig(ctx.db, guild.id);
-	if (!modLogChannelId) return;
-	const channel = guild.channels.cache.get(modLogChannelId);
-	if (!channel?.isTextBased()) return;
+	const channel = modLogChannelId
+		? guild.channels.cache.get(modLogChannelId)
+		: undefined;
+	if (!channel?.isTextBased()) {
+		// An alert must not be lost silently when there is nowhere to post it.
+		if (alertText) {
+			ctx.logger.warn(
+				{ guildId: guild.id, alert: alertText },
+				'Protection alert',
+			);
+		}
+		return;
+	}
 	await channel
 		.send(options)
 		.catch((err) =>
@@ -126,15 +139,19 @@ export async function onMemberJoin(
 		}
 
 		// The same user can appear twice after rejoining.
+		markRaid(guild.id, now + RAID_MODE_MS);
 		const ids = [...new Set(result.userIds)];
 		const config = getGuildConfig(ctx.db, guild.id);
 		const staffRoles = [
 			...new Set([...config.modRoleIds, ...config.adminRoleIds]),
 		];
-		await sendLog(ctx, guild, {
-			content: raidAlertText(staffRoles, settings.raidAction, ids.length),
-			allowedMentions: { roles: staffRoles },
-		});
+		const alert = raidAlertText(staffRoles, settings.raidAction, ids.length);
+		await sendLog(
+			ctx,
+			guild,
+			{ content: alert, allowedMentions: { roles: staffRoles } },
+			alert,
+		);
 		const members: GuildMember[] = [];
 		for (const id of ids) {
 			const m = await guild.members.fetch(id).catch(() => null);
@@ -163,12 +180,15 @@ export async function onAuditEntry(
 	try {
 		const { executorId, targetId } = entry;
 		if (!executorId || !targetId) return;
+		const isBotAdd = entry.action === AuditLogEvent.BotAdd;
+		const kind = NUKE_KINDS[entry.action];
+		if (!isBotAdd && !kind) return;
 		const settings = getProtection(ctx.db, guild.id);
 		const botId = guild.members.me?.id ?? ctx.client.user?.id;
 		if (!botId) return;
 		const exempt = isExempt(settings, guild.ownerId, botId, executorId);
 
-		if (entry.action === AuditLogEvent.BotAdd) {
+		if (isBotAdd) {
 			if (!settings.botblockEnabled || exempt || targetId === botId) return;
 			const target = await guild.members.fetch(targetId).catch(() => null);
 			const kicked = target?.kickable
@@ -183,16 +203,19 @@ export async function onAuditEntry(
 					'Protection could not kick an added bot',
 				);
 			}
-			await sendLog(ctx, guild, {
-				embeds: [embedOf(botBlockText(targetId, executorId, kicked))],
-				allowedMentions: { parse: [] },
-			});
+			const alert = botBlockText(targetId, executorId, kicked);
+			await sendLog(
+				ctx,
+				guild,
+				{ embeds: [embedOf(alert)], allowedMentions: { parse: [] } },
+				alert,
+			);
 			return;
 		}
 
-		const kind = NUKE_KINDS[entry.action];
 		if (!kind || !settings.antinukeEnabled || exempt) return;
-		if (!nukeTracker.record(guild.id, executorId, kind, Date.now())) return;
+		if (!nukeTracker.record(guild.id, executorId, kind, entry.createdTimestamp))
+			return;
 
 		const problems: string[] = [];
 		let action: 'stripped' | 'kicked' = 'stripped';
@@ -221,6 +244,12 @@ export async function onAuditEntry(
 					problems.push('Could not remove their roles.');
 				});
 			}
+			const above = keep.filter((r) => !r.managed);
+			if (above.size > 0) {
+				problems.push(
+					`Could not remove roles above mine: ${above.map((r) => `<@&${r.id}>`).join(', ')}.`,
+				);
+			}
 		}
 		if (problems.length > 0) {
 			ctx.logger.warn(
@@ -241,10 +270,12 @@ export async function onAuditEntry(
 		} catch {
 			// The owner may have DMs closed.
 		}
-		await sendLog(ctx, guild, {
-			embeds: [embedOf(text)],
-			allowedMentions: { parse: [] },
-		});
+		await sendLog(
+			ctx,
+			guild,
+			{ embeds: [embedOf(text)], allowedMentions: { parse: [] } },
+			text,
+		);
 	} catch (err) {
 		ctx.logger.warn({ err, guildId: guild.id }, 'Protection audit failed');
 	}

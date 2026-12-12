@@ -135,7 +135,7 @@ describe('texts', () => {
 	});
 	it('nuke alert when the action failed', () => {
 		expect(nukeAlertText('9', 'ban', 'failed', ['Could not kick it.'])).toBe(
-			'Anti-nuke: <@9> banned members too fast. I could not act:\nCould not kick it.',
+			'Anti-nuke: <@9> banned members too fast. I could not fully act:\nCould not kick it.',
 		);
 	});
 	it('bot block and young account', () => {
