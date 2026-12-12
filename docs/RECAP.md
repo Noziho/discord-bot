@@ -120,7 +120,7 @@
 - 358 tests passent. Les relectures ont fait corriger : membre bloqué à vie après un plantage ou un `/clear`, auto-validation par le staff, README enregistré dans un mauvais encodage.
 - Plan : `docs/superpowers/plans/2026-12-12-candidatures.md`.
 
-## 4 septies. Étape 9 : giveaways — terminée (branche `feat/giveaways`)
+## 4 septies. Étape 9 : giveaways — terminée (fusionnée dans `main`)
 
 - **`/giveaway`** (modérateurs du bot) : `start` (lot, durée de 1 min à 60 jours, 1 à 20 gagnants, salon, rôle requis, niveau requis), `end`, `reroll`, `list`, `cancel`. 25 giveaways en cours au plus par serveur.
 - **Participer** : bouton « Enter » ouvert à tous (un second clic retire la participation) ; le rôle et le niveau requis sont vérifiés à l'entrée puis revérifiés au tirage.
