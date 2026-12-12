@@ -30,6 +30,7 @@ try {
 		void registry.handleInteraction(interaction, ctx);
 	});
 	registry.attachEvents(client, ctx);
+	registry.setup(ctx);
 
 	client.once('clientReady', (readyClient) => {
 		scheduler.start();

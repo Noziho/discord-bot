@@ -19,6 +19,7 @@ export type Registry = {
 	commandsJson(): RESTPostAPIApplicationCommandsJSONBody[];
 	handleInteraction(i: Interaction, ctx: BotContext): Promise<void>;
 	attachEvents(client: Client, ctx: BotContext): void;
+	setup(ctx: BotContext): void;
 };
 
 type ActorSource = {
@@ -133,6 +134,16 @@ export function createRegistry(modules: Module[]): Registry {
 				} else {
 					ctx.logger.error({ err }, 'Interaction handler failed');
 					await safeReply(i, 'Something went wrong.', ctx);
+				}
+			}
+		},
+
+		setup(ctx) {
+			for (const m of modules) {
+				try {
+					m.setup?.(ctx);
+				} catch (err) {
+					ctx.logger.error({ err, module: m.name }, 'Module setup failed');
 				}
 			}
 		},

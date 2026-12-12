@@ -128,12 +128,19 @@ export function listOpen(db: Db, guildId: string): Giveaway[] {
 }
 
 // One synchronous transaction: rapid clicks cannot interleave or duplicate.
+// Returns null when the giveaway is not open (ended, cancelled or unknown).
 export function toggleEntry(
 	db: Db,
 	giveawayId: number,
 	userId: string,
-): { joined: boolean; count: number } {
+): { joined: boolean; count: number } | null {
 	return db.transaction((tx) => {
+		const row = tx
+			.select({ status: giveaway.status })
+			.from(giveaway)
+			.where(eq(giveaway.id, giveawayId))
+			.get();
+		if (row?.status !== 'open') return null;
 		const where = and(
 			eq(giveawayEntry.giveawayId, giveawayId),
 			eq(giveawayEntry.userId, userId),

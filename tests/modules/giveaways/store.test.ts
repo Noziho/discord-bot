@@ -118,6 +118,21 @@ describe('entries', () => {
 	});
 });
 
+describe('toggleEntry on a closed giveaway', () => {
+	it('refuses ended and cancelled giveaways without touching entries', () => {
+		const ended = make();
+		toggleEntry(db, ended.id, 'u1');
+		finishGiveaway(db, ended.id, []);
+		expect(toggleEntry(db, ended.id, 'u2')).toBeNull();
+		expect(toggleEntry(db, ended.id, 'u1')).toBeNull();
+		expect(listEntries(db, ended.id)).toEqual(['u1']);
+		const cancelled = make();
+		cancelGiveaway(db, cancelled.id);
+		expect(toggleEntry(db, cancelled.id, 'u1')).toBeNull();
+		expect(toggleEntry(db, 9999, 'u1')).toBeNull();
+	});
+});
+
 describe('finish / cancel', () => {
 	it('finishes once and keeps the first winners', () => {
 		const g = make();
