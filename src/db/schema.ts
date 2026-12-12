@@ -457,3 +457,28 @@ export const protectionConfig = sqliteTable('protection_config', {
 		.default(false),
 	trustedIds: text('trusted_ids').notNull().default('[]'),
 });
+
+export const backup = sqliteTable(
+	'backup',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+		auto: integer('auto', { mode: 'boolean' }).notNull(),
+		data: text('data').notNull(),
+		roleCount: integer('role_count').notNull(),
+		channelCount: integer('channel_count').notNull(),
+		emojiCount: integer('emoji_count').notNull(),
+		stickerCount: integer('sticker_count').notNull(),
+		missingAssets: integer('missing_assets').notNull().default(0),
+	},
+	(t) => [index('backup_guild_created_idx').on(t.guildId, t.createdAt)],
+);
+
+export const backupConfig = sqliteTable('backup_config', {
+	guildId: text('guild_id').primaryKey(),
+	intervalHours: integer('interval_hours').notNull().default(0),
+	taskId: integer('task_id'),
+});
