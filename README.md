@@ -197,7 +197,7 @@ Les alertes sont publiées dans le salon des sanctions (`/config modlogs`). Le b
 - Un modérateur qui bannit plus de 5 personnes en une minute (par exemple en nettoyant un raid) perd ses rôles, sauf s'il est dans la liste de confiance (`/protection trust add`).
 - Les limites de l'anti-nuke sont comptées par type d'action et par minute ; les expulsions et le « prune » ne sont pas comptés.
 - Un compte trop jeune reçoit quand même le message de bienvenue avant d'être expulsé.
-- Les messages de bienvenue et les rôles automatiques sont bloqués pendant un raid, sauf pour les 11 arrivées qui le déclenchent.
+- Les messages de bienvenue et les rôles automatiques sont bloqués pendant un raid, sauf pour les 11 arrivées qui le déclenchent ; sur un serveur avec vérification des membres (« screening »), un arrivant qui termine la vérification reçoit quand même les rôles automatiques.
 - Si certains rôles de l'auteur sont au-dessus du bot, l'anti-nuke retire les autres et l'alerte signale les rôles restants.
 - Ce qui a été supprimé avant la réaction de l'anti-nuke n'est pas restauré (les sauvegardes arrivent à l'étape 12).
 
