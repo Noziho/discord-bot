@@ -109,6 +109,16 @@ Dans un ticket : le bouton Â« Claim Â» prend le ticket en charge (staff), Â« Clo
 
 NumÃ©rotation : les salons s'appellent `ticket-0001`, `ticket-0002`, etc. ; le numÃ©ro augmente par serveur. Chaque personne n'a qu'un seul ticket ouvert Ã  la fois par serveur, toutes catÃ©gories confondues.
 
+## Candidatures
+
+Les membres postulent depuis un panneau ; le staff accepte ou refuse depuis un salon dédié, et le candidat reçoit la réponse en message privé.
+
+1. Crée une candidature : `/application create name:<nom> channel:<salon staff>` (option : `role`, donné automatiquement à l'acceptation).
+2. Ajoute les questions : `/application question add` (jusqu'à 5 par candidature).
+3. Poste le panneau : `/application panel application:<nom>` dans le salon voulu.
+
+Qui peut accepter ou refuser : les modérateurs et admins du bot (rôles `/config`, Administrateur, propriétaire du serveur). Le staff peut ajouter une raison facultative, transmise au candidat. Chaque personne n'a qu'une candidature en attente à la fois par serveur.
+
 ## Limites connues
 
 - Les URL d'arriÃ¨re-plan (`/welcome background`, `/goodbye background`) sont tÃ©lÃ©chargÃ©es par le bot : n'ajoute que des URL de confiance, et n'expose pas le bot Ã  des serveurs dont les administrateurs ne sont pas fiables.
