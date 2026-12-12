@@ -139,7 +139,7 @@
 - 438 tests passent. Les relectures ont fait corriger : liens autorisés supprimés à cause d'une ponctuation, contournement par `/discord.gg/` dans un lien, ordre des filtres, mémoire du suivi anti-spam, messages transférés non vérifiés, emojis personnalisés comptés comme majuscules, GIF et pièces jointes Discord supprimés, « gg » répété sanctionné, log qui annonçait un timeout raté.
 - Plan : `docs/superpowers/plans/2026-12-12-automod.md`.
 
-## 4 nonies. Étape 11 : Protection — terminée (branche `feat/protection`)
+## 4 nonies. Étape 11 : Protection — terminée (fusionnée dans `main`)
 
 - **`/protection`** : `antiraid` (admins), `antinuke`, `botblock`, `trust add|remove` (**propriétaire seulement**), `view`. Tout est désactivé par défaut.
 - **Anti-raid** : plus de 10 arrivées en 10 s → mode raid 10 min ; les arrivants sont exclus 1 h ou expulsés ; une alerte mentionne les rôles du staff dans le salon des sanctions ; pas de message de bienvenue ni de rôles automatiques pendant le raid. Option : expulser les comptes de moins de N jours.
