@@ -101,7 +101,7 @@
 - 256 tests passent. La relecture finale a fait corriger : salons vocaux/catégories impossibles à exclure, XP d'un membre parti impossible à retirer, rangs ex æquo différents entre `/rank` et `/top`, minuterie vocale coûteuse sur un serveur vide.
 - Plan : `docs/superpowers/plans/2026-12-11-niveaux-xp.md`.
 
-## 4 quinquies. Étape 7 : tickets — terminée (branche `feat/tickets`)
+## 4 quinquies. Étape 7 : tickets — terminée (fusionnée dans `main`)
 
 - **`/tickets`** (admins) : catégories de tickets (25 max, rôles staff, catégorie Discord, message d'accueil avec `{user}`), panneaux (boutons ou menu déroulant, mis à jour tout seuls), salon des transcriptions, `settings`.
 - **Ouverture** : salon privé `ticket-0042` (numéro par serveur) visible par l'auteur, le staff de la catégorie, les rôles modérateur/admin du bot et le bot. **Un seul ticket ouvert par personne et par serveur**, toutes catégories confondues, et 60 s d'attente après une fermeture (anti-flood).
