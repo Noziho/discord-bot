@@ -2,7 +2,7 @@ import type { BotContext, EventHandler } from '../../core/module.js';
 import { refreshCounters } from './counters.js';
 import { COUNTER_REFRESH_MS } from './rules.js';
 import { forgetChannel } from './store.js';
-import { onVoiceState, sweepTemps } from './temp.js';
+import { onVoiceState, renameLimiter, sweepTemps } from './temp.js';
 
 let timer: NodeJS.Timeout | undefined;
 
@@ -27,6 +27,7 @@ export const voiceEvents: EventHandler[] = [
 		async execute(ctx, channel) {
 			try {
 				forgetChannel(ctx.db, channel.id);
+				renameLimiter.forget(channel.id);
 			} catch (err) {
 				ctx.logger.warn({ err }, 'Could not forget deleted channel');
 			}

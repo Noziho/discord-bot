@@ -68,11 +68,12 @@ async function reply(
 	i: ChatInputCommandInteraction,
 	description: string,
 ): Promise<void> {
-	await i.reply({
+	const payload = {
 		embeds: [successEmbed(description)],
-		allowedMentions: { parse: [] },
-		flags: MessageFlags.Ephemeral,
-	});
+		allowedMentions: { parse: [] as never[] },
+	};
+	if (i.deferred) await i.editReply(payload);
+	else await i.reply({ ...payload, flags: MessageFlags.Ephemeral });
 }
 
 /** Turns a missing-permission API error into a readable one. */
@@ -180,6 +181,7 @@ async function rename(
 			`You can rename this channel again in ${formatDuration(Math.ceil(res.retryAfterMs / 1000))}.`,
 		);
 	}
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
 	await discord(() => channel.setName(name, `Renamed by ${i.user.tag}`));
 	await reply(i, 'Channel renamed.');
 }

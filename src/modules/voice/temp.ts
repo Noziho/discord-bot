@@ -33,6 +33,11 @@ function voiceChannel(guild: Guild, id: string): VoiceBasedChannel | null {
 	return c?.isVoiceBased() ? c : null;
 }
 
+// A bot left alone does not keep the channel alive.
+function isEmpty(channel: VoiceBasedChannel): boolean {
+	return channel.members.filter((m) => !m.user.bot).size === 0;
+}
+
 async function deleteTemp(
 	ctx: BotContext,
 	channel: VoiceBasedChannel,
@@ -51,7 +56,7 @@ async function onLeave(ctx: BotContext, state: VoiceState): Promise<void> {
 		renameLimiter.forget(id);
 		return;
 	}
-	if (channel.members.size === 0) await deleteTemp(ctx, channel);
+	if (isEmpty(channel)) await deleteTemp(ctx, channel);
 }
 
 async function onJoinHub(
@@ -73,12 +78,14 @@ async function onJoinHub(
 		type: ChannelType.GuildVoice,
 		parent: hub.parentId,
 		permissionOverwrites: [
-			...(parent?.permissionOverwrites.cache.map((o) => ({
-				id: o.id,
-				type: o.type,
-				allow: o.allow,
-				deny: o.deny,
-			})) ?? []),
+			...(parent?.permissionOverwrites.cache
+				.filter((o) => o.id !== member.id)
+				.map((o) => ({
+					id: o.id,
+					type: o.type,
+					allow: o.allow,
+					deny: o.deny,
+				})) ?? []),
 			{
 				id: member.id,
 				allow: [
@@ -90,13 +97,21 @@ async function onJoinHub(
 		],
 		reason: 'Temporary voice channel',
 	});
-	// A stale row for a vanished channel would block addTemp's owner lookups.
-	if (existing) removeTemp(ctx.db, existing.channelId);
-	addTemp(ctx.db, {
-		guildId: guild.id,
-		channelId: channel.id,
-		ownerId: member.id,
-	});
+	// The owner's old channel is gone: drop its stale row.
+	if (existing) {
+		removeTemp(ctx.db, existing.channelId);
+		renameLimiter.forget(existing.channelId);
+	}
+	try {
+		addTemp(ctx.db, {
+			guildId: guild.id,
+			channelId: channel.id,
+			ownerId: member.id,
+		});
+	} catch (err) {
+		await channel.delete('Temporary voice channel: rollback').catch(() => {});
+		throw err;
+	}
 	try {
 		await member.voice.setChannel(channel);
 	} catch (err) {
@@ -113,12 +128,13 @@ export async function onVoiceState(
 ): Promise<void> {
 	try {
 		const member = newState.member ?? oldState.member;
-		if (!member || member.user.bot) return;
+		if (!member) return;
 		if (oldState.channelId && oldState.channelId !== newState.channelId) {
 			await onLeave(ctx, oldState);
 		}
 		const hub = newState.channel;
 		if (
+			!member.user.bot &&
 			newState.channelId &&
 			newState.channelId !== oldState.channelId &&
 			hub &&
@@ -140,7 +156,7 @@ export async function sweepTemps(ctx: BotContext): Promise<void> {
 			if (!channel) {
 				removeTemp(ctx.db, row.channelId);
 				renameLimiter.forget(row.channelId);
-			} else if (channel.members.size === 0) {
+			} else if (isEmpty(channel)) {
 				await deleteTemp(ctx, channel);
 			}
 		} catch (err) {
