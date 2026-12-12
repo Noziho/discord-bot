@@ -58,10 +58,13 @@ describe('actionAllowed', () => {
 	for (const type of types) {
 		it(type, () => {
 			for (const t of TRIGGERS) {
-				const only = type === 'react' || type === 'delete';
-				expect(actionAllowed(t, type)).toBe(
-					only ? t === 'message' || t === 'reaction' : true,
-				);
+				const expected =
+					type === 'react'
+						? t === 'message' || t === 'reaction'
+						: type === 'delete'
+							? t === 'message'
+							: true;
+				expect(actionAllowed(t, type)).toBe(expected);
 			}
 		});
 	}

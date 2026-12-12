@@ -85,9 +85,11 @@ export const autoresponseCommand: SlashCommand = {
 				if (!parsed) throw new UserError('Invalid emoji.');
 				reaction = parsed.value;
 			}
+			const trigger = i.options.getString('trigger', true).trim();
+			if (!trigger) throw new UserError('The trigger cannot be blank.');
 			const id = addAutoresponse(ctx.db, {
 				guildId: i.guildId,
-				trigger: i.options.getString('trigger', true),
+				trigger,
 				mode: i.options.getString(
 					'mode',
 					true,
@@ -106,7 +108,7 @@ export const autoresponseCommand: SlashCommand = {
 								.map((r) =>
 									truncate(
 										`\`#${r.id}\` · ${r.mode} · "${r.trigger}" → ${r.response ?? r.reaction}`,
-										100,
+										79,
 									),
 								)
 								.join('\n'),

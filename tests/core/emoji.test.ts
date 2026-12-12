@@ -25,3 +25,15 @@ describe('reactionKey', () => {
 		expect(reactionKey({ id: null, name: null })).toBeNull();
 	});
 });
+
+describe('emoji round trip', () => {
+	it.each([
+		['<:x:123>', { id: '123', name: 'x' }],
+		['<a:x:123>', { id: '123', name: 'x' }],
+		['✅', { id: null, name: '✅' }],
+	])('keeps the key of %s', (input, emoji) => {
+		const first = parseEmojiInput(input);
+		expect(first).not.toBeNull();
+		expect(parseEmojiInput(first?.value ?? '')?.key).toBe(reactionKey(emoji));
+	});
+});

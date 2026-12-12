@@ -2,7 +2,6 @@ import type { Guild } from 'discord.js';
 import { assignableIn } from '../../core/assignable-roles.js';
 import { reactionKey } from '../../core/emoji.js';
 import type { BotContext, EventHandler } from '../../core/module.js';
-
 import { deleteByMessage, deleteByRole, getReactionRole } from './store.js';
 
 async function applyReactionRole(

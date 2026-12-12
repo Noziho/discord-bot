@@ -1,7 +1,9 @@
 import type { Guild, GuildMember, Message } from 'discord.js';
+import { assignableIn } from '../../core/assignable-roles.js';
 import type { BotContext } from '../../core/module.js';
-import { assignableRoleIds } from '../../core/role-safety.js';
+import { hasLevel } from '../../core/permissions.js';
 import { fillVariables } from '../../core/text.js';
+import { getGuildConfig } from '../../db/guild-config.js';
 import { createCase } from '../../db/mod-cases.js';
 import {
 	type Action,
@@ -47,21 +49,7 @@ async function runAction(
 		case 'add-role':
 		case 'remove-role': {
 			const me = guild.members.me ?? (await guild.members.fetchMe());
-			const ok = assignableRoleIds(
-				[a.roleId],
-				new Map(
-					guild.roles.cache.map((r) => [
-						r.id,
-						{
-							position: r.position,
-							managed: r.managed,
-							permissions: r.permissions.bitfield,
-						},
-					]),
-				),
-				me.roles.highest.position,
-				guild.id,
-			);
+			const ok = assignableIn(guild, me, [a.roleId]);
 			if (ok.length === 0) throw new Error('Role is no longer assignable');
 			if (a.type === 'add-role') await member.roles.add(a.roleId, reason);
 			else await member.roles.remove(a.roleId, reason);
@@ -74,6 +62,23 @@ async function runAction(
 			await input.message?.delete();
 			return;
 		case 'timeout':
+			if (
+				hasLevel(
+					{
+						roleIds: [...member.roles.cache.keys()],
+						permissions: member.permissions.bitfield,
+						isOwner: guild.ownerId === member.id,
+					},
+					getGuildConfig(ctx.db, guild.id),
+					'moderator',
+				)
+			) {
+				ctx.logger.warn(
+					{ guildId: guild.id, automation: name },
+					'Automation timeout skipped: staff member',
+				);
+				return;
+			}
 			if (!member.moderatable) throw new Error('Member is not moderatable');
 			await member.timeout(a.seconds * 1000, reason);
 			createCase(ctx.db, {

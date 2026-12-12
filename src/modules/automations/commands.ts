@@ -1,4 +1,5 @@
 import {
+	ChannelType,
 	type ChatInputCommandInteraction,
 	InteractionContextType,
 	MessageFlags,
@@ -120,6 +121,14 @@ async function actionFrom(
 			) {
 				throw new UserError("I can't send messages in that channel.");
 			}
+			if (guild && guild.ownerId !== i.user.id) {
+				const caller = await guild.members.fetch(i.user.id);
+				if (
+					!real.permissionsFor(caller)?.has(PermissionFlagsBits.ViewChannel)
+				) {
+					throw new UserError("You can't access that channel.");
+				}
+			}
 			return { type, channelId: ch.id, text };
 		}
 		case 'dm': {
@@ -222,7 +231,15 @@ export const automationCommand: SlashCommand = {
 						.addChoices(...ACTION_TYPES.map((t) => ({ name: t, value: t })))
 						.setRequired(true),
 				)
-				.addChannelOption(channelOption)
+				.addChannelOption((o) =>
+					channelOption(o).addChannelTypes(
+						ChannelType.GuildText,
+						ChannelType.GuildAnnouncement,
+						ChannelType.PublicThread,
+						ChannelType.PrivateThread,
+						ChannelType.GuildVoice,
+					),
+				)
 				.addRoleOption(roleOption)
 				.addStringOption((o) =>
 					o
@@ -328,6 +345,16 @@ export const automationCommand: SlashCommand = {
 					throw new UserError('Add at least one action first.');
 				}
 				setEnabled(ctx.db, guildId, name, sub === 'enable');
+				if (
+					sub === 'enable' &&
+					(row.trigger === 'role-added' || row.trigger === 'role-removed')
+				) {
+					try {
+						await i.guild?.members.fetch();
+					} catch (err) {
+						ctx.logger.warn({ err, guildId }, 'Member fetch failed');
+					}
+				}
 				embed = successEmbed(`Automation **${name}** ${sub}d.`);
 			} else {
 				if (!deleteAutomation(ctx.db, guildId, name)) {

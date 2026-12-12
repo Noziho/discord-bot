@@ -197,7 +197,7 @@ Les membres avec « Gérer le serveur » (ou les admins du bot) gèrent les rép
 - **Déclencheurs** : `message`, `reaction`, `role-added` (rôle obligatoire), `role-removed` (rôle obligatoire), `voice-join`, `voice-leave`, `member-join`.
 - **Conditions** : `channel`, `has-role`, `lacks-role`, `contains` (texte), `emoji`.
 - **Actions** : `send` (message dans un salon), `dm` (message privé au membre), `add-role`, `remove-role`, `react`, `delete`, `timeout` (60 s à 28 jours, avec un cas de modération).
-- **Combinaisons refusées** : `contains` seulement avec `message` ; `emoji` seulement avec `reaction` ; `channel` seulement avec `message`, `reaction`, `voice-join` et `voice-leave` ; `react` et `delete` seulement avec `message` et `reaction`. Les rôles ajoutés ou retirés suivent les mêmes règles que les panneaux de rôles.
+- **Combinaisons refusées** : `contains` seulement avec `message` ; `emoji` seulement avec `reaction` ; `channel` seulement avec `message`, `reaction`, `voice-join` et `voice-leave` ; `react` seulement avec `message` et `reaction` ; `delete` seulement avec `message`. Les rôles ajoutés ou retirés suivent les mêmes règles que les panneaux de rôles.
 - Commandes : `/automation create|condition|action|list|enable|disable|delete`.
 
 Exemple : donner le rôle Membre à qui réagit avec ✅ dans #règlement, et lui envoyer un MP.
@@ -211,7 +211,11 @@ Exemple : donner le rôle Membre à qui réagit avec ✅ dans #règlement, et lu
 /automation enable name:Règlement
 ```
 
-Le bot a besoin des permissions « Gérer les rôles » et « Modérer des membres » selon les actions utilisées.
+- `{user}` et `{server}` fonctionnent aussi dans les textes des actions `send` et `dm`.
+- Les bots et les webhooks ne déclenchent jamais une automatisation.
+- Le staff (propriétaire, administrateurs, rôles modérateur/admin du bot) n'est jamais mis en timeout par une automatisation.
+
+Permissions du bot selon les actions utilisées : « Gérer les rôles », « Exclure temporairement des membres » (Modérer les membres), « Gérer les messages » (`delete`), « Ajouter des réactions » et « Voir l'historique des messages » (`react` et réponses automatiques par réaction), « Envoyer des messages ».
 
 ## Limites connues
 
@@ -283,6 +287,8 @@ Le bot a besoin des permissions « Gérer les rôles » et « Modérer des membr
 - Un rôle ou un salon supprimé fait échouer l'action en silence (log seulement) ; les autres actions continuent.
 - Les conditions et les actions ne se modifient pas : il faut supprimer l'automatisation et la recréer.
 - Une réaction sur un très vieux message déclenche quand même l'automatisation.
+- Un message supprimé par AutoMod peut quand même recevoir une réponse automatique ou déclencher une automatisation.
+- Un timeout venant d'une automatisation crée un cas de modération, mais n'envoie ni entrée dans le salon des sanctions ni MP.
 
 ## Dépannage
 

@@ -55,9 +55,8 @@ export function conditionAllowed(
 }
 
 export function actionAllowed(trigger: Trigger, type: Action['type']): boolean {
-	if (type === 'react' || type === 'delete') {
-		return trigger === 'message' || trigger === 'reaction';
-	}
+	if (type === 'react') return trigger === 'message' || trigger === 'reaction';
+	if (type === 'delete') return trigger === 'message';
 	return true;
 }
 

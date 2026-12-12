@@ -1,4 +1,4 @@
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { UserError } from '../../core/errors.js';
 import type { Db } from '../../db/index.js';
 import { automation } from '../../db/schema.js';
@@ -173,4 +173,19 @@ export function enabledFor(
 		)
 		.all()
 		.map(parsed);
+}
+
+/** Guilds with an enabled role-added or role-removed automation. */
+export function guildsWithRoleTriggers(db: Db): string[] {
+	return db
+		.selectDistinct({ guildId: automation.guildId })
+		.from(automation)
+		.where(
+			and(
+				inArray(automation.trigger, ['role-added', 'role-removed']),
+				eq(automation.enabled, true),
+			),
+		)
+		.all()
+		.map((r) => r.guildId);
 }

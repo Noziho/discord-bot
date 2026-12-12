@@ -3,6 +3,7 @@ import { reactionKey } from '../../core/emoji.js';
 import type { BotContext, EventHandler } from '../../core/module.js';
 import { runAutomations } from './engine.js';
 import type { Facts, Trigger } from './rules.js';
+import { enabledFor, guildsWithRoleTriggers } from './store.js';
 
 const facts = (member: GuildMember, o: Partial<Facts> = {}): Facts => ({
 	channelId: null,
@@ -24,6 +25,21 @@ async function guarded(
 }
 
 export const automationsEvents: EventHandler[] = [
+	{
+		// Role triggers need every member cached to see their role changes.
+		event: 'clientReady',
+		async execute(ctx, client) {
+			for (const id of guildsWithRoleTriggers(ctx.db)) {
+				const guild = client.guilds.cache.get(id);
+				if (!guild) continue;
+				try {
+					await guild.members.fetch();
+				} catch (err) {
+					ctx.logger.warn({ err, guildId: id }, 'Member fetch failed');
+				}
+			}
+		},
+	},
 	{
 		event: 'messageCreate',
 		async execute(ctx, message) {
@@ -54,6 +70,10 @@ export const automationsEvents: EventHandler[] = [
 		event: 'messageReactionAdd',
 		async execute(ctx, partialReaction, partialUser) {
 			await guarded(ctx, async () => {
+				const guildId = partialReaction.message.guildId;
+				if (!guildId || enabledFor(ctx.db, guildId, 'reaction').length === 0) {
+					return;
+				}
 				const reaction = partialReaction.partial
 					? await partialReaction.fetch()
 					: partialReaction;
