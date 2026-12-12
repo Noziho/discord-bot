@@ -304,3 +304,56 @@ export const ticket = sqliteTable(
 		index('ticket_guild_owner_status_idx').on(t.guildId, t.ownerId, t.status),
 	],
 );
+
+export const application = sqliteTable(
+	'application',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		name: text('name').notNull(),
+		channelId: text('channel_id').notNull(),
+		roleId: text('role_id'),
+		questions: text('questions').notNull().default('[]'),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [index('application_guild_idx').on(t.guildId)],
+);
+
+export const applicationStatuses = [
+	'pending',
+	'accepted',
+	'rejected',
+	'cancelled',
+] as const;
+
+export const applicationSubmission = sqliteTable(
+	'application_submission',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		applicationId: integer('application_id').notNull(),
+		userId: text('user_id').notNull(),
+		answers: text('answers').notNull(),
+		status: text('status', { enum: applicationStatuses })
+			.notNull()
+			.default('pending'),
+		channelId: text('channel_id'),
+		messageId: text('message_id'),
+		decidedBy: text('decided_by'),
+		reason: text('reason'),
+		decidedAt: integer('decided_at', { mode: 'timestamp' }),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [
+		uniqueIndex('application_submission_message_idx').on(t.messageId),
+		index('application_submission_guild_user_status_idx').on(
+			t.guildId,
+			t.userId,
+			t.status,
+		),
+	],
+);

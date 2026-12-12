@@ -59,3 +59,10 @@ export function checkLinkTarget(link: string, guildId: string): MessageLink {
 	}
 	return parsed;
 }
+
+/** Parses a positive safe-integer id from a custom id part. */
+export function parseId(raw: string | undefined): number | null {
+	if (raw === undefined || !/^[1-9]\d{0,15}$/.test(raw)) return null;
+	const n = Number(raw);
+	return Number.isSafeInteger(n) ? n : null;
+}

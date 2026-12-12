@@ -4,6 +4,7 @@ import {
 	checkLinkTarget,
 	formatColor,
 	parseColor,
+	parseId,
 	parseMessageLink,
 } from '../../src/core/parse.js';
 
@@ -87,5 +88,24 @@ describe('checkLinkTarget', () => {
 			);
 		expect(fn).toThrow(UserError);
 		expect(fn).toThrow('That message is not in this server.');
+	});
+});
+
+describe('parseId', () => {
+	it('accepts positive integers only', () => {
+		expect(parseId('42')).toBe(42);
+		for (const bad of [
+			'0',
+			'-1',
+			'01',
+			'1e3',
+			'abc',
+			'',
+			'12345678901234567890',
+			'9999999999999999',
+		]) {
+			expect(parseId(bad)).toBeNull();
+		}
+		expect(parseId(undefined)).toBeNull();
 	});
 });

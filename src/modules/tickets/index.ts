@@ -3,11 +3,11 @@ import type {
 	StringSelectMenuInteraction,
 } from 'discord.js';
 import type { ComponentHandler, Module } from '../../core/module.js';
+import { parseId } from '../../core/parse.js';
 import { askClose, claim, closeTicket } from './actions.js';
 import { ticketCommand, ticketsCommand } from './commands.js';
 import { ticketsEvents } from './events.js';
 import { openTicket } from './open.js';
-import { parseId } from './rules.js';
 
 const ticketComponents: ComponentHandler = {
 	prefix: 'ticket',
