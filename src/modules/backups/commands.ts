@@ -10,6 +10,7 @@ import {
 	InteractionContextType,
 	type MessageComponentInteraction,
 	MessageFlags,
+	PermissionFlagsBits,
 	SlashCommandBuilder,
 	time,
 } from 'discord.js';
@@ -163,6 +164,18 @@ async function info(
 }
 
 const CONFIRM_TTL_MS = 60_000;
+
+export const isExpired = (createdTimestamp: number, now: number) =>
+	now - createdTimestamp > CONFIRM_TTL_MS;
+
+async function requireBotAdmin(guild: Guild) {
+	const me = guild.members.me ?? (await guild.members.fetchMe());
+	if (!me.permissions.has(PermissionFlagsBits.Administrator)) {
+		throw new UserError(
+			'I need the Administrator permission to load a backup.',
+		);
+	}
+}
 const BUSY_MESSAGE =
 	'A backup is already running on this server. Try again in a few minutes.';
 
@@ -174,6 +187,7 @@ async function load(
 	const id = i.options.getInteger('id', true);
 	const row = requireBackup(guild, ctx, id);
 	parseBackupData(row.data); // fail early on a damaged backup
+	await requireBotAdmin(guild);
 	const embed = new EmbedBuilder()
 		.setColor(COLORS.warning)
 		.setTitle(`Load backup #${id}?`)
@@ -234,13 +248,25 @@ export const backupComponents: ComponentHandler = {
 		const [, action, rawId] = i.customId.split(':');
 		const id = Number(rawId);
 		const guild = i.guild;
-		if (!i.isButton() || !guild || !Number.isInteger(id)) return;
+		if (!i.isButton() || !guild || !Number.isInteger(id)) {
+			await i.reply({
+				content: 'This button is no longer valid.',
+				flags: MessageFlags.Ephemeral,
+			});
+			return;
+		}
 		if (action === 'cancel') {
 			await i.update({ content: 'Cancelled.', embeds: [], components: [] });
 			return;
 		}
-		if (action !== 'load') return;
-		if (Date.now() - i.message.createdTimestamp > CONFIRM_TTL_MS) {
+		if (action !== 'load') {
+			await i.reply({
+				content: 'This button is no longer valid.',
+				flags: MessageFlags.Ephemeral,
+			});
+			return;
+		}
+		if (isExpired(i.message.createdTimestamp, Date.now())) {
 			await i.update({
 				content: 'This confirmation expired. Run /backup load again.',
 				embeds: [],
@@ -249,6 +275,7 @@ export const backupComponents: ComponentHandler = {
 			return;
 		}
 		requireOwner(i, guild);
+		await requireBotAdmin(guild);
 		if (busyGuilds.has(guild.id)) throw new UserError(BUSY_MESSAGE);
 		const row = requireBackup(guild, ctx, id);
 		const data = parseBackupData(row.data);

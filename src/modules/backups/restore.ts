@@ -41,7 +41,7 @@ async function exists(file: string): Promise<boolean> {
 }
 
 // Fields only make sense for some channel types; Discord rejects the others.
-function typeFields(c: BackupChannel, type: number) {
+export function typeFields(c: BackupChannel, type: number) {
 	const text =
 		type === ChannelType.GuildText ||
 		type === ChannelType.GuildAnnouncement ||
@@ -49,7 +49,12 @@ function typeFields(c: BackupChannel, type: number) {
 	return {
 		...(text && c.topic !== null ? { topic: c.topic } : {}),
 		...(text || isVoice(type) ? { nsfw: c.nsfw } : {}),
-		...(text || isVoice(type) ? { rateLimitPerUser: c.rateLimitPerUser } : {}),
+		// Announcement channels do not accept a slow mode.
+		...(type === ChannelType.GuildText ||
+		type === ChannelType.GuildForum ||
+		isVoice(type)
+			? { rateLimitPerUser: c.rateLimitPerUser }
+			: {}),
 		...(isVoice(type) && c.bitrate !== null ? { bitrate: c.bitrate } : {}),
 		...(isVoice(type) && c.userLimit !== null
 			? { userLimit: c.userLimit }
@@ -84,15 +89,30 @@ export async function restoreBackup(
 		if (iconFile !== null && !iconOk) fail('Server icon file is missing.');
 		await guild.edit({
 			name: data.guild.name,
-			verificationLevel: data.guild.verificationLevel,
 			defaultMessageNotifications: data.guild.defaultMessageNotifications,
-			explicitContentFilter: data.guild.explicitContentFilter,
 			afkTimeout: data.guild.afkTimeout,
-			icon: iconOk ? path.join(dir, iconFile) : undefined,
+			// null clears the current icon when the backup has none.
+			icon:
+				iconFile === null
+					? null
+					: iconOk
+						? path.join(dir, iconFile)
+						: undefined,
 			reason: REASON,
 		});
 	} catch {
-		fail('Could not update the server settings.');
+		fail('Could not restore the server name, icon or notifications.');
+	}
+	try {
+		await guild.edit({
+			verificationLevel: data.guild.verificationLevel,
+			explicitContentFilter: data.guild.explicitContentFilter,
+			reason: REASON,
+		});
+	} catch {
+		fail(
+			'Could not restore the verification level or content filter (community servers require them).',
+		);
 	}
 
 	// 2. Delete channels
@@ -113,10 +133,12 @@ export async function restoreBackup(
 
 	// 3. Delete roles
 	const kept = new Set<string>();
+	let rolesListed = false;
 	try {
 		const me = guild.members.me ?? (await guild.members.fetchMe());
 		const top = me.roles.highest.position;
 		const roles = await guild.roles.fetch();
+		rolesListed = true;
 		for (const role of roles.values()) {
 			if (role.id === guild.id) continue;
 			if (role.managed || role.position >= top) {
@@ -152,7 +174,14 @@ export async function restoreBackup(
 		// A role that survived the deletion keeps its id: map to itself, do not duplicate it.
 		if (kept.has(r.id)) roleMap.set(r.id, r.id);
 	}
-	for (const r of roleCreateOrder(data.roles)) {
+	for (const r of data.roles) {
+		if (r.managed && kept.has(r.id)) {
+			fail(`Kept role ${r.name} (managed by Discord or another bot).`);
+		}
+	}
+	if (!rolesListed)
+		fail('Roles were not recreated because they could not be listed.');
+	for (const r of rolesListed ? roleCreateOrder(data.roles) : []) {
 		if (kept.has(r.id)) {
 			fail(`Kept role ${r.name} (above the bot or not removable).`);
 			continue;

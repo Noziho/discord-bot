@@ -169,7 +169,7 @@ Sauvegardé : les paramètres du serveur (nom, icône, niveau de vérification, 
 
 Le bot garde les 30 dernières sauvegardes de chaque serveur, manuelles et automatiques confondues : la 31e supprime la plus ancienne. Les images (icône, emojis, stickers) sont enregistrées dans `data/backups/<id du serveur>/` ; celles qu'aucune sauvegarde n'utilise plus sont effacées.
 
-La permission « Administrateur » est recommandée pour le bot : un chargement supprime et recrée des salons et des rôles, et son rôle doit être le plus haut possible.
+`/backup load` exige que le bot ait la permission « Administrateur » (sinon la commande est refusée) : un chargement supprime et recrée des salons et des rôles, et le rôle du bot doit être le plus haut possible.
 
 ## Limites connues
 
