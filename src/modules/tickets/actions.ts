@@ -10,6 +10,7 @@ import {
 	type Guild,
 	type GuildTextBasedChannel,
 	MessageFlags,
+	OverwriteType,
 	PermissionsBitField,
 } from 'discord.js';
 import { apiCode, mapApiError } from '../../core/api-errors.js';
@@ -101,7 +102,9 @@ export async function claim(
 	}
 	if (!setClaimed(ctx.db, ticket.id, i.user.id)) {
 		const fresh = getTicketByChannel(ctx.db, i.channelId);
-		throw new UserError(`Already claimed by <@${fresh?.claimedBy}>.`);
+		throw new UserError(
+			fresh?.claimedBy ? `Already claimed by <@${fresh.claimedBy}>.` : NOT_OPEN,
+		);
 	}
 	await i.reply({
 		content: `<@${i.user.id}> claimed this ticket.`,
@@ -260,7 +263,10 @@ export async function deleteTicketChannel(
 		if (channel) await channel.delete();
 	} catch (err) {
 		if (apiCode(err) !== 10003) {
-			ctx.logger.warn({ err, channelId }, 'could not delete ticket channel');
+			ctx.logger.warn(
+				{ err, channelId, ticketId: getTicketByChannel(ctx.db, channelId)?.id },
+				'could not delete ticket channel',
+			);
 			return;
 		}
 	}
@@ -302,14 +308,35 @@ export async function closeTicket(
 	}
 	const channelId = ticket.channelId as string;
 	try {
-		await i.deferUpdate();
-		await channel.send({
-			content: `Ticket closed by <@${i.user.id}>. This channel will be deleted in 10 seconds.`,
-			allowedMentions: { parse: [] },
-		});
-		await sendTranscript(i, ctx, guild, channel, ticket, category, closedAt);
-	} catch (err) {
-		ctx.logger.warn({ err, ticketId: ticket.id }, 'ticket close step failed');
+		try {
+			await i.deferUpdate();
+		} catch (err) {
+			ctx.logger.warn({ err, ticketId: ticket.id }, 'could not defer update');
+		}
+		try {
+			await i.editReply({ components: [] });
+		} catch (err) {
+			ctx.logger.warn(
+				{ err, ticketId: ticket.id },
+				'could not clear the confirm button',
+			);
+		}
+		try {
+			await channel.send({
+				content: `Ticket closed by <@${i.user.id}>. This channel will be deleted in 10 seconds.`,
+				allowedMentions: { parse: [] },
+			});
+		} catch (err) {
+			ctx.logger.warn(
+				{ err, ticketId: ticket.id },
+				'could not post the closing message',
+			);
+		}
+		try {
+			await sendTranscript(i, ctx, guild, channel, ticket, category, closedAt);
+		} catch (err) {
+			ctx.logger.warn({ err, ticketId: ticket.id }, 'transcript step failed');
+		}
 	} finally {
 		scheduleChannelDelete(ctx, channelId, CLOSE_DELAY_MS);
 	}
@@ -353,7 +380,9 @@ export async function addMember(
 		new PermissionsBitField(TICKET_PERMS).toArray().map((name) => [name, true]),
 	);
 	try {
-		await channel.permissionOverwrites.edit(user.id, perms);
+		await channel.permissionOverwrites.edit(user, perms, {
+			type: OverwriteType.Member,
+		});
 	} catch (err) {
 		return mapApiError(err);
 	}
@@ -374,8 +403,11 @@ export async function removeMember(
 	if (user.id === ticket.ownerId) {
 		throw new UserError("You can't remove the ticket owner.");
 	}
+	if (user.id === i.client.user.id) {
+		throw new UserError("You can't remove me from the ticket.");
+	}
 	try {
-		await channel.permissionOverwrites.delete(user.id);
+		await channel.permissionOverwrites.delete(user);
 	} catch (err) {
 		return mapApiError(err);
 	}
@@ -401,14 +433,15 @@ export async function renameTicket(
 			`Discord only allows 2 renames every 10 minutes. Try again in ${minutes} minutes.`,
 		);
 	}
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
 	try {
 		await channel.setName(name);
 	} catch (err) {
+		renameLimiter.refund(channel.id);
 		return mapApiError(err);
 	}
-	await i.reply({
+	await i.editReply({
 		embeds: [successEmbed('Ticket renamed.')],
-		flags: MessageFlags.Ephemeral,
 		allowedMentions: { parse: [] },
 	});
 }

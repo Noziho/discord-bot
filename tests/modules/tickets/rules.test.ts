@@ -112,6 +112,15 @@ describe('panelView', () => {
 });
 
 describe('createRenameLimiter', () => {
+	it('refund gives the last slot back', () => {
+		const limiter = createRenameLimiter(2, 600_000, () => 0);
+		limiter.tryConsume('c');
+		limiter.tryConsume('c');
+		limiter.refund('c');
+		expect(limiter.tryConsume('c')).toEqual({ ok: true });
+		expect(limiter.tryConsume('c').ok).toBe(false);
+	});
+
 	it('allows two renames per window then refuses', () => {
 		let t = 0;
 		const limiter = createRenameLimiter(2, 600_000, () => t);

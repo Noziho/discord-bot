@@ -121,6 +121,7 @@ Numérotation : les salons s'appellent `ticket-0001`, `ticket-0002`, etc. ; le n
 - La transcription d'un ticket garde les 2000 derniers messages.
 - Les pièces jointes d'une transcription sont des liens vers Discord : elles disparaissent si le message est supprimé.
 - Un ticket dont la catégorie est supprimée reste ouvert, et seul le staff du bot (modérateurs et admins) peut s'en occuper.
+- Si le bot n'a plus la permission « Gérer les salons », un ticket fermé reste en place et bloque son auteur jusqu'au prochain redémarrage ou à la suppression manuelle du salon.
 
 ## Dépannage
 

@@ -69,6 +69,8 @@ export function createRenameLimiter(
 	tryConsume(
 		channelId: string,
 	): { ok: true } | { ok: false; retryAfterMs: number };
+	/** Gives back the most recent slot (the rename did not happen). */
+	refund(channelId: string): void;
 } {
 	const history = new Map<string, number[]>();
 	return {
@@ -85,6 +87,9 @@ export function createRenameLimiter(
 			recent.push(t);
 			history.set(channelId, recent);
 			return { ok: true };
+		},
+		refund(channelId) {
+			history.get(channelId)?.pop();
 		},
 	};
 }
