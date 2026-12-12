@@ -203,9 +203,14 @@ async function end(
 	const g = lookup(i, ctx, guild);
 	if (g.status !== 'open') throw new UserError(ALREADY_ENDED);
 	await i.deferReply({ flags: MessageFlags.Ephemeral });
-	if (g.taskId !== null) ctx.scheduler.cancel(g.taskId);
 	const result = await endGiveaway(ctx, guild.id, g.id);
+	if (result === 'failed') {
+		throw new UserError(
+			'Something went wrong while ending the giveaway. Try again.',
+		);
+	}
 	if (result === 'not-open') throw new UserError(ALREADY_ENDED);
+	if (g.taskId !== null) ctx.scheduler.cancel(g.taskId);
 	await reply(i, `Giveaway #${g.id} ended.`);
 }
 
@@ -244,6 +249,7 @@ async function cancel(
 	const g = lookup(i, ctx, guild);
 	const cancelled = cancelGiveaway(ctx.db, g.id);
 	if (!cancelled) throw new UserError(ALREADY_ENDED);
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
 	if (cancelled.taskId !== null) ctx.scheduler.cancel(cancelled.taskId);
 	await refreshGiveawayMessage(ctx, guild, cancelled);
 	await reply(i, `Giveaway #${g.id} cancelled.`);

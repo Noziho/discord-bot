@@ -1,6 +1,8 @@
 import {
 	type ButtonInteraction,
+	GatewayRateLimitError,
 	type Guild,
+	type GuildMember,
 	type GuildTextBasedChannel,
 	MessageFlags,
 } from 'discord.js';
@@ -64,39 +66,73 @@ export async function enterGiveaway(
 const FETCH_CHUNK = 100;
 
 /** Entrants (minus `exclude`) still in the server, not bots, and still eligible. */
+const MAX_RETRY_WAIT_MS = 10_000;
+
+type Members = Awaited<ReturnType<Guild['members']['fetch']>>;
+
+/** Fetches one chunk; on a gateway rate limit waits (max 10 s) and retries once. */
+async function fetchChunk(
+	guild: Guild,
+	chunk: string[],
+	logger: BotContext['logger'],
+	giveawayId: number,
+): Promise<Members | null> {
+	for (let attempt = 0; attempt < 2; attempt++) {
+		try {
+			return (await guild.members.fetch({ user: chunk })) as Members;
+		} catch (err) {
+			if (attempt === 0 && err instanceof GatewayRateLimitError) {
+				const wait = Math.min(
+					Math.max(0, Number(err.data.retry_after) || 0) * 1000,
+					MAX_RETRY_WAIT_MS,
+				);
+				await new Promise((resolve) => setTimeout(resolve, wait));
+				continue;
+			}
+			logger.warn({ err, giveawayId }, 'could not fetch giveaway entrants');
+			return null;
+		}
+	}
+	return null;
+}
+
+/** Entrants (minus `exclude`) still in the server, not bots, and still eligible. */
 export async function validCandidates(
 	guild: Guild,
 	db: Db,
 	g: Giveaway,
-	exclude: string[] = [],
-	logger?: BotContext['logger'],
+	exclude: string[],
+	logger: BotContext['logger'],
 ): Promise<string[]> {
 	const skip = new Set(exclude);
 	const ids = listEntries(db, g.id).filter((id) => !skip.has(id));
+	const members: GuildMember[] = [];
+	const missing: string[] = [];
+	for (const id of ids) {
+		const cached = guild.members.cache.get(id);
+		if (cached) members.push(cached);
+		else missing.push(id);
+	}
+	for (let n = 0; n < missing.length; n += FETCH_CHUNK) {
+		const fetched = await fetchChunk(
+			guild,
+			missing.slice(n, n + FETCH_CHUNK),
+			logger,
+			g.id,
+		);
+		if (fetched) members.push(...fetched.values());
+	}
 	const valid: string[] = [];
-	for (let n = 0; n < ids.length; n += FETCH_CHUNK) {
-		const chunk = ids.slice(n, n + FETCH_CHUNK);
-		let members: Awaited<ReturnType<typeof guild.members.fetch>>;
-		try {
-			members = await guild.members.fetch({ user: chunk });
-		} catch (err) {
-			logger?.warn(
-				{ err, giveawayId: g.id },
-				'could not fetch giveaway entrants',
-			);
-			continue;
-		}
-		for (const member of members.values()) {
-			if (member.user.bot) continue;
-			const problem = entryProblem(
-				{
-					roleIds: [...member.roles.cache.keys()],
-					level: memberLevel(db, guild.id, member.id),
-				},
-				g,
-			);
-			if (problem === null) valid.push(member.id);
-		}
+	for (const member of members) {
+		if (member.user.bot) continue;
+		const problem = entryProblem(
+			{
+				roleIds: [...member.roles.cache.keys()],
+				level: memberLevel(db, guild.id, member.id),
+			},
+			g,
+		);
+		if (problem === null) valid.push(member.id);
 	}
 	return valid;
 }
@@ -163,19 +199,22 @@ export async function endGiveaway(
 	ctx: BotContext,
 	guildId: string,
 	giveawayId: number,
-): Promise<'ended' | 'not-open'> {
+): Promise<'ended' | 'not-open' | 'failed'> {
+	let stored = false;
 	try {
 		const g = getGiveaway(ctx.db, guildId, giveawayId);
 		if (g?.status !== 'open') return 'not-open';
 		const guild = ctx.client.guilds.cache.get(guildId);
 		if (!guild) {
 			ctx.logger.warn({ giveawayId }, 'giveaway guild not found, no winners');
+			stored = true;
 			return finishGiveaway(ctx.db, g.id, []) ? 'ended' : 'not-open';
 		}
 		const winners = pickWinners(
 			await validCandidates(guild, ctx.db, g, [], ctx.logger),
 			g.winnerCount,
 		);
+		stored = true;
 		if (!finishGiveaway(ctx.db, g.id, winners)) return 'not-open';
 		const ended: Giveaway = { ...g, status: 'ended', winnerIds: winners };
 		await refreshGiveawayMessage(ctx, guild, ended);
@@ -189,6 +228,6 @@ export async function endGiveaway(
 		return 'ended';
 	} catch (err) {
 		ctx.logger.warn({ err, giveawayId }, 'could not end giveaway');
-		return 'not-open';
+		return stored ? 'ended' : 'failed';
 	}
 }
