@@ -96,6 +96,7 @@ export const COMMAND_ACCESS: Record<
 	roles: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	tickets: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	ticket: { level: 'everyone' },
+	giveaway: { level: 'moderator' },
 	application: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	levels: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	xp: { level: 'admin', native: PermissionFlagsBits.ManageGuild },

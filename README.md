@@ -121,8 +121,24 @@ Les membres postulent depuis un panneau ; le staff accepte ou refuse depuis un s
 
 Qui peut accepter ou refuser : les modérateurs et admins du bot (rôles de `/config`), les administrateurs et le propriétaire du serveur. Le staff peut ajouter une raison facultative, transmise au candidat. Chaque personne n'a qu'une seule candidature en attente à la fois par serveur.
 
+## Giveaways
+
+Les modérateurs et admins du bot lancent des tirages au sort.
+
+1. Lance-en un : `/giveaway start prize:<lot> duration:<durée>` (ex. `30m`, `2h`, `1d12h`). Options : `winners` (1 à 20), `channel`, `required_role`, `required_level`.
+2. Les membres cliquent sur le bouton « Enter » pour participer ; un second clic les retire. Les conditions (rôle, niveau) sont vérifiées à l'entrée.
+3. Le tirage a lieu automatiquement à l'heure de fin, même après un redémarrage du bot : les gagnants sont annoncés en réponse au message du giveaway.
+
+`/giveaway list` affiche les giveaways en cours ; `end id:<n>` termine un giveaway tout de suite ; `reroll id:<n>` (option `winners`) tire de nouveaux gagnants parmi les participants restants ; `cancel id:<n>` annule un giveaway en cours. Toutes ces commandes sont réservées aux modérateurs.
+
 ## Limites connues
 
+- Un giveaway dure entre 1 minute et 60 jours.
+- Les conditions (rôle, niveau) sont revérifiées au tirage : un participant qui ne les remplit plus (ou qui a quitté le serveur) ne peut pas gagner.
+- Si le bot est éteint à l'heure de fin, le tirage a lieu au redémarrage.
+- Supprimer le message d'un giveaway l'annule.
+- Un message de giveaway supprimé pendant que le bot est éteint n'annule pas le giveaway : le résultat est alors publié dans le salon.
+- Si Discord est indisponible à l'heure de fin, la fin est retentée toutes les 5 minutes.
 - Les URL d'arrière-plan (`/welcome background`, `/goodbye background`) sont téléchargées par le bot : n'ajoute que des URL de confiance, et n'expose pas le bot à des serveurs dont les administrateurs ne sont pas fiables.
 - Les images utilisent les polices du système : sur un hôte Linux, installe des polices (par exemple `fonts-dejavu`) sinon le texte peut ne pas s'afficher.
 - Le bot a besoin de la permission « Gérer les rôles », et son rôle doit être placé au-dessus des rôles qu'il distribue.

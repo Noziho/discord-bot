@@ -85,4 +85,6 @@ export type Module = {
 	contextMenus?: ContextMenuCommand[];
 	components?: ComponentHandler[];
 	events?: EventHandler[];
+	/** Runs once at startup, before the scheduler starts (e.g. registers task handlers). */
+	setup?: (ctx: BotContext) => void;
 };

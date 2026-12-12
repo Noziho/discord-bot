@@ -84,6 +84,44 @@ describe('createRegistry', () => {
 	});
 });
 
+describe('setup', () => {
+	it('calls each module setup once with the ctx, in order', () => {
+		const { ctx } = makeCtx();
+		const calls: string[] = [];
+		const a = vi.fn(() => {
+			calls.push('a');
+		});
+		const b = vi.fn(() => {
+			calls.push('b');
+		});
+		createRegistry([
+			{ name: 'a', setup: a },
+			{ name: 'none' },
+			{ name: 'b', setup: b },
+		]).setup(ctx);
+		expect(calls).toEqual(['a', 'b']);
+		expect(a).toHaveBeenCalledTimes(1);
+		expect(a).toHaveBeenCalledWith(ctx);
+		expect(b).toHaveBeenCalledWith(ctx);
+	});
+
+	it('logs a failing setup and still runs the next module', () => {
+		const { ctx, logger } = makeCtx();
+		const next = vi.fn();
+		createRegistry([
+			{
+				name: 'bad',
+				setup: () => {
+					throw new Error('boom');
+				},
+			},
+			{ name: 'ok', setup: next },
+		]).setup(ctx);
+		expect(logger.error).toHaveBeenCalledTimes(1);
+		expect(next).toHaveBeenCalledWith(ctx);
+	});
+});
+
 describe('handleInteraction', () => {
 	it('routes to the right command', async () => {
 		const c = cmd('ping');
