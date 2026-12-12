@@ -1,20 +1,39 @@
 import {
+	ActionRowBuilder,
+	ButtonBuilder,
+	ButtonStyle,
 	ChannelType,
 	type ChatInputCommandInteraction,
 	EmbedBuilder,
 	type Guild,
 	InteractionContextType,
+	type MessageComponentInteraction,
 	MessageFlags,
 	SlashCommandBuilder,
 	time,
 } from 'discord.js';
 import { COLORS, successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
-import type { BotContext, SlashCommand } from '../../core/module.js';
+import type {
+	BotContext,
+	ComponentHandler,
+	SlashCommand,
+} from '../../core/module.js';
 import { COMMAND_ACCESS } from '../../core/permissions.js';
 import { truncate } from '../../core/text.js';
-import { createBackup, removeUnusedAssets } from './capture.js';
-import { type BackupData, backupSummary, parseBackupData } from './rules.js';
+import {
+	busyGuilds,
+	createBackup,
+	guildBackupDir,
+	removeUnusedAssets,
+} from './capture.js';
+import { restoreBackup } from './restore.js';
+import {
+	type BackupData,
+	backupSummary,
+	loadReportText,
+	parseBackupData,
+} from './rules.js';
 import {
 	type BackupRow,
 	deleteBackup,
@@ -32,7 +51,7 @@ function requireGuild(i: { guild: Guild | null }): Guild {
 	return i.guild;
 }
 
-function requireOwner(i: ChatInputCommandInteraction, guild: Guild): void {
+function requireOwner(i: { user: { id: string } }, guild: Guild): void {
 	if (guild.ownerId !== i.user.id) {
 		throw new UserError('Only the server owner can do this.');
 	}
@@ -142,6 +161,112 @@ async function info(
 	});
 }
 
+const CONFIRM_TTL_MS = 60_000;
+const BUSY_MESSAGE =
+	'A backup is already running on this server. Try again in a few minutes.';
+
+async function load(
+	i: ChatInputCommandInteraction,
+	ctx: BotContext,
+	guild: Guild,
+) {
+	const id = i.options.getInteger('id', true);
+	const row = requireBackup(guild, ctx, id);
+	parseBackupData(row.data); // fail early on a damaged backup
+	const embed = new EmbedBuilder()
+		.setColor(COLORS.warning)
+		.setTitle(`Load backup #${id}?`)
+		.setDescription(
+			`This deletes every channel and every role the bot can manage, then rebuilds the server from the backup (${backupSummary(row)}). Messages in deleted channels are lost. This cannot be undone.`,
+		);
+	const buttons = new ActionRowBuilder<ButtonBuilder>().addComponents(
+		new ButtonBuilder()
+			.setCustomId(`backup:load:${id}`)
+			.setLabel('Load backup')
+			.setStyle(ButtonStyle.Danger),
+		new ButtonBuilder()
+			.setCustomId(`backup:cancel:${id}`)
+			.setLabel('Cancel')
+			.setStyle(ButtonStyle.Secondary),
+	);
+	await i.reply({
+		embeds: [embed],
+		components: [buttons],
+		allowedMentions: { parse: [] },
+		flags: MessageFlags.Ephemeral,
+	});
+}
+
+async function runLoad(
+	ctx: BotContext,
+	guild: Guild,
+	id: number,
+	data: BackupData,
+) {
+	try {
+		const result = await restoreBackup(
+			ctx,
+			guild,
+			data,
+			guildBackupDir(guild.id),
+		);
+		const report = loadReportText(id, guild.name, result);
+		try {
+			const owner = await guild.fetchOwner();
+			await owner.send({ content: report, allowedMentions: { parse: [] } });
+		} catch (err) {
+			ctx.logger.warn(
+				{ err, guildId: guild.id, report },
+				'Could not send the backup load report',
+			);
+		}
+	} catch (err) {
+		ctx.logger.warn({ err, guildId: guild.id }, 'Backup load failed');
+	} finally {
+		busyGuilds.delete(guild.id);
+	}
+}
+
+export const backupComponents: ComponentHandler = {
+	prefix: 'backup',
+	async execute(i: MessageComponentInteraction, ctx) {
+		const [, action, rawId] = i.customId.split(':');
+		const id = Number(rawId);
+		const guild = i.guild;
+		if (!i.isButton() || !guild || !Number.isInteger(id)) return;
+		if (action === 'cancel') {
+			await i.update({ content: 'Cancelled.', embeds: [], components: [] });
+			return;
+		}
+		if (action !== 'load') return;
+		if (Date.now() - i.message.createdTimestamp > CONFIRM_TTL_MS) {
+			await i.update({
+				content: 'This confirmation expired. Run /backup load again.',
+				embeds: [],
+				components: [],
+			});
+			return;
+		}
+		requireOwner(i, guild);
+		if (busyGuilds.has(guild.id)) throw new UserError(BUSY_MESSAGE);
+		const row = requireBackup(guild, ctx, id);
+		const data = parseBackupData(row.data);
+		busyGuilds.add(guild.id);
+		try {
+			await i.update({
+				content: `Loading backup #${id}… The result will be sent to you by DM.`,
+				embeds: [],
+				components: [],
+			});
+		} catch (err) {
+			busyGuilds.delete(guild.id);
+			throw err;
+		}
+		// Not awaited: the load outlives the interaction and the scheduler's 60 s limit.
+		void runLoad(ctx, guild, id, data);
+	},
+};
+
 async function schedule(
 	i: ChatInputCommandInteraction,
 	ctx: BotContext,
@@ -192,6 +317,14 @@ export const backupCommand: SlashCommand = {
 		)
 		.addSubcommand((s) =>
 			s
+				.setName('load')
+				.setDescription('Rebuild the server from a backup (server owner only)')
+				.addIntegerOption((o) =>
+					o.setName('id').setDescription('Backup number').setRequired(true),
+				),
+		)
+		.addSubcommand((s) =>
+			s
 				.setName('delete')
 				.setDescription('Delete a backup (server owner only)')
 				.addIntegerOption((o) =>
@@ -225,6 +358,9 @@ export const backupCommand: SlashCommand = {
 				return list(i, ctx, guild);
 			case 'info':
 				return info(i, ctx, guild);
+			case 'load':
+				requireOwner(i, guild);
+				return load(i, ctx, guild);
 			case 'delete': {
 				requireOwner(i, guild);
 				const id = i.options.getInteger('id', true);

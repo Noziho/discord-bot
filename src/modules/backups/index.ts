@@ -1,11 +1,12 @@
 import type { Module } from '../../core/module.js';
 import { createBackup } from './capture.js';
-import { backupCommand } from './commands.js';
+import { backupCommand, backupComponents } from './commands.js';
 import { getBackupConfig, setBackupConfig } from './store.js';
 
 export const backupsModule: Module = {
 	name: 'backups',
 	commands: [backupCommand],
+	components: [backupComponents],
 	setup(ctx) {
 		ctx.scheduler.on('backup:auto', async (task) => {
 			const { intervalHours } = getBackupConfig(ctx.db, task.guildId);

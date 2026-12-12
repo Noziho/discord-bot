@@ -157,6 +157,20 @@ Les admins du bot configurent la protection du serveur avec `/protection`. Tout 
 
 Les alertes sont publiées dans le salon des sanctions (`/config modlogs`). Le bot a besoin des permissions « Voir les logs du serveur », « Gérer les rôles », « Expulser des membres » et « Exclure temporairement des membres », et son rôle doit être placé au-dessus des rôles à protéger.
 
+## Sauvegardes
+
+Les admins du bot (ou les membres avec « Gérer le serveur ») sauvegardent la structure du serveur avec `/backup`.
+
+- `/backup create` crée une sauvegarde tout de suite ; `/backup list` les liste ; `/backup info id:<n>` montre ce qu'une sauvegarde contient.
+- `/backup load id:<n>` (propriétaire du serveur uniquement) recharge une sauvegarde après confirmation par un bouton (valable 60 s). Le résultat est envoyé en MP au propriétaire, car le salon de la commande est supprimé pendant le chargement.
+- `/backup delete id:<n>` et `/backup schedule hours:<0-168>` (propriétaire uniquement) suppriment une sauvegarde ou règlent la sauvegarde automatique (0 = désactivée, par défaut). `/backup schedule hours:24` est conseillé.
+
+Sauvegardé : les paramètres du serveur (nom, icône, niveau de vérification, notifications par défaut, filtre de contenu, délai et salon AFK, salon système), les rôles (permissions, couleurs, ordre), les catégories et salons (permissions comprises), les emojis et les stickers. Les messages et les membres ne sont pas sauvegardés.
+
+Le bot garde les 30 dernières sauvegardes de chaque serveur, manuelles et automatiques confondues : la 31e supprime la plus ancienne. Les images (icône, emojis, stickers) sont enregistrées dans `data/backups/<id du serveur>/` ; celles qu'aucune sauvegarde n'utilise plus sont effacées.
+
+La permission « Administrateur » est recommandée pour le bot : un chargement supprime et recrée des salons et des rôles, et son rôle doit être le plus haut possible.
+
 ## Limites connues
 
 - Un giveaway dure entre 1 minute et 60 jours.
@@ -201,7 +215,15 @@ Les alertes sont publiées dans le salon des sanctions (`/config modlogs`). Le b
 - Un compte trop jeune reçoit quand même le message de bienvenue avant d'être expulsé.
 - Les messages de bienvenue et les rôles automatiques sont bloqués pendant un raid, sauf pour les 11 arrivées qui le déclenchent ; sur un serveur avec vérification des membres (« screening »), un arrivant qui termine la vérification reçoit quand même les rôles automatiques.
 - Si certains rôles de l'auteur sont au-dessus du bot, l'anti-nuke retire les autres et l'alerte signale les rôles restants.
-- Ce qui a été supprimé avant la réaction de l'anti-nuke n'est pas restauré (les sauvegardes arrivent à l'étape 12).
+- Ce qui a été supprimé avant la réaction de l'anti-nuke n'est pas restauré automatiquement : `/backup load` peut reconstruire le serveur depuis une sauvegarde.
+- Le chargement d'une sauvegarde **remplace** les salons et les rôles : il ne fusionne pas.
+- Après un chargement, les réglages des autres modules qui visaient un salon ou un rôle supprimé (salon des sanctions, bienvenue, tickets, rôles automatiques…) sont à refaire.
+- Les rôles au-dessus de celui du bot et les rôles gérés ne sont ni supprimés ni recréés.
+- Les membres ne récupèrent pas leurs rôles après un chargement.
+- Un gros serveur peut prendre plusieurs minutes à recharger (limites de Discord).
+- Si le bot redémarre pendant un chargement, le serveur reste à moitié reconstruit.
+- Les fils de discussion, les messages, les webhooks et les invitations ne sont pas sauvegardés.
+- La sauvegarde automatique saute son tour si une autre sauvegarde ou un chargement est en cours.
 
 ## Dépannage
 
