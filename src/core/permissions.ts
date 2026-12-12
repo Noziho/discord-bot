@@ -100,6 +100,7 @@ export const COMMAND_ACCESS: Record<
 	application: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	automod: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	protection: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
+	backup: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	levels: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	xp: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	rank: { level: 'everyone' },
