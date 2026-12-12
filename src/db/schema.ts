@@ -242,3 +242,65 @@ export const levelMultiplier = sqliteTable(
 		uniqueIndex('level_multiplier_guild_role_idx').on(t.guildId, t.roleId),
 	],
 );
+
+export const ticketConfig = sqliteTable('ticket_config', {
+	guildId: text('guild_id').primaryKey(),
+	transcriptChannelId: text('transcript_channel_id'),
+	counter: integer('counter').notNull().default(0),
+});
+
+export const ticketCategory = sqliteTable(
+	'ticket_category',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		name: text('name').notNull(),
+		parentId: text('parent_id'),
+		staffRoleIds: text('staff_role_ids').notNull().default('[]'),
+		welcomeMessage: text('welcome_message'),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [index('ticket_category_guild_idx').on(t.guildId)],
+);
+
+export const ticketPanel = sqliteTable(
+	'ticket_panel',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		channelId: text('channel_id').notNull(),
+		messageId: text('message_id').notNull(),
+		title: text('title').notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [uniqueIndex('ticket_panel_message_idx').on(t.messageId)],
+);
+
+export const ticketStatuses = ['open', 'closing', 'closed'] as const;
+
+export const ticket = sqliteTable(
+	'ticket',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		number: integer('number').notNull(),
+		channelId: text('channel_id'),
+		ownerId: text('owner_id').notNull(),
+		categoryId: integer('category_id').notNull(),
+		claimedBy: text('claimed_by'),
+		status: text('status', { enum: ticketStatuses }).notNull().default('open'),
+		closingAt: integer('closing_at', { mode: 'timestamp' }),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [
+		uniqueIndex('ticket_guild_number_idx').on(t.guildId, t.number),
+		uniqueIndex('ticket_channel_idx').on(t.channelId),
+		index('ticket_guild_owner_status_idx').on(t.guildId, t.ownerId, t.status),
+	],
+);

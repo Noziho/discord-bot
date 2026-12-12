@@ -1,6 +1,6 @@
 # Récapitulatif du projet — Bot Discord gratuit tout-en-un
 
-*Mis à jour le 10/12/2026*
+*Mis à jour le 12/12/2026*
 
 ## 1. Le projet en bref
 
@@ -101,11 +101,20 @@
 - 256 tests passent. La relecture finale a fait corriger : salons vocaux/catégories impossibles à exclure, XP d'un membre parti impossible à retirer, rangs ex æquo différents entre `/rank` et `/top`, minuterie vocale coûteuse sur un serveur vide.
 - Plan : `docs/superpowers/plans/2026-12-11-niveaux-xp.md`.
 
+## 4 quinquies. Étape 7 : tickets — terminée (branche `feat/tickets`)
+
+- **`/tickets`** (admins) : catégories de tickets (25 max, rôles staff, catégorie Discord, message d'accueil avec `{user}`), panneaux (boutons ou menu déroulant, mis à jour tout seuls), salon des transcriptions, `settings`.
+- **Ouverture** : salon privé `ticket-0042` (numéro par serveur) visible par l'auteur, le staff de la catégorie, les rôles modérateur/admin du bot et le bot. **Un seul ticket ouvert par personne et par serveur**, toutes catégories confondues, et 60 s d'attente après une fermeture (anti-flood).
+- **Dans le ticket** : bouton « Claim » (staff), bouton « Close » (auteur ou staff, avec confirmation), `/ticket add|remove|rename|close`.
+- **Fermeture** : transcription HTML (2000 derniers messages, 8 Mo max en pièce jointe) envoyée dans le salon des transcriptions et en MP à l'auteur, puis salon supprimé après 10 s. Au redémarrage, le bot termine les fermetures interrompues et libère les tickets dont le salon a été supprimé pendant qu'il était éteint.
+- **Sécurité** : la transcription échappe tout le HTML (aucun script) ; seul le message d'accueil mentionne l'auteur et les rôles staff ; les identifiants dans les boutons sont revérifiés (salon, serveur, statut).
+- 313 tests passent. Les relectures ont fait corriger : réservations perdues si l'ouverture échouait, modérateurs du bot sans accès aux tickets, transcription perdue si le message de fermeture échouait, possibilité de retirer le bot de son propre ticket, auteur bloqué à vie si son salon était supprimé bot éteint.
+- Plan : `docs/superpowers/plans/2026-12-12-tickets.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 7 | Tickets | Panneau, catégories, prise en charge, fermeture, transcription HTML |
 | 8 | Candidatures | Formulaire de 5 questions, accepter ou refuser, rôle donné automatiquement |
 | 9 | Giveaways | Bouton pour participer, conditions (rôle, niveau), tirage automatique, reroll |
 | 10 | AutoMod | Mots interdits, liens, invitations, spam, mentions, majuscules → suppression, avertissement ou timeout |
@@ -132,6 +141,7 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le planificateur : une tâche bloquée peut le geler, et les anciennes tâches terminées ne sont pas nettoyées. À corriger avant les giveaways.
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Il n'y a pas d'arrêt propre (Ctrl+C) : le bot ne ferme pas la base ni le planificateur.
+- Étape 7 : pas de tests sur la partie Discord des tickets (boutons, fermeture) ; modifier les rôles staff d'une catégorie ne change pas les tickets déjà ouverts ; une transcription peut être perdue si le bot plante pendant les 10 s de fermeture ; l'attente de 60 s et la limite de renommage sont remises à zéro au redémarrage.
 - Étape 6 : une nouvelle récompense n'est donnée qu'au prochain passage de niveau ; `/xp reset` de tout le serveur ne retire pas les rôles déjà donnés ; la mémoire du délai entre messages n'est jamais vidée (petite) ; la carte `/rank` utilise les polices système.
 - Étape 5 : les panneaux/réactions d'un salon supprimé ou d'un serveur quitté restent en base ; après suppression d'un rôle, son bouton reste affiché jusqu'à la prochaine modification du panneau ; `/roles reaction remove` peut demander l'emoji exact affiché (❤ / ❤️) ; rôles de couleur à placer à la main si le bot n'a pas pu les déplacer.
 - Étape 4 : seul le premier boost d'une personne est remercié ; polices système (installer une police sur Linux) ; n'ajouter que des URL de fond fiables.
