@@ -7,6 +7,7 @@ import { giveawaysModule } from './giveaways/index.js';
 import { levelsModule } from './levels/index.js';
 import { logsModule } from './logs/index.js';
 import { moderationModule } from './moderation/index.js';
+import { protectionModule } from './protection/index.js';
 import { reportModule } from './report/index.js';
 import { rolesModule } from './roles/index.js';
 import { ticketsModule } from './tickets/index.js';
@@ -28,4 +29,5 @@ export const allModules: Module[] = [
 	applicationsModule,
 	giveawaysModule,
 	automodModule,
+	protectionModule,
 ];

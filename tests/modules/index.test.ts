@@ -43,6 +43,7 @@ describe('allModules', () => {
 				'application',
 				'giveaway',
 				'automod',
+				'protection',
 			].sort(),
 		);
 		for (const c of json) expect(c.default_member_permissions).toBeUndefined();
@@ -50,7 +51,7 @@ describe('allModules', () => {
 
 	it('every slash command access matches COMMAND_ACCESS', () => {
 		const slash = allModules.flatMap((m) => m.commands ?? []);
-		expect(slash).toHaveLength(31);
+		expect(slash).toHaveLength(32);
 		for (const c of slash) {
 			expect(c.access).toEqual(COMMAND_ACCESS[c.data.name]);
 		}
@@ -79,6 +80,13 @@ describe('allModules', () => {
 
 	it('gives /automod admin access with Manage Server', () => {
 		expect(COMMAND_ACCESS.automod).toEqual({
+			level: 'admin',
+			native: PermissionFlagsBits.ManageGuild,
+		});
+	});
+
+	it('gives /protection admin access with Manage Server', () => {
+		expect(COMMAND_ACCESS.protection).toEqual({
 			level: 'admin',
 			native: PermissionFlagsBits.ManageGuild,
 		});
