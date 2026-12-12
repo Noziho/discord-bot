@@ -159,6 +159,23 @@ describe('findPending / deleteSubmission', () => {
 		expect(getSubmission(db, 'g', s.id)).toBeNull();
 	});
 
+	it('ignores expired orphans but keeps fresh ones and attached ones', () => {
+		const a = app('g', 'Staff');
+		const t0 = new Date('2026-01-01T00:00:00Z');
+		must(reserve('g', a.id, 'u', t0));
+		expect(
+			findPending(db, 'g', 'u', new Date(t0.getTime() + 59_000)),
+		).not.toBeNull();
+		expect(
+			findPending(db, 'g', 'u', new Date(t0.getTime() + 61_000)),
+		).toBeNull();
+		const s2 = must(reserve('g', a.id, 'v', t0));
+		attachMessage(db, s2.id, 'c', 'm');
+		expect(
+			findPending(db, 'g', 'v', new Date(t0.getTime() + 3_600_000))?.id,
+		).toBe(s2.id);
+	});
+
 	it('parses the stored answers', () => {
 		const a = app('g', 'Staff');
 		const s = must(reserve('g', a.id, 'u'));

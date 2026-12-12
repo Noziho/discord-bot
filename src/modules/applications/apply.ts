@@ -1,6 +1,5 @@
 import {
 	type ButtonInteraction,
-	type GuildMember,
 	MessageFlags,
 	type ModalSubmitInteraction,
 } from 'discord.js';
@@ -38,15 +37,15 @@ export async function startApplication(
 	ctx: BotContext,
 	applicationId: number,
 ): Promise<void> {
+	if (!i.inCachedGuild()) throw new UserError(GONE);
 	const guild = i.guild;
-	const app = guild ? getApplication(ctx.db, guild.id, applicationId) : null;
-	if (!guild || !app) throw new UserError(GONE);
+	const app = getApplication(ctx.db, guild.id, applicationId);
+	if (!app) throw new UserError(GONE);
 	if (app.questions.length === 0) {
 		throw new UserError('This application is not ready yet.');
 	}
 	if (findPending(ctx.db, guild.id, i.user.id)) throw new UserError(PENDING);
-	const member = i.member as GuildMember | null;
-	if (app.roleId && member?.roles?.cache?.has(app.roleId)) {
+	if (app.roleId && i.member.roles.cache.has(app.roleId)) {
 		throw new UserError('You already have the role for this application.');
 	}
 	// A modal must be the first response: no deferReply here.
@@ -89,6 +88,10 @@ export async function submitApplication(
 		const channel = await guild.channels.fetch(app.channelId).catch(() => null);
 		if (!channel?.isTextBased()) {
 			deleteSubmission(ctx.db, submission.id);
+			ctx.logger.warn(
+				{ guildId: guild.id, applicationId: app.id, channelId: app.channelId },
+				'staff channel missing or not text-based',
+			);
 			throw new UserError(CHANNEL_UNAVAILABLE);
 		}
 		let posted: Awaited<ReturnType<typeof channel.send>>;

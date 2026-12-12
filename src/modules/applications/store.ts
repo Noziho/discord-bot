@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt } from 'drizzle-orm';
+import { and, asc, eq, isNull, lt, not, type SQL, sql } from 'drizzle-orm';
 import { UserError } from '../../core/errors.js';
 import type { Db } from '../../db/index.js';
 import { application, applicationSubmission } from '../../db/schema.js';
@@ -312,6 +312,18 @@ export function forgetRole(db: Db, guildId: string, roleId: string): void {
 
 // --- submissions ---
 
+// A reservation whose message was never attached (crash) is an expired orphan.
+function expiredOrphan(now: Date): SQL {
+	return sql`${and(
+		eq(applicationSubmission.status, 'pending'),
+		isNull(applicationSubmission.messageId),
+		lt(
+			applicationSubmission.createdAt,
+			new Date(now.getTime() - ORPHAN_TTL_MS),
+		),
+	)}`;
+}
+
 // One synchronous transaction: the check and the insert cannot interleave.
 export function reserveSubmission(
 	db: Db,
@@ -330,12 +342,7 @@ export function reserveSubmission(
 				and(
 					eq(applicationSubmission.guildId, input.guildId),
 					eq(applicationSubmission.userId, input.userId),
-					eq(applicationSubmission.status, 'pending'),
-					isNull(applicationSubmission.messageId),
-					lt(
-						applicationSubmission.createdAt,
-						new Date(now.getTime() - ORPHAN_TTL_MS),
-					),
+					expiredOrphan(now),
 				),
 			)
 			.run();
@@ -393,6 +400,7 @@ export function findPending(
 	db: Db,
 	guildId: string,
 	userId: string,
+	now: Date = new Date(),
 ): Submission | null {
 	const row = db
 		.select()
@@ -402,6 +410,7 @@ export function findPending(
 				eq(applicationSubmission.guildId, guildId),
 				eq(applicationSubmission.userId, userId),
 				eq(applicationSubmission.status, 'pending'),
+				not(expiredOrphan(now)),
 			),
 		)
 		.orderBy(asc(applicationSubmission.id))
