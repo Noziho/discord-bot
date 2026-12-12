@@ -10,7 +10,7 @@ import {
 } from '../../core/permissions.js';
 import { truncate } from '../../core/text.js';
 import type { Db } from '../../db/index.js';
-import { type CaseType, createCase, type ModCase } from './cases.js';
+import { type CaseType, createCase, type ModCase } from '../../db/mod-cases.js';
 
 export type SanctionPlan = {
 	guildId: string;

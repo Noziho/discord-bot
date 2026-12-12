@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createDb, type Db } from '../../../src/db/index.js';
+import { createDb, type Db } from '../../src/db/index.js';
 import {
 	createCase,
 	deactivateWarning,
 	listActiveWarnings,
-} from '../../../src/modules/moderation/cases.js';
+} from '../../src/db/mod-cases.js';
 
 let db: Db;
 

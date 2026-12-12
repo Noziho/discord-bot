@@ -12,7 +12,7 @@ import { UserError } from '../../core/errors.js';
 import type { BotContext } from '../../core/module.js';
 import type { HierarchyInput } from '../../core/permissions.js';
 import { getGuildConfig } from '../../db/guild-config.js';
-import type { CaseType, ModCase } from './cases.js';
+import type { CaseType, ModCase } from '../../db/mod-cases.js';
 import { caseEmbed, runSanction, type SanctionEffects } from './sanction.js';
 
 export type GuildContext = {

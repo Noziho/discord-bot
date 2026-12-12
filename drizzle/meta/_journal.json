@@ -71,6 +71,13 @@
 			"when": 1797076844453,
 			"tag": "0009_lame_maginty",
 			"breakpoints": true
+		},
+		{
+			"idx": 10,
+			"version": "6",
+			"when": 1797091239891,
+			"tag": "0010_acoustic_human_torch",
+			"breakpoints": true
 		}
 	]
 }

@@ -2,7 +2,7 @@ import { InteractionContextType, SlashCommandBuilder } from 'discord.js';
 import { UserError } from '../../../core/errors.js';
 import type { SlashCommand } from '../../../core/module.js';
 import { COMMAND_ACCESS } from '../../../core/permissions.js';
-import { deactivateWarning, getCase } from '../cases.js';
+import { deactivateWarning, getCase } from '../../../db/mod-cases.js';
 import {
 	buildHierarchy,
 	ensureDeferred,

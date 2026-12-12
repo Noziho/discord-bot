@@ -5,10 +5,7 @@ import {
 } from '../../../src/core/bot-actions.js';
 import type { HierarchyInput } from '../../../src/core/permissions.js';
 import { createDb, type Db } from '../../../src/db/index.js';
-import {
-	createCase,
-	listActiveWarnings,
-} from '../../../src/modules/moderation/cases.js';
+import { createCase, listActiveWarnings } from '../../../src/db/mod-cases.js';
 import {
 	caseEmbed,
 	runSanction,

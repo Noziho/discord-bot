@@ -7,7 +7,7 @@ import { successEmbed } from '../../../core/embeds.js';
 import { UserError } from '../../../core/errors.js';
 import type { SlashCommand } from '../../../core/module.js';
 import { COMMAND_ACCESS } from '../../../core/permissions.js';
-import { createCase } from '../cases.js';
+import { createCase } from '../../../db/mod-cases.js';
 import {
 	assertBotPermission,
 	postCaseToModLog,
