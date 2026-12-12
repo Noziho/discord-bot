@@ -120,11 +120,20 @@
 - 358 tests passent. Les relectures ont fait corriger : membre bloqué à vie après un plantage ou un `/clear`, auto-validation par le staff, README enregistré dans un mauvais encodage.
 - Plan : `docs/superpowers/plans/2026-12-12-candidatures.md`.
 
+## 4 septies. Étape 9 : giveaways — terminée (branche `feat/giveaways`)
+
+- **`/giveaway`** (modérateurs du bot) : `start` (lot, durée de 1 min à 60 jours, 1 à 20 gagnants, salon, rôle requis, niveau requis), `end`, `reroll`, `list`, `cancel`. 25 giveaways en cours au plus par serveur.
+- **Participer** : bouton « Enter » ouvert à tous (un second clic retire la participation) ; le rôle et le niveau requis sont vérifiés à l'entrée puis revérifiés au tirage.
+- **Fin** : tirage automatique à l'heure prévue grâce au planificateur (même après un redémarrage) ou anticipé avec `/giveaway end`. Seuls les participants encore sur le serveur, qui remplissent toujours les conditions, peuvent gagner ; seuls les gagnants sont mentionnés. Si Discord est indisponible à ce moment-là, la fin est retentée toutes les 5 minutes.
+- **Robustesse** : fin automatique et `/giveaway end` en même temps → un seul tirage ; message ou salon supprimé → giveaway annulé avec sa tâche.
+- Les modules ont maintenant un crochet `setup` appelé au démarrage (utilisé par les giveaways pour s'inscrire auprès du planificateur).
+- 396 tests passent. Les relectures ont fait corriger : giveaways possibles dans des fils de discussion, participants exclus en silence si Discord limitait la récupération des membres, giveaway bloqué ouvert à vie après un échec, heure de fin fausse après un `end` anticipé, message revenu à « ouvert » sur un clic au mauvais moment.
+- Plan : `docs/superpowers/plans/2026-12-12-giveaways.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 9 | Giveaways | Bouton pour participer, conditions (rôle, niveau), tirage automatique, reroll |
 | 10 | AutoMod | Mots interdits, liens, invitations, spam, mentions, majuscules → suppression, avertissement ou timeout |
 | 11 | Protection | Anti-raid, anti-nuke, blocage des bots non autorisés, liste de confiance |
 | 12 | Sauvegardes | Sauvegarde du serveur (rôles, salons, emojis…), automatique toutes les 24 h, 30 conservées |
@@ -146,9 +155,10 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 ## 7. Points connus, à traiter plus tard
 
 - Quelques tests manquent sur la partie qui dialogue avec Discord : logs, signalements, commandes. La logique, elle, est testée.
-- Le planificateur exécute chaque tâche une seule fois : une tâche en erreur ou bloquée plus de 60 s n'est pas relancée (les futurs giveaways devront en tenir compte).
+- Le planificateur exécute chaque tâche une seule fois : une tâche en erreur ou bloquée plus de 60 s n'est pas relancée (les giveaways retentent leur fin eux-mêmes en cas d'échec).
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Sur Windows, l'arrêt propre (Ctrl+C) n'est garanti qu'avec `npm start`, pas avec `npm run dev`.
+- Étape 9 : pas de tests sur la partie Discord des giveaways (boutons, fin, reroll) ; un message supprimé pendant que le bot est éteint n'annule pas le giveaway (le résultat est posté dans le salon) ; un plantage entre l'envoi du message et son enregistrement laisse un giveaway fantôme (à annuler avec `/giveaway cancel`) ; les giveaways terminés ne sont jamais purgés ; deux rerolls simultanés peuvent annoncer deux fois la même personne.
 - Étape 8 : pas de tests sur la partie Discord des candidatures ; un membre refusé peut repostuler tout de suite ; supprimer une candidature efface les candidatures en attente sans prévenir les candidats ; si un admin remplace une question pendant qu'un membre remplit le formulaire, ses réponses peuvent être rangées sous la mauvaise question.
 - Étape 7 : pas de tests sur la partie Discord des tickets (boutons, fermeture) ; modifier les rôles staff d'une catégorie ne change pas les tickets déjà ouverts ; une transcription peut être perdue si le bot plante pendant les 10 s de fermeture ; l'attente de 60 s et la limite de renommage sont remises à zéro au redémarrage.
 - Étape 6 : une nouvelle récompense n'est donnée qu'au prochain passage de niveau ; `/xp reset` de tout le serveur ne retire pas les rôles déjà donnés ; la mémoire du délai entre messages n'est jamais vidée (petite) ; la carte `/rank` utilise les polices système.
