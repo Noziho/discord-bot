@@ -122,12 +122,12 @@ Numérotation : les salons s'appellent `ticket-0001`, `ticket-0002`, etc. ; le n
 - Les pièces jointes d'une transcription sont des liens vers Discord : elles disparaissent si le message est supprimé.
 - Un ticket dont la catégorie est supprimée reste ouvert, et seul le staff du bot (modérateurs et admins) peut s'en occuper.
 - Si le bot n'a plus la permission « Gérer les salons », un ticket fermé reste en place et bloque son auteur jusqu'au prochain redémarrage ou à la suppression manuelle du salon.
+- Si le bot plante pendant les 10 s de fermeture d'un ticket, la transcription peut être perdue (le salon est quand même supprimé au redémarrage).
+- Modifier les rôles staff d'une catégorie ne change pas l'accès aux tickets déjà ouverts.
+- Un membre doit attendre 60 s entre la fermeture d'un ticket et l'ouverture du suivant.
 
 ## Dépannage
 
 - Le bot s'arrête au démarrage en citant une variable : elle manque dans `.env` (par exemple `DISCORD_TOKEN`).
 - `Used disallowed intents` : les intents **Server Members** et **Message Content** ne sont pas activés dans le portail (étape 1).
 - Les commandes n'apparaissent pas : relance `npm run deploy` et vérifie `CLIENT_ID` et `DEV_GUILD_ID`.
-- Si le bot plante pendant les 10 s de fermeture d'un ticket, la transcription peut être perdue (le salon est quand même supprimé au redémarrage).
-- Modifier les rôles staff d'une catégorie ne change pas l'accès aux tickets déjà ouverts.
-- Un membre doit attendre 60 s entre la fermeture d'un ticket et l'ouverture du suivant.
