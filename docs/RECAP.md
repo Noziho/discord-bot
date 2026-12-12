@@ -158,7 +158,7 @@
 - 492 tests passent. Les relectures ont fait corriger : sauvegardes automatiques qui se réactivaient toutes seules ou se dédoublaient, une sauvegarde abîmée qui faisait échouer création et suppression, permissions du bot non vérifiées avant de tout supprimer, paramètres du serveur perdus d'un bloc, ordre des rôles, débit vocal trop haut, rafale de sauvegardes manuelles.
 - Plan : `docs/superpowers/plans/2026-12-12-backups.md`.
 
-## 4 undecies. Étape 13 : Vocal — terminée
+## 4 undecies. Étape 13 : Vocal — terminée (fusionnée dans `main`)
 
 - **Salons temporaires** : `/voice hub create category:` (admins) crée un salon « ➕ Create a channel » ; qui le rejoint reçoit son propre salon vocal, supprimé dès qu'il n'y reste plus d'humain. 5 hubs max par serveur.
 - Commandes du créateur (dans son salon) : `/voice rename|limit|lock|unlock|invite|kick|transfer`. `kick` sort seulement du salon vocal, jamais du serveur. Renommage limité à 2 par 10 min (limite Discord), refusé tout de suite avec le délai.
