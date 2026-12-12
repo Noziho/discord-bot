@@ -1,6 +1,6 @@
 import { and, desc, eq, max } from 'drizzle-orm';
-import type { Db } from '../../db/index.js';
-import { type ModCaseType, modCase } from '../../db/schema.js';
+import type { Db } from './index.js';
+import { type ModCaseType, modCase } from './schema.js';
 
 export type CaseType = ModCaseType;
 

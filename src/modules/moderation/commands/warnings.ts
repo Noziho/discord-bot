@@ -8,7 +8,7 @@ import { UserError } from '../../../core/errors.js';
 import type { SlashCommand } from '../../../core/module.js';
 import { COMMAND_ACCESS } from '../../../core/permissions.js';
 import { truncate } from '../../../core/text.js';
-import { listActiveWarnings } from '../cases.js';
+import { listActiveWarnings } from '../../../db/mod-cases.js';
 
 export const warningsCommand: SlashCommand = {
 	data: new SlashCommandBuilder()

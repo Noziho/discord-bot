@@ -398,3 +398,39 @@ export const giveawayEntry = sqliteTable(
 	},
 	(t) => [primaryKey({ columns: [t.giveawayId, t.userId] })],
 );
+
+export const automodFilters = [
+	'words',
+	'invites',
+	'links',
+	'spam',
+	'mentions',
+	'caps',
+	'repeat',
+] as const;
+export type AutomodFilter = (typeof automodFilters)[number];
+
+export const automodActions = ['delete', 'warn', 'timeout'] as const;
+export type AutomodAction = (typeof automodActions)[number];
+
+export const automodConfig = sqliteTable('automod_config', {
+	guildId: text('guild_id').primaryKey(),
+	words: text('words').notNull().default('[]'),
+	allowedDomains: text('allowed_domains').notNull().default('[]'),
+	exemptRoleIds: text('exempt_role_ids').notNull().default('[]'),
+	exemptChannelIds: text('exempt_channel_ids').notNull().default('[]'),
+});
+
+export const automodRule = sqliteTable(
+	'automod_rule',
+	{
+		guildId: text('guild_id').notNull(),
+		filter: text('filter', { enum: automodFilters }).notNull(),
+		enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
+		action: text('action', { enum: automodActions })
+			.notNull()
+			.default('delete'),
+		timeoutSeconds: integer('timeout_seconds').notNull().default(600),
+	},
+	(t) => [primaryKey({ columns: [t.guildId, t.filter] })],
+);
