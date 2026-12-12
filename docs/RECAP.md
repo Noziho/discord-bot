@@ -130,11 +130,19 @@
 - 396 tests passent. Les relectures ont fait corriger : giveaways possibles dans des fils de discussion, participants exclus en silence si Discord limitait la récupération des membres, giveaway bloqué ouvert à vie après un échec, heure de fin fausse après un `end` anticipé, message revenu à « ouvert » sur un clic au mauvais moment.
 - Plan : `docs/superpowers/plans/2026-12-12-giveaways.md`.
 
+## 4 octies. Étape 10 : AutoMod — terminée (branche `feat/automod`)
+
+- **`/automod`** (admins) : `enable`/`disable` par filtre, `action` (supprimer, + avertissement, + timeout de 1 min à 28 j, 10 min par défaut), `exempt add|remove` (rôles et salons), `words add|remove|list`, `links allow|remove|list`, `view`.
+- **Filtres** (tous désactivés au départ) : mots interdits (mot entier), invitations Discord, liens (domaines autorisés + Tenor et les domaines de Discord toujours autorisés, sauf les invitations), spam (plus de 5 messages en 5 s), mentions de masse (plus de 5), majuscules (plus de 70 % sur plus de 10 lettres, emojis ignorés), messages répétés (3e message identique de 5 caractères ou plus en 60 s). Les messages modifiés et transférés sont vérifiés aussi.
+- **Sanctions** : un avertissement ou un timeout crée un vrai cas (visible dans `/warnings`, retirable avec `/unwarn`) ; une seule sanction par membre toutes les 10 s ; chaque déclenchement est logué dans le salon des sanctions. Le staff du bot est toujours exempté.
+- Le code des cas de modération est maintenant partagé dans `src/db/mod-cases.ts`.
+- 438 tests passent. Les relectures ont fait corriger : liens autorisés supprimés à cause d'une ponctuation, contournement par `/discord.gg/` dans un lien, ordre des filtres, mémoire du suivi anti-spam, messages transférés non vérifiés, emojis personnalisés comptés comme majuscules, GIF et pièces jointes Discord supprimés, « gg » répété sanctionné, log qui annonçait un timeout raté.
+- Plan : `docs/superpowers/plans/2026-12-12-automod.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 10 | AutoMod | Mots interdits, liens, invitations, spam, mentions, majuscules → suppression, avertissement ou timeout |
 | 11 | Protection | Anti-raid, anti-nuke, blocage des bots non autorisés, liste de confiance |
 | 12 | Sauvegardes | Sauvegarde du serveur (rôles, salons, emojis…), automatique toutes les 24 h, 30 conservées |
 | 13 | Vocal | Salons temporaires et salons compteurs |
@@ -158,6 +166,7 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le planificateur exécute chaque tâche une seule fois : une tâche en erreur ou bloquée plus de 60 s n'est pas relancée (les giveaways retentent leur fin eux-mêmes en cas d'échec).
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Sur Windows, l'arrêt propre (Ctrl+C) n'est garanti qu'avec `npm start`, pas avec `npm run dev`.
+- Étape 10 : pas de tests sur la partie Discord de l'AutoMod (messages, transferts, timeouts) ; suivi anti-spam remis à zéro au redémarrage ; l'XP des niveaux reste gagnée pour un message supprimé ; mots interdits contournables par la mise en forme ou les variantes (l33t) ; le filtre Liens ne voit que les liens en `http(s)://` (activer aussi « Discord invites ») ; une rafale de spam poste un log par message supprimé ; les modérateurs qui n'ont que les permissions natives Discord (sans rôle du bot) sont filtrés comme les autres.
 - Étape 9 : pas de tests sur la partie Discord des giveaways (boutons, fin, reroll) ; un message supprimé pendant que le bot est éteint n'annule pas le giveaway (le résultat est posté dans le salon) ; un plantage entre l'envoi du message et son enregistrement laisse un giveaway fantôme (à annuler avec `/giveaway cancel`) ; les giveaways terminés ne sont jamais purgés ; deux rerolls simultanés peuvent annoncer deux fois la même personne.
 - Étape 8 : pas de tests sur la partie Discord des candidatures ; un membre refusé peut repostuler tout de suite ; supprimer une candidature efface les candidatures en attente sans prévenir les candidats ; si un admin remplace une question pendant qu'un membre remplit le formulaire, ses réponses peuvent être rangées sous la mauvaise question.
 - Étape 7 : pas de tests sur la partie Discord des tickets (boutons, fermeture) ; modifier les rôles staff d'une catégorie ne change pas les tickets déjà ouverts ; une transcription peut être perdue si le bot plante pendant les 10 s de fermeture ; l'attente de 60 s et la limite de renommage sont remises à zéro au redémarrage.
