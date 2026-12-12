@@ -182,6 +182,41 @@ Les membres avec « Gérer le serveur » (ou les admins du bot) créent des salo
 
 Le bot a besoin des permissions « Gérer les salons », « Gérer les rôles » et « Déplacer des membres ». Pour `humans` et `bots`, il utilise l'intent « Server Members » (déjà requis).
 
+## Réponses automatiques
+
+Les membres avec « Gérer le serveur » (ou les admins du bot) gèrent les réponses automatiques avec `/autoresponse`.
+
+- `/autoresponse add trigger:<texte> mode:<contains|exact|starts-with> [response:<texte>] [reaction:<emoji>]` : il faut donner soit `response`, soit `reaction`. La comparaison ignore la casse et les espaces au début et à la fin. `{user}` et `{server}` fonctionnent dans la réponse.
+- `/autoresponse list` et `/autoresponse remove id:<numéro>`.
+- 50 réponses par serveur ; seule la première qui correspond (plus petit numéro) s'applique. Les bots et les webhooks ne déclenchent rien.
+
+## Automatisations
+
+`/automation` (même accès) relie un déclencheur à des conditions et des actions. Une automatisation est **créée désactivée** : on lui ajoute des conditions et des actions, puis on l'active avec `/automation enable`. Maximum 25 par serveur, 3 conditions et 3 actions chacune ; le nom (1 à 50 caractères) est unique sans tenir compte de la casse.
+
+- **Déclencheurs** : `message`, `reaction`, `role-added` (rôle obligatoire), `role-removed` (rôle obligatoire), `voice-join`, `voice-leave`, `member-join`.
+- **Conditions** : `channel`, `has-role`, `lacks-role`, `contains` (texte), `emoji`.
+- **Actions** : `send` (message dans un salon), `dm` (message privé au membre), `add-role`, `remove-role`, `react`, `delete`, `timeout` (60 s à 28 jours, avec un cas de modération).
+- **Combinaisons refusées** : `contains` seulement avec `message` ; `emoji` seulement avec `reaction` ; `channel` seulement avec `message`, `reaction`, `voice-join` et `voice-leave` ; `react` seulement avec `message` et `reaction` ; `delete` seulement avec `message`. Les rôles ajoutés ou retirés suivent les mêmes règles que les panneaux de rôles.
+- Commandes : `/automation create|condition|action|list|enable|disable|delete`.
+
+Exemple : donner le rôle Membre à qui réagit avec ✅ dans #règlement, et lui envoyer un MP.
+
+```
+/automation create name:Règlement trigger:reaction
+/automation condition name:Règlement type:channel channel:#règlement
+/automation condition name:Règlement type:emoji emoji:✅
+/automation action name:Règlement type:add-role role:@Membre
+/automation action name:Règlement type:dm text:Bienvenue {user} sur {server} !
+/automation enable name:Règlement
+```
+
+- `{user}` et `{server}` fonctionnent aussi dans les textes des actions `send` et `dm`.
+- Les bots et les webhooks ne déclenchent jamais une automatisation.
+- Le staff (propriétaire, administrateurs, rôles modérateur/admin du bot) n'est jamais mis en timeout par une automatisation.
+
+Permissions du bot selon les actions utilisées : « Gérer les rôles », « Exclure temporairement des membres » (Modérer les membres), « Gérer les messages » (`delete`), « Ajouter des réactions » et « Voir l'historique des messages » (`react` et réponses automatiques par réaction), « Envoyer des messages ».
+
 ## Limites connues
 
 - Un giveaway dure entre 1 minute et 60 jours.
@@ -247,6 +282,13 @@ Le bot a besoin des permissions « Gérer les salons », « Gérer les rôles »
 - Le limiteur de renommage et le délai entre deux créations de salon sont remis à zéro au redémarrage du bot.
 - Un compteur peut avoir jusqu'à 10 minutes de retard.
 - Le module journaux publie la création et la suppression de chaque salon temporaire.
+- Les réponses automatiques ont un délai de 10 s par salon, et une automatisation de 5 s par automatisation et par membre ; ces délais sont remis à zéro au redémarrage du bot.
+- Pas d'éditeur par menus successifs : tout se fait par commandes à options (l'éditeur visuel viendra avec le dashboard).
+- Un rôle ou un salon supprimé fait échouer l'action en silence (log seulement) ; les autres actions continuent.
+- Les conditions et les actions ne se modifient pas : il faut supprimer l'automatisation et la recréer.
+- Une réaction sur un très vieux message déclenche quand même l'automatisation.
+- Un message supprimé par AutoMod peut quand même recevoir une réponse automatique ou déclencher une automatisation.
+- Un timeout venant d'une automatisation crée un cas de modération, mais n'envoie ni entrée dans le salon des sanctions ni MP.
 
 ## Dépannage
 

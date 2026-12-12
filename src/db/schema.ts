@@ -517,3 +517,44 @@ export const voiceCounter = sqliteTable('voice_counter', {
 	channelId: text('channel_id').notNull().unique(),
 	type: text('type', { enum: counterTypes }).notNull(),
 });
+
+export const autoresponseModes = ['contains', 'exact', 'starts-with'] as const;
+
+export const autoresponse = sqliteTable(
+	'autoresponse',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		trigger: text('trigger').notNull(),
+		mode: text('mode', { enum: autoresponseModes }).notNull(),
+		response: text('response'),
+		reaction: text('reaction'),
+	},
+	(t) => [index('autoresponse_guild_idx').on(t.guildId)],
+);
+
+export const automationTriggers = [
+	'message',
+	'reaction',
+	'role-added',
+	'role-removed',
+	'voice-join',
+	'voice-leave',
+	'member-join',
+] as const;
+export type AutomationTrigger = (typeof automationTriggers)[number];
+
+export const automation = sqliteTable(
+	'automation',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		name: text('name').notNull(),
+		trigger: text('trigger', { enum: automationTriggers }).notNull(),
+		triggerRoleId: text('trigger_role_id'),
+		enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
+		conditions: text('conditions').notNull().default('[]'),
+		actions: text('actions').notNull().default('[]'),
+	},
+	(t) => [uniqueIndex('automation_guild_name_idx').on(t.guildId, t.name)],
+);
