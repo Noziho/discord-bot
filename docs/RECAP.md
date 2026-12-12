@@ -111,7 +111,7 @@
 - 313 tests passent. Les relectures ont fait corriger : réservations perdues si l'ouverture échouait, modérateurs du bot sans accès aux tickets, transcription perdue si le message de fermeture échouait, possibilité de retirer le bot de son propre ticket, auteur bloqué à vie si son salon était supprimé bot éteint.
 - Plan : `docs/superpowers/plans/2026-12-12-tickets.md`.
 
-## 4 sexies. Étape 8 : candidatures — terminée (branche `feat/applications`)
+## 4 sexies. Étape 8 : candidatures — terminée (fusionnée dans `main`)
 
 - **`/application`** (admins) : `create` (nom, salon des réponses, rôle facultatif), `edit`, `question add|remove` (5 questions de 45 caractères au plus), `panel` (bouton « Apply »), `view`, `list`, `delete`.
 - **Postuler** : le membre clique sur « Apply », remplit un formulaire Discord ; sa candidature arrive dans le salon staff avec les boutons Accept / Reject. **Une seule candidature en attente par personne et par serveur.**
