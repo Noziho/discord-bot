@@ -5,6 +5,7 @@ import {
 	addPanel,
 	attachChannel,
 	closeByChannel,
+	deleteTicket,
 	findCategory,
 	forgetParent,
 	forgetRole,
@@ -238,5 +239,57 @@ describe('panels', () => {
 		expect(listPanels(db, 'g')).toHaveLength(1);
 		expect(removePanelByMessage(db, 'm')).toBe(true);
 		expect(removePanelByMessage(db, 'm')).toBe(false);
+	});
+});
+
+describe('robustness', () => {
+	it('a fresh unattached reservation blocks, an old one self-heals', () => {
+		const c = cat('g', 'A');
+		const first = reserve('g', 'u', c.id);
+		const soon = new Date(Date.now() + 30_000);
+		expect(
+			reserveTicket(db, { guildId: 'g', ownerId: 'u', categoryId: c.id }, soon)
+				.ok,
+		).toBe(false);
+		const later = new Date(Date.now() + 61_000);
+		const r = reserveTicket(
+			db,
+			{ guildId: 'g', ownerId: 'u', categoryId: c.id },
+			later,
+		);
+		expect(r.ok).toBe(true);
+		if (r.ok) expect(r.ticket.id).not.toBe(first.id);
+	});
+
+	it('an old attached ticket is never healed away', () => {
+		const c = cat('g', 'A');
+		const t = reserve('g', 'u', c.id);
+		attachChannel(db, t.id, 'chan');
+		const later = new Date(Date.now() + 120_000);
+		expect(
+			reserveTicket(db, { guildId: 'g', ownerId: 'u', categoryId: c.id }, later)
+				.ok,
+		).toBe(false);
+	});
+
+	it('reserves again after deleteTicket', () => {
+		const c = cat('g', 'A');
+		const t = reserve('g', 'u', c.id);
+		deleteTicket(db, t.id);
+		expect(
+			reserveTicket(db, { guildId: 'g', ownerId: 'u', categoryId: c.id }).ok,
+		).toBe(true);
+	});
+
+	it('rejects empty names and unknown category ids', () => {
+		expect(() => cat('g', '   ')).toThrow('The category name cannot be empty.');
+		const c = cat('g', ' Padded ');
+		expect(c.name).toBe('Padded');
+		expect(() => updateCategory(db, 'g', c.id, { name: ' ' })).toThrow(
+			'The category name cannot be empty.',
+		);
+		expect(() => updateCategory(db, 'g', 9999, { name: 'X' })).toThrow(
+			'That category does not exist.',
+		);
 	});
 });

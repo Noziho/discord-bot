@@ -9,6 +9,13 @@ import {
 } from '../../db/schema.js';
 
 export const MAX_CATEGORIES = 25;
+const ORPHAN_TTL_MS = 60_000;
+
+function cleanName(name: string): string {
+	const trimmed = name.trim();
+	if (!trimmed) throw new UserError('The category name cannot be empty.');
+	return trimmed;
+}
 
 export type TicketCategory = {
 	id: number;
@@ -124,12 +131,13 @@ export function addCategory(
 	input: Omit<TicketCategory, 'id'>,
 ): TicketCategory {
 	return db.transaction((tx) => {
+		const name = cleanName(input.name);
 		const existing = tx
 			.select()
 			.from(ticketCategory)
 			.where(eq(ticketCategory.guildId, input.guildId))
 			.all();
-		const wanted = normalize(input.name);
+		const wanted = normalize(name);
 		if (existing.some((c) => normalize(c.name) === wanted)) {
 			throw new UserError('A category with that name already exists.');
 		}
@@ -140,7 +148,7 @@ export function addCategory(
 			.insert(ticketCategory)
 			.values({
 				guildId: input.guildId,
-				name: input.name.trim(),
+				name,
 				parentId: input.parentId,
 				staffRoleIds: JSON.stringify(input.staffRoleIds),
 				welcomeMessage: input.welcomeMessage,
@@ -173,7 +181,8 @@ export function updateCategory(
 		if (!current) throw new UserError('That category does not exist.');
 		const set: Partial<typeof ticketCategory.$inferInsert> = {};
 		if (patch.name !== undefined) {
-			const wanted = normalize(patch.name);
+			const name = cleanName(patch.name);
+			const wanted = normalize(name);
 			const clash = tx
 				.select()
 				.from(ticketCategory)
@@ -182,7 +191,7 @@ export function updateCategory(
 				.some((c) => c.id !== id && normalize(c.name) === wanted);
 			if (clash)
 				throw new UserError('A category with that name already exists.');
-			set.name = patch.name.trim();
+			set.name = name;
 		}
 		if (patch.parentId !== undefined) set.parentId = patch.parentId;
 		if (patch.staffRoleIds !== undefined) {
@@ -277,8 +286,21 @@ export function removePanelByMessage(db: Db, messageId: string): boolean {
 export function reserveTicket(
 	db: Db,
 	input: { guildId: string; ownerId: string; categoryId: number },
+	now: Date = new Date(),
 ): { ok: true; ticket: Ticket } | { ok: false; existing: Ticket } {
 	return db.transaction((tx) => {
+		// Self-heal: a reservation whose channel was never attached (crash) expires.
+		tx.delete(ticket)
+			.where(
+				and(
+					eq(ticket.guildId, input.guildId),
+					eq(ticket.ownerId, input.ownerId),
+					eq(ticket.status, 'open'),
+					isNull(ticket.channelId),
+					lt(ticket.createdAt, new Date(now.getTime() - ORPHAN_TTL_MS)),
+				),
+			)
+			.run();
 		const existing = tx
 			.select()
 			.from(ticket)
