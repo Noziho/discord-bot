@@ -9,7 +9,9 @@ import {
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import * as schema from './schema.js';
 
-export type Db = BetterSQLite3Database<typeof schema>;
+export type Db = BetterSQLite3Database<typeof schema> & {
+	$client: Database.Database;
+};
 
 export function createDb(path: string): Db {
 	if (path !== ':memory:') {

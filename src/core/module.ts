@@ -30,7 +30,8 @@ export type Scheduler = {
 	): void;
 	tick(now?: Date): Promise<void>;
 	start(intervalMs?: number): void;
-	stop(): void;
+	/** Stops the timer and waits for the task in progress, if any. */
+	stop(): Promise<void>;
 };
 
 export type BotContext = {

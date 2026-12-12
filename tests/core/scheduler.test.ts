@@ -5,6 +5,7 @@ import type { Logger } from 'pino';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScheduler } from '../../src/core/scheduler.js';
 import { createDb, type Db } from '../../src/db/index.js';
+import { scheduledTask } from '../../src/db/schema.js';
 
 function makeLogger() {
 	const spy = {
@@ -132,6 +133,114 @@ describe('scheduler', () => {
 		s.schedule('t', 'g1', new Date(Date.now() - 1000), {});
 		await vi.advanceTimersByTimeAsync(5000);
 		expect(handler).toHaveBeenCalledTimes(1);
+	});
+
+	it('abandons a handler that never finishes and runs the next task', async () => {
+		vi.useFakeTimers();
+		const { logger, spy } = makeLogger();
+		const s = createScheduler(db, logger, { taskTimeoutMs: 1000 });
+		const stuck = vi.fn(() => new Promise<void>(() => {}));
+		const next = vi.fn().mockResolvedValue(undefined);
+		s.on('stuck', stuck);
+		s.on('next', next);
+		s.schedule('stuck', 'g1', at(-2), {});
+		s.schedule('next', 'g1', at(-1), {});
+		const run = s.tick(T0);
+		await vi.advanceTimersByTimeAsync(1000);
+		await run;
+		expect(next).toHaveBeenCalledTimes(1);
+		expect(spy.error).toHaveBeenCalledWith(
+			expect.objectContaining({ type: 'stuck', timeoutMs: 1000 }),
+			'Scheduled task timed out and was abandoned',
+		);
+		await s.tick(at(10));
+		expect(stuck).toHaveBeenCalledTimes(1);
+	});
+
+	it('a timed-out handler that rejects later causes no unhandled rejection', async () => {
+		vi.useFakeTimers();
+		const { logger } = makeLogger();
+		const s = createScheduler(db, logger, { taskTimeoutMs: 1000 });
+		s.on(
+			't',
+			() =>
+				new Promise<void>((_, reject) => {
+					setTimeout(() => reject(new Error('late')), 5000);
+				}),
+		);
+		s.schedule('t', 'g1', at(-1), {});
+		const run = s.tick(T0);
+		await vi.advanceTimersByTimeAsync(1000);
+		await run;
+		await vi.advanceTimersByTimeAsync(5000);
+	});
+
+	it('removes finished tasks older than the retention, keeps the rest', async () => {
+		const { logger } = makeLogger();
+		const s = createScheduler(db, logger, {
+			retentionMs: 60_000,
+			pruneEveryMs: 0,
+		});
+		s.on('t', vi.fn().mockResolvedValue(undefined));
+		const old = s.schedule('t', 'g1', at(-120), {});
+		const recent = s.schedule('t', 'g1', at(-30), {});
+		const pendingOld = s.schedule('none', 'g1', at(-120), {});
+		await s.tick(T0);
+		await s.tick(T0);
+		const ids = db
+			.select({ id: scheduledTask.id })
+			.from(scheduledTask)
+			.all()
+			.map((r) => r.id);
+		expect(ids).not.toContain(old);
+		expect(ids).toContain(recent);
+		expect(ids).toContain(pendingOld);
+	});
+
+	it('cleans up at most once per pruneEveryMs', async () => {
+		const { logger } = makeLogger();
+		const s = createScheduler(db, logger, {
+			retentionMs: 0,
+			pruneEveryMs: 60_000,
+		});
+		s.on('t', vi.fn().mockResolvedValue(undefined));
+		s.schedule('t', 'g1', at(-10), {});
+		await s.tick(T0);
+		await s.tick(at(1));
+		expect(db.select().from(scheduledTask).all()).toHaveLength(1);
+		await s.tick(at(61));
+		expect(db.select().from(scheduledTask).all()).toHaveLength(0);
+	});
+
+	it('stop waits for the task in progress and prevents later ticks', async () => {
+		const { logger } = makeLogger();
+		const s = createScheduler(db, logger);
+		let release: () => void = () => {};
+		const first = vi.fn(
+			() =>
+				new Promise<void>((resolve) => {
+					release = resolve;
+				}),
+		);
+		const second = vi.fn().mockResolvedValue(undefined);
+		s.on('first', first);
+		s.on('second', second);
+		s.schedule('first', 'g1', at(-2), {});
+		s.schedule('second', 'g1', at(-1), {});
+		const run = s.tick(T0);
+		let stopped = false;
+		const stopping = s.stop().then(() => {
+			stopped = true;
+		});
+		await Promise.resolve();
+		expect(stopped).toBe(false);
+		release();
+		await stopping;
+		await run;
+		expect(stopped).toBe(true);
+		expect(second).not.toHaveBeenCalled();
+		await s.tick(at(10));
+		expect(second).not.toHaveBeenCalled();
 	});
 
 	it('tasks survive a new createScheduler on the same database', async () => {
