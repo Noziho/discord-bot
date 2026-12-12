@@ -20,6 +20,10 @@ export type Scheduler = {
 		payload: unknown,
 	): number;
 	cancel(id: number): void;
+	/**
+	 * Registers the handler for a task type. Each task runs at most once: a
+	 * handler that throws or runs longer than the timeout (60 s) is not retried.
+	 */
 	on(
 		type: string,
 		handler: (task: {
@@ -30,7 +34,8 @@ export type Scheduler = {
 	): void;
 	tick(now?: Date): Promise<void>;
 	start(intervalMs?: number): void;
-	stop(): void;
+	/** Stops the timer and waits (at most 5 s) for the task in progress. */
+	stop(): Promise<void>;
 };
 
 export type BotContext = {

@@ -138,9 +138,9 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 ## 7. Points connus, à traiter plus tard
 
 - Quelques tests manquent sur la partie qui dialogue avec Discord : logs, signalements, commandes. La logique, elle, est testée.
-- Le planificateur : une tâche bloquée peut le geler, et les anciennes tâches terminées ne sont pas nettoyées. À corriger avant les giveaways.
+- Le planificateur exécute chaque tâche une seule fois : une tâche en erreur ou bloquée plus de 60 s n'est pas relancée (les futurs giveaways devront en tenir compte).
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
-- Il n'y a pas d'arrêt propre (Ctrl+C) : le bot ne ferme pas la base ni le planificateur.
+- Sur Windows, l'arrêt propre (Ctrl+C) n'est garanti qu'avec `npm start`, pas avec `npm run dev`.
 - Étape 7 : pas de tests sur la partie Discord des tickets (boutons, fermeture) ; modifier les rôles staff d'une catégorie ne change pas les tickets déjà ouverts ; une transcription peut être perdue si le bot plante pendant les 10 s de fermeture ; l'attente de 60 s et la limite de renommage sont remises à zéro au redémarrage.
 - Étape 6 : une nouvelle récompense n'est donnée qu'au prochain passage de niveau ; `/xp reset` de tout le serveur ne retire pas les rôles déjà donnés ; la mémoire du délai entre messages n'est jamais vidée (petite) ; la carte `/rank` utilise les polices système.
 - Étape 5 : les panneaux/réactions d'un salon supprimé ou d'un serveur quitté restent en base ; après suppression d'un rôle, son bouton reste affiché jusqu'à la prochaine modification du panneau ; `/roles reaction remove` peut demander l'emoji exact affiché (❤ / ❤️) ; rôles de couleur à placer à la main si le bot n'a pas pu les déplacer.
