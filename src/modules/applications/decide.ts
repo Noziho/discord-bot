@@ -22,6 +22,7 @@ import {
 
 const GONE = 'This application no longer exists.';
 const HANDLED = 'This application has already been handled.';
+const OWN = "You can't review your own application.";
 const STAFF_ONLY = 'Only staff can review applications.';
 
 type Kind = 'accept' | 'reject';
@@ -49,6 +50,7 @@ export async function askDecision(
 	if (!submission || submission.messageId !== i.message?.id) {
 		throw new UserError(GONE);
 	}
+	if (submission.userId === i.user.id) throw new UserError(OWN);
 	if (submission.status !== 'pending') throw new UserError(HANDLED);
 	await i.showModal(reasonModal(kind, submissionId));
 }
@@ -101,6 +103,7 @@ export async function decide(
 	if (!submission || (i.message && submission.messageId !== i.message.id)) {
 		throw new UserError(GONE);
 	}
+	if (submission.userId === i.user.id) throw new UserError(OWN);
 	const status = kind === 'accept' ? 'accepted' : 'rejected';
 	const reason = i.fields.getTextInputValue('reason').trim() || null;
 	if (

@@ -57,6 +57,13 @@
 			"when": 1797074686843,
 			"tag": "0007_colorful_rogue",
 			"breakpoints": true
+		},
+		{
+			"idx": 8,
+			"version": "6",
+			"when": 1797075481798,
+			"tag": "0008_flimsy_unus",
+			"breakpoints": true
 		}
 	]
 }

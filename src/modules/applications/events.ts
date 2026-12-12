@@ -13,6 +13,21 @@ export const applicationsEvents: EventHandler[] = [
 		},
 	},
 	{
+		event: 'messageDeleteBulk',
+		async execute(ctx, messages) {
+			for (const id of messages.keys()) {
+				try {
+					cancelByMessage(ctx.db, id);
+				} catch (err) {
+					ctx.logger.warn(
+						{ err, messageId: id },
+						'could not cancel a deleted application',
+					);
+				}
+			}
+		},
+	},
+	{
 		event: 'channelDelete',
 		async execute(ctx, channel) {
 			try {

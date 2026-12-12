@@ -7,12 +7,16 @@ import {
 	TextInputBuilder,
 	TextInputStyle,
 } from 'discord.js';
+import { apiCode } from '../../core/api-errors.js';
 import { COLORS } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import type { Answer, Application } from './store.js';
 
 export { MAX_APPLICATIONS, MAX_QUESTIONS } from './store.js';
 
+// Embed budget (Discord caps one embed at 6000 characters in total):
+// 5 questions x 45 + 5 answers x 1000 + decision field (~560) + title/author/
+// description/footer (~150) stays under 6000; each field value stays <= 1024.
 export const QUESTION_MAX = 45;
 export const ANSWER_MAX = 1000;
 export const REASON_MAX = 500;
@@ -38,6 +42,12 @@ export function applicationModal(
 				),
 			),
 		);
+}
+
+/** True when Discord says the channel or message no longer exists. */
+export function isGoneError(err: unknown): boolean {
+	const code = apiCode(err);
+	return code === 10003 || code === 10008;
 }
 
 export function readAnswers(

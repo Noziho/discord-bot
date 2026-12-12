@@ -1,5 +1,6 @@
 import {
 	type ButtonInteraction,
+	type Guild,
 	MessageFlags,
 	type ModalSubmitInteraction,
 } from 'discord.js';
@@ -9,6 +10,7 @@ import { UserError } from '../../core/errors.js';
 import type { BotContext } from '../../core/module.js';
 import {
 	applicationModal,
+	isGoneError,
 	readAnswers,
 	reviewButtons,
 	submissionEmbed,
@@ -16,10 +18,12 @@ import {
 import {
 	type Answer,
 	attachMessage,
+	cancelByMessage,
 	deleteSubmission,
 	findPending,
 	getApplication,
 	reserveSubmission,
+	type Submission,
 } from './store.js';
 
 const GONE = 'This application no longer exists.';
@@ -31,6 +35,36 @@ const CHANNEL_UNAVAILABLE =
 	'The staff channel for this application is unavailable. Please tell an admin.';
 const FAILED =
 	'Something went wrong while sending your application. Please try again.';
+
+/**
+ * Checks the staff message of a pending submission still exists. If it is
+ * gone (deleted channel/message), the pending row is cancelled so the member
+ * is not blocked forever. Unknown errors keep the submission live.
+ */
+async function isStillLive(
+	guild: Guild,
+	pending: Submission,
+	ctx: BotContext,
+): Promise<boolean> {
+	const { channelId, messageId } = pending;
+	if (!channelId || !messageId) return true;
+	try {
+		const channel = await guild.channels.fetch(channelId);
+		if (!channel?.isTextBased()) {
+			cancelByMessage(ctx.db, messageId);
+			return false;
+		}
+		await channel.messages.fetch(messageId);
+		return true;
+	} catch (err) {
+		if (isGoneError(err)) {
+			cancelByMessage(ctx.db, messageId);
+			return false;
+		}
+		ctx.logger.warn({ err }, 'could not check the pending application');
+		return true;
+	}
+}
 
 export async function startApplication(
 	i: ButtonInteraction,
@@ -44,7 +78,10 @@ export async function startApplication(
 	if (app.questions.length === 0) {
 		throw new UserError('This application is not ready yet.');
 	}
-	if (findPending(ctx.db, guild.id, i.user.id)) throw new UserError(PENDING);
+	const pending = findPending(ctx.db, guild.id, i.user.id);
+	if (pending && (await isStillLive(guild, pending, ctx))) {
+		throw new UserError(PENDING);
+	}
 	if (app.roleId && i.member.roles.cache.has(app.roleId)) {
 		throw new UserError('You already have the role for this application.');
 	}

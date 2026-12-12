@@ -350,6 +350,7 @@ export const applicationSubmission = sqliteTable(
 	},
 	(t) => [
 		uniqueIndex('application_submission_message_idx').on(t.messageId),
+		index('application_submission_channel_idx').on(t.channelId),
 		index('application_submission_guild_user_status_idx').on(
 			t.guildId,
 			t.userId,

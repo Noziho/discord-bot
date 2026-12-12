@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { COLORS } from '../../../src/core/embeds.js';
 import { UserError } from '../../../src/core/errors.js';
 import {
+	ANSWER_MAX,
 	applicationModal,
 	applicationPanel,
 	decisionDm,
+	isGoneError,
+	NAME_MAX,
+	QUESTION_MAX,
+	REASON_MAX,
 	readAnswers,
 	reasonModal,
 	reviewButtons,
@@ -171,5 +176,44 @@ describe('applicationPanel', () => {
 			applicationPanel({ id: 4, name: 'Mod' }, 'Join us').embeds[0]
 				?.description,
 		).toBe('Join us');
+	});
+});
+
+describe('submissionEmbed budget', () => {
+	it('keeps the worst case within the 6000 character embed limit', () => {
+		const embed = submissionEmbed({
+			appName: 'n'.repeat(NAME_MAX),
+			userId: '1'.repeat(19),
+			userTag: 't'.repeat(37),
+			avatarUrl: 'https://example.com/a.png',
+			answers: Array.from({ length: 5 }, () => ({
+				question: 'q'.repeat(QUESTION_MAX),
+				answer: 'a'.repeat(ANSWER_MAX),
+			})),
+			submissionId: 9999999999,
+			decision: {
+				status: 'accepted',
+				byId: '2'.repeat(19),
+				reason: 'r'.repeat(REASON_MAX),
+			},
+		});
+		const fieldList = embed.fields ?? [];
+		const total =
+			(embed.title?.length ?? 0) +
+			(embed.author?.name.length ?? 0) +
+			(embed.description?.length ?? 0) +
+			(embed.footer?.text.length ?? 0) +
+			fieldList.reduce((n, f) => n + f.name.length + f.value.length, 0);
+		expect(total).toBeLessThanOrEqual(6000);
+		for (const f of fieldList) expect(f.value.length).toBeLessThanOrEqual(1024);
+	});
+});
+
+describe('isGoneError', () => {
+	it('is true only for unknown channel / message errors', () => {
+		expect(isGoneError({ code: 10003 })).toBe(true);
+		expect(isGoneError({ code: 10008 })).toBe(true);
+		expect(isGoneError({ code: 50013 })).toBe(false);
+		expect(isGoneError(undefined)).toBe(false);
 	});
 });
