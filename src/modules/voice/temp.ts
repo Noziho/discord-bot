@@ -17,7 +17,9 @@ import {
 	addTemp,
 	getTemp,
 	isHub,
+	listHubs,
 	listTemps,
+	removeHub,
 	removeTemp,
 	tempOwnedBy,
 } from './store.js';
@@ -148,10 +150,22 @@ export async function onVoiceState(
 }
 
 export async function sweepTemps(ctx: BotContext): Promise<void> {
+	for (const guild of ctx.client.guilds.cache.values()) {
+		if (!guild.available) continue;
+		try {
+			for (const hub of listHubs(ctx.db, guild.id)) {
+				if (!guild.channels.cache.has(hub.channelId)) {
+					removeHub(ctx.db, guild.id, hub.channelId);
+				}
+			}
+		} catch (err) {
+			ctx.logger.warn({ err, guildId: guild.id }, 'Hub sweep failed');
+		}
+	}
 	for (const row of listTemps(ctx.db)) {
 		try {
 			const guild = ctx.client.guilds.cache.get(row.guildId);
-			if (!guild) continue;
+			if (!guild?.available) continue;
 			const channel = voiceChannel(guild, row.channelId);
 			if (!channel) {
 				removeTemp(ctx.db, row.channelId);

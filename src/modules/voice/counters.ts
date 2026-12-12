@@ -8,7 +8,7 @@ export async function guildFacts(
 	needBots: boolean,
 	warn?: (err: unknown) => void,
 ): Promise<GuildFacts> {
-	if (needBots) {
+	if (needBots && guild.members.cache.size < guild.memberCount) {
 		try {
 			await guild.members.fetch();
 		} catch (err) {
@@ -33,7 +33,7 @@ export async function refreshCounters(ctx: BotContext): Promise<void> {
 	}
 	for (const [guildId, rows] of byGuild) {
 		const guild = ctx.client.guilds.cache.get(guildId);
-		if (!guild) continue;
+		if (!guild?.available) continue;
 		try {
 			const facts = await guildFacts(
 				guild,

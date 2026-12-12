@@ -11,7 +11,11 @@ const MAX_NAME = 100;
 
 export function tempChannelName(displayName: string): string {
 	const base = displayName.trim() === '' ? 'Voice' : displayName;
-	return `${base.slice(0, MAX_NAME - SUFFIX.length)}${SUFFIX}`;
+	// Drop a high surrogate left alone by the cut.
+	const cut = base
+		.slice(0, MAX_NAME - SUFFIX.length)
+		.replace(/[\uD800-\uDBFF]$/, '');
+	return `${cut}${SUFFIX}`;
 }
 
 export const COUNTER_LABELS: Record<CounterType, string> = {

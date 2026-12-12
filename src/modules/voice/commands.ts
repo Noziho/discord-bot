@@ -83,7 +83,7 @@ async function discord<T>(fn: () => Promise<T>): Promise<T> {
 	} catch (err) {
 		if (apiCode(err) === 50013) {
 			throw new UserError(
-				'I need the Manage Channels and Move Members permissions.',
+				'I need the Manage Channels, Manage Roles and Move Members permissions.',
 			);
 		}
 		throw err;
@@ -175,6 +175,7 @@ async function rename(
 	if (name.length < 1 || name.length > 100) {
 		throw new UserError('The name must be 1 to 100 characters long.');
 	}
+	// A failed rename still uses its slot, because Discord may have counted it.
 	const res = renameLimiter.tryRename(channel.id, Date.now());
 	if (!res.ok) {
 		throw new UserError(
@@ -409,11 +410,16 @@ async function counterCreate(
 	ctx: BotContext,
 	guild: Guild,
 ): Promise<void> {
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
 	const type = i.options.getString('type', true) as CounterType;
 	const category = i.options.getChannel('category', false, [
 		ChannelType.GuildCategory,
 	]);
-	const facts = await guildFacts(guild, type === 'humans' || type === 'bots');
+	const facts = await guildFacts(
+		guild,
+		type === 'humans' || type === 'bots',
+		(err) => ctx.logger.warn({ err }, 'Could not fetch members'),
+	);
 	const channel = await discord(() =>
 		guild.channels.create({
 			name: counterName(type, countFor(type, facts)),

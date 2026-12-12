@@ -6,11 +6,17 @@ import { onVoiceState, renameLimiter, sweepTemps } from './temp.js';
 
 let timer: NodeJS.Timeout | undefined;
 
+let refreshing = false;
+
 async function safeRefresh(ctx: BotContext): Promise<void> {
+	if (refreshing) return;
+	refreshing = true;
 	try {
 		await refreshCounters(ctx);
 	} catch (err) {
 		ctx.logger.warn({ err }, 'Counter refresh failed');
+	} finally {
+		refreshing = false;
 	}
 }
 

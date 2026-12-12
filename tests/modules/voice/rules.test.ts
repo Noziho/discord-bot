@@ -16,6 +16,12 @@ describe('tempChannelName', () => {
 		expect(n).toHaveLength(100);
 		expect(n.endsWith("'s channel")).toBe(true);
 	});
+	it('does not leave a lone surrogate when cutting an emoji name', () => {
+		const n = tempChannelName(`a${'😀'.repeat(60)}`);
+		expect(n.length).toBeLessThanOrEqual(100);
+		expect(n.slice(0, -"'s channel".length)).not.toMatch(/[\uD800-\uDBFF]$/);
+		expect(n.endsWith("'s channel")).toBe(true);
+	});
 	it('falls back to Voice when empty', () => {
 		expect(tempChannelName('')).toBe("Voice's channel");
 	});
@@ -65,6 +71,13 @@ describe('createRenameLimiter', () => {
 			retryAfterMs: 1,
 		});
 		expect(l.tryRename('a', RENAME_WINDOW_MS + 1)).toEqual({ ok: true });
+	});
+	it('allows again at exactly the window boundary', () => {
+		const l = createRenameLimiter();
+		l.tryRename('a', 0);
+		l.tryRename('a', 0);
+		expect(l.tryRename('a', RENAME_WINDOW_MS - 1).ok).toBe(false);
+		expect(l.tryRename('a', RENAME_WINDOW_MS)).toEqual({ ok: true });
 	});
 	it('keeps channels independent', () => {
 		const l = createRenameLimiter();

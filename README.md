@@ -180,7 +180,7 @@ Les membres avec « Gérer le serveur » (ou les admins du bot) créent des salo
 - Le salon est supprimé dès que plus personne n'y est, y compris au redémarrage du bot.
 - `/counter create type:<members|humans|bots|voice|boosts> [category]` crée un salon vocal verrouillé qui affiche un nombre (membres, humains, bots, membres en vocal, boosts), à raison de 10 compteurs par serveur ; `/counter delete channel:<salon>` le supprime. Les compteurs sont mis à jour toutes les 10 minutes.
 
-Le bot a besoin des permissions « Gérer les salons » et « Déplacer des membres ». Pour `humans` et `bots`, il utilise l'intent « Server Members » (déjà requis).
+Le bot a besoin des permissions « Gérer les salons », « Gérer les rôles » et « Déplacer des membres ». Pour `humans` et `bots`, il utilise l'intent « Server Members » (déjà requis).
 
 ## Limites connues
 
@@ -241,7 +241,9 @@ Le bot a besoin des permissions « Gérer les salons » et « Déplacer des memb
 - Les images sont dans un dossier `backups/` à côté du fichier de base de données (`DATABASE_PATH`, `data/` par défaut).
 - Un admin peut faire une sauvegarde manuelle toutes les 10 minutes ; avec la rotation de 30 sauvegardes, 5 heures de sauvegardes manuelles repoussent les anciennes.
 - Si le propriétaire quitte son salon vocal temporaire, il en reste propriétaire : les autres ne peuvent pas le gérer tant qu'il n'a pas fait `/voice transfer`.
-- Discord autorise 2 renommages par 10 minutes et par salon.
+- Discord autorise 2 renommages par 10 minutes et par salon. Un renommage qui échoue compte quand même dans ces 2.
+- Un bot resté seul dans un salon temporaire ne le garde pas en vie : le salon est supprimé.
+- `/voice lock` bloque @everyone, mais un rôle que la catégorie autorise à se connecter peut toujours rejoindre le salon.
 - Le limiteur de renommage et le délai entre deux créations de salon sont remis à zéro au redémarrage du bot.
 - Un compteur peut avoir jusqu'à 10 minutes de retard.
 - Le module journaux publie la création et la suppression de chaque salon temporaire.
