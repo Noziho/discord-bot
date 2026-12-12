@@ -397,3 +397,12 @@ export function listClosingBefore(db: Db, before: Date): Ticket[] {
 		.orderBy(asc(ticket.id))
 		.all();
 }
+
+export function listClosing(db: Db): Ticket[] {
+	return db
+		.select()
+		.from(ticket)
+		.where(eq(ticket.status, 'closing'))
+		.orderBy(asc(ticket.id))
+		.all();
+}

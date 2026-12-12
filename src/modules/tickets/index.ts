@@ -3,7 +3,9 @@ import type {
 	StringSelectMenuInteraction,
 } from 'discord.js';
 import type { ComponentHandler, Module } from '../../core/module.js';
-import { ticketsCommand } from './commands.js';
+import { askClose, claim, closeTicket } from './actions.js';
+import { ticketCommand, ticketsCommand } from './commands.js';
+import { ticketsEvents } from './events.js';
 import { openTicket } from './open.js';
 import { parseId } from './rules.js';
 
@@ -24,13 +26,18 @@ const ticketComponents: ComponentHandler = {
 			}
 			return;
 		}
-		// Task 5 routes ticket:claim:<id>, ticket:close:<id> and
-		// ticket:close-confirm:<id> here.
+		if (!i.isButton()) return;
+		const id = parseId(rawId);
+		if (id === null) return;
+		if (action === 'claim') await claim(i, ctx, id);
+		else if (action === 'close') await askClose(i, ctx, id);
+		else if (action === 'close-confirm') await closeTicket(i, ctx, id);
 	},
 };
 
 export const ticketsModule: Module = {
 	name: 'tickets',
-	commands: [ticketsCommand],
+	commands: [ticketsCommand, ticketCommand],
+	events: ticketsEvents,
 	components: [ticketComponents],
 };

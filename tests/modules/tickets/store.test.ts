@@ -13,6 +13,7 @@ import {
 	getTicketByChannel,
 	getTicketConfig,
 	listCategories,
+	listClosing,
 	listClosingBefore,
 	listPanels,
 	markClosing,
@@ -146,6 +147,16 @@ describe('ticket lifecycle', () => {
 		const res = listClosingBefore(db, new Date(5_000_000));
 		expect(res.map((t) => t.id)).toEqual([old.id]);
 		expect(res.map((t) => t.id)).not.toContain(open.id);
+	});
+
+	it('listClosing returns every closing ticket and no other', () => {
+		const c = cat('g', 'A');
+		const a = reserve('g', 'a', c.id);
+		const b = reserve('g', 'b', c.id);
+		reserve('g', 'c', c.id);
+		markClosing(db, a.id, new Date(1_000_000));
+		markClosing(db, b.id, new Date(9_000_000));
+		expect(listClosing(db).map((t) => t.id)).toEqual([a.id, b.id]);
 	});
 
 	it('attachChannel, getTicketByChannel, closeByChannel', () => {

@@ -93,6 +93,20 @@ npm test
 - `/levels settings` : récapitulatif de la configuration.
 - `/xp give|remove|reset` : ajuste l'XP d'un membre ; `/xp reset` sans membre remet tout le serveur à zéro (avec confirmation).
 
+## Tickets
+
+Les membres ouvrent un ticket (un salon privé) depuis un panneau ; le staff le prend en charge puis le ferme, et une transcription HTML est conservée.
+
+1. Crée au moins une catégorie : `/tickets category add name:<nom> staff_role:<rôle>` (options : `parent` pour ranger les salons dans une catégorie Discord, `message` pour le message d'accueil, `{user}` mentionne le membre). Jusqu'à 25 catégories ; `/tickets category edit` et `/tickets category remove` les modifient.
+2. Choisis le salon des transcriptions : `/tickets transcripts channel:<salon>` (le bot doit pouvoir y voir, écrire et joindre des fichiers).
+3. Poste un panneau : `/tickets panel create channel:<salon>`. Une seule catégorie donne un bouton, plusieurs donnent un menu. `/tickets settings` résume la configuration.
+
+Qui est staff : les membres qui ont un des rôles staff de la catégorie du ticket, plus les modérateurs et admins du bot (rôles `/config`, Administrateur, propriétaire du serveur).
+
+Dans un ticket : le bouton « Claim » prend le ticket en charge (staff), « Close » demande une confirmation (auteur ou staff). `/ticket add|remove|rename|close` fait de même au clavier (ajout et retrait de membres, renommage, fermeture). À la fermeture, la transcription est envoyée dans le salon des transcriptions et en message privé à l'auteur, puis le salon est supprimé 10 secondes après.
+
+Numérotation : les salons s'appellent `ticket-0001`, `ticket-0002`, etc. ; le numéro augmente par serveur. Chaque personne n'a qu'un seul ticket ouvert à la fois par serveur, toutes catégories confondues.
+
 ## Limites connues
 
 - Les URL d'arrière-plan (`/welcome background`, `/goodbye background`) sont téléchargées par le bot : n'ajoute que des URL de confiance, et n'expose pas le bot à des serveurs dont les administrateurs ne sont pas fiables.
@@ -104,6 +118,9 @@ npm test
 - Le délai de 60 s entre deux gains d'XP est remis à zéro au redémarrage du bot.
 - Une nouvelle récompense est donnée aux membres déjà au-dessus de ce niveau seulement à leur prochain passage de niveau (ou après un `/xp give`).
 - `/xp reset` sans membre ne retire pas les rôles de récompense déjà donnés.
+- La transcription d'un ticket garde les 2000 derniers messages.
+- Les pièces jointes d'une transcription sont des liens vers Discord : elles disparaissent si le message est supprimé.
+- Un ticket dont la catégorie est supprimée reste ouvert, et seul le staff du bot (modérateurs et admins) peut s'en occuper.
 
 ## Dépannage
 

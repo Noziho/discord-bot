@@ -18,6 +18,7 @@ import { UserError } from '../../core/errors.js';
 import type { BotContext, SlashCommand } from '../../core/module.js';
 import { COMMAND_ACCESS } from '../../core/permissions.js';
 import { truncate } from '../../core/text.js';
+import { addMember, askClose, removeMember, renameTicket } from './actions.js';
 import { panelMessage, refreshPanels } from './open.js';
 import {
 	addCategory,
@@ -437,5 +438,55 @@ export const ticketsCommand: SlashCommand = {
 			else if (sub === 'remove') await categoryRemove(i, ctx, guild);
 		} else if (sub === 'transcripts') await transcripts(i, ctx, guild);
 		else if (sub === 'settings') await settings(i, ctx, guild);
+	},
+};
+
+export const ticketCommand: SlashCommand = {
+	data: new SlashCommandBuilder()
+		.setName('ticket')
+		.setDescription('Manage the ticket you are in')
+		.setContexts(InteractionContextType.Guild)
+		.addSubcommand((s) =>
+			s
+				.setName('add')
+				.setDescription('Add a member to this ticket')
+				.addUserOption((o) =>
+					o.setName('member').setDescription('Member to add').setRequired(true),
+				),
+		)
+		.addSubcommand((s) =>
+			s
+				.setName('remove')
+				.setDescription('Remove a member from this ticket')
+				.addUserOption((o) =>
+					o
+						.setName('member')
+						.setDescription('Member to remove')
+						.setRequired(true),
+				),
+		)
+		.addSubcommand((s) =>
+			s
+				.setName('rename')
+				.setDescription('Rename this ticket')
+				.addStringOption((o) =>
+					o
+						.setName('name')
+						.setDescription('New channel name')
+						.setMinLength(1)
+						.setMaxLength(90)
+						.setRequired(true),
+				),
+		)
+		.addSubcommand((s) =>
+			s.setName('close').setDescription('Close this ticket'),
+		),
+	access: COMMAND_ACCESS.ticket as { level: 'everyone' },
+	async execute(i, ctx) {
+		const sub = i.options.getSubcommand();
+		if (sub === 'add') await addMember(i, ctx);
+		else if (sub === 'remove') await removeMember(i, ctx);
+		else if (sub === 'rename') await renameTicket(i, ctx);
+		else if (sub === 'close') await askClose(i, ctx);
 	},
 };
