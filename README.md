@@ -111,13 +111,15 @@ Numérotation : les salons s'appellent `ticket-0001`, `ticket-0002`, etc. ; le n
 
 ## Candidatures
 
-Les membres postulent depuis un panneau ; le staff accepte ou refuse depuis un salon d�di�, et le candidat re�oit la r�ponse en message priv�.
+Les membres postulent depuis un panneau ; le staff accepte ou refuse depuis un salon dédié, et le candidat reçoit la réponse en message privé.
 
-1. Cr�e une candidature : `/application create name:<nom> channel:<salon staff>` (option : `role`, donn� automatiquement � l'acceptation).
-2. Ajoute les questions : `/application question add` (jusqu'� 5 par candidature).
-3. Poste le panneau : `/application panel application:<nom>` dans le salon voulu.
+1. Crée une candidature : `/application create name:<nom> channel:<salon staff>` (option `role` : rôle donné automatiquement à l'acceptation).
+2. Ajoute les questions : `/application question add application:<nom> question:<texte>` (5 au maximum).
+3. Poste le panneau : `/application panel application:<nom> channel:<salon>` (option `description`).
 
-Qui peut accepter ou refuser : les mod�rateurs et admins du bot (r�les `/config`, Administrateur, propri�taire du serveur). Le staff peut ajouter une raison facultative, transmise au candidat. Chaque personne n'a qu'une candidature en attente � la fois par serveur.
+`/application view`, `list`, `edit`, `question remove` et `delete` servent à consulter et modifier les candidatures.
+
+Qui peut accepter ou refuser : les modérateurs et admins du bot (rôles de `/config`), les administrateurs et le propriétaire du serveur. Le staff peut ajouter une raison facultative, transmise au candidat. Chaque personne n'a qu'une seule candidature en attente à la fois par serveur.
 
 ## Limites connues
 
@@ -137,6 +139,10 @@ Qui peut accepter ou refuser : les mod�rateurs et admins du bot (r�les `/config`
 - Si le bot plante pendant les 10 s de fermeture d'un ticket, la transcription peut être perdue (le salon est quand même supprimé au redémarrage).
 - Modifier les rôles staff d'une catégorie ne change pas l'accès aux tickets déjà ouverts.
 - Un membre doit attendre 60 s entre la fermeture d'un ticket et l'ouverture du suivant.
+- Une question de candidature fait 45 caractères au maximum (limite des formulaires Discord).
+- Le panneau d'une candidature supprimée reste affiché : son bouton répond que la candidature n'existe plus.
+- Un membre refusé peut repostuler tout de suite.
+- Supprimer une candidature (`/application delete`) supprime aussi les candidatures en attente, sans prévenir les candidats.
 
 ## Dépannage
 
