@@ -9,7 +9,7 @@ import {
 	PermissionFlagsBits,
 	SlashCommandBuilder,
 } from 'discord.js';
-import { mapApiError } from '../../core/api-errors.js';
+import { apiCode, mapApiError } from '../../core/api-errors.js';
 import { successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import type { BotContext, SlashCommand } from '../../core/module.js';
@@ -62,9 +62,16 @@ async function pickChannel(
 	try {
 		channel = await guild.channels.fetch(id);
 	} catch (err) {
+		if (apiCode(err) === 10003) throw new UserError('Channel not found.');
 		return mapApiError(err);
 	}
-	if (!channel?.isTextBased()) throw new UserError('Channel not found.');
+	if (!channel) throw new UserError('Channel not found.');
+	if (
+		channel.type !== ChannelType.GuildText &&
+		channel.type !== ChannelType.GuildAnnouncement
+	) {
+		throw new UserError('Pick a text or announcement channel.');
+	}
 	const me = guild.members.me ?? (await guild.members.fetchMe());
 	const perms = channel.permissionsFor(me);
 	const flags = [
@@ -119,9 +126,24 @@ async function start(
 		});
 		attachGiveaway(ctx.db, g.id, posted.id, taskId);
 	} catch (err) {
-		deleteGiveaway(ctx.db, g.id);
-		if (taskId !== null) ctx.scheduler.cancel(taskId);
-		if (posted) await posted.delete().catch(() => undefined);
+		const warn = (step: string) => (e: unknown) =>
+			ctx.logger.warn(
+				{ err: e, giveawayId: g.id },
+				`giveaway cleanup: ${step}`,
+			);
+		if (taskId !== null) {
+			try {
+				ctx.scheduler.cancel(taskId);
+			} catch (e) {
+				warn('cancel task')(e);
+			}
+		}
+		try {
+			deleteGiveaway(ctx.db, g.id);
+		} catch (e) {
+			warn('delete giveaway')(e);
+		}
+		if (posted) await posted.delete().catch(warn('delete message'));
 		return mapApiError(err);
 	}
 	await reply(i, `Giveaway #${g.id} started in <#${channel.id}>.`);
@@ -198,7 +220,7 @@ export const giveawayCommand: SlashCommand = {
 		.addSubcommand((s) =>
 			s.setName('list').setDescription('List the running giveaways'),
 		),
-	access: COMMAND_ACCESS.giveaway ?? { level: 'moderator' },
+	access: COMMAND_ACCESS.giveaway as { level: 'moderator' },
 	async execute(i, ctx) {
 		const guild = requireGuild(i);
 		const sub = i.options.getSubcommand();
