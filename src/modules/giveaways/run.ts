@@ -55,6 +55,10 @@ export async function enterGiveaway(
 	const result = toggleEntry(ctx.db, g.id, i.user.id);
 	if (!result) throw new UserError(ENDED);
 	await i.update(giveawayMessage(g, result.count));
+	const now = getGiveaway(ctx.db, i.guildId, g.id);
+	if (now && now.status !== 'open' && i.guild) {
+		await refreshGiveawayMessage(ctx, i.guild, now);
+	}
 	await i.followUp({
 		content: result.joined
 			? 'You entered the giveaway. Good luck!'
@@ -65,7 +69,6 @@ export async function enterGiveaway(
 
 const FETCH_CHUNK = 100;
 
-/** Entrants (minus `exclude`) still in the server, not bots, and still eligible. */
 const MAX_RETRY_WAIT_MS = 10_000;
 
 type Members = Awaited<ReturnType<Guild['members']['fetch']>>;
@@ -97,6 +100,10 @@ async function fetchChunk(
 }
 
 /** Entrants (minus `exclude`) still in the server, not bots, and still eligible. */
+/** Thrown when entrants had to be fetched but every fetch failed. */
+export class MembersUnavailableError extends Error {}
+
+/** Entrants (minus `exclude`) still in the server, not bots, and still eligible. */
 export async function validCandidates(
 	guild: Guild,
 	db: Db,
@@ -113,7 +120,10 @@ export async function validCandidates(
 		if (cached) members.push(cached);
 		else missing.push(id);
 	}
+	let failedChunks = 0;
+	let chunks = 0;
 	for (let n = 0; n < missing.length; n += FETCH_CHUNK) {
+		chunks++;
 		const fetched = await fetchChunk(
 			guild,
 			missing.slice(n, n + FETCH_CHUNK),
@@ -121,6 +131,10 @@ export async function validCandidates(
 			g.id,
 		);
 		if (fetched) members.push(...fetched.values());
+		else failedChunks++;
+	}
+	if (chunks > 0 && failedChunks === chunks) {
+		throw new MembersUnavailableError('could not fetch any entrant');
 	}
 	const valid: string[] = [];
 	for (const member of members) {
@@ -216,7 +230,11 @@ export async function endGiveaway(
 		);
 		stored = true;
 		if (!finishGiveaway(ctx.db, g.id, winners)) return 'not-open';
-		const ended: Giveaway = { ...g, status: 'ended', winnerIds: winners };
+		const ended = getGiveaway(ctx.db, guildId, g.id) ?? {
+			...g,
+			status: 'ended' as const,
+			winnerIds: winners,
+		};
 		await refreshGiveawayMessage(ctx, guild, ended);
 		await announce(
 			ctx,

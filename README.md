@@ -137,6 +137,8 @@ Les modérateurs et admins du bot lancent des tirages au sort.
 - Les conditions (rôle, niveau) sont revérifiées au tirage : un participant qui ne les remplit plus (ou qui a quitté le serveur) ne peut pas gagner.
 - Si le bot est éteint à l'heure de fin, le tirage a lieu au redémarrage.
 - Supprimer le message d'un giveaway l'annule.
+- Un message de giveaway supprimé pendant que le bot est éteint n'annule pas le giveaway : le résultat est alors publié dans le salon.
+- Si Discord est indisponible à l'heure de fin, la fin est retentée toutes les 5 minutes.
 - Les URL d'arrière-plan (`/welcome background`, `/goodbye background`) sont téléchargées par le bot : n'ajoute que des URL de confiance, et n'expose pas le bot à des serveurs dont les administrateurs ne sont pas fiables.
 - Les images utilisent les polices du système : sur un hôte Linux, installe des polices (par exemple `fonts-dejavu`) sinon le texte peut ne pas s'afficher.
 - Le bot a besoin de la permission « Gérer les rôles », et son rôle doit être placé au-dessus des rôles qu'il distribue.

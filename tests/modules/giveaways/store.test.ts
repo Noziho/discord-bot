@@ -13,6 +13,7 @@ import {
 	getGiveaway,
 	listEntries,
 	listOpen,
+	setTaskId,
 	toggleEntry,
 } from '../../../src/modules/giveaways/store.js';
 
@@ -175,5 +176,28 @@ describe('finish / cancel', () => {
 		expect(cancelByChannel(db, 'c1').map((g) => g.id)).toEqual([a.id]);
 		expect(getGiveaway(db, 'g1', other.id)?.status).toBe('open');
 		expect(getGiveaway(db, 'g1', b.id)?.status).toBe('ended');
+	});
+});
+
+describe('finishGiveaway end time', () => {
+	it('moves endsAt back to now when finishing early', () => {
+		const g = make('g1', 'c1', new Date(9_000));
+		expect(finishGiveaway(db, g.id, [], new Date(2_000))).toBe(true);
+		expect(getGiveaway(db, 'g1', g.id)?.endsAt).toEqual(new Date(2_000));
+	});
+
+	it('keeps endsAt when finishing after it', () => {
+		const g = make('g1', 'c1', new Date(1_000));
+		finishGiveaway(db, g.id, [], new Date(2_000));
+		expect(getGiveaway(db, 'g1', g.id)?.endsAt).toEqual(new Date(1_000));
+	});
+});
+
+describe('setTaskId', () => {
+	it('replaces the task id', () => {
+		const g = make();
+		attachGiveaway(db, g.id, 'm1', 7);
+		setTaskId(db, g.id, 11);
+		expect(getGiveaway(db, 'g1', g.id)?.taskId).toBe(11);
 	});
 });

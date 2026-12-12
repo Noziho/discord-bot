@@ -28,6 +28,7 @@ import {
 import {
 	announce,
 	endGiveaway,
+	MembersUnavailableError,
 	refreshGiveawayMessage,
 	validCandidates,
 } from './run.js';
@@ -225,16 +226,32 @@ async function rerollCmd(
 	}
 	const count = i.options.getInteger('winners') ?? 1;
 	await i.deferReply({ flags: MessageFlags.Ephemeral });
-	const picked = pickWinners(
-		await validCandidates(guild, ctx.db, g, g.winnerIds, ctx.logger),
-		count,
-	);
-	const all = addWinners(ctx.db, g.id, picked);
-	await refreshGiveawayMessage(ctx, guild, { ...g, winnerIds: all });
+	let candidates: string[];
+	try {
+		candidates = await validCandidates(
+			guild,
+			ctx.db,
+			g,
+			g.winnerIds,
+			ctx.logger,
+		);
+	} catch (err) {
+		if (err instanceof MembersUnavailableError) {
+			throw new UserError('Discord is unavailable right now. Try again.');
+		}
+		throw err;
+	}
+	const picked = pickWinners(candidates, count);
+	if (picked.length === 0) {
+		throw new UserError('No other valid entries to reroll.');
+	}
+	addWinners(ctx.db, g.id, picked);
+	const fresh = getGiveaway(ctx.db, guild.id, g.id) ?? g;
+	await refreshGiveawayMessage(ctx, guild, fresh);
 	await announce(
 		ctx,
 		guild,
-		{ ...g, winnerIds: all },
+		fresh,
 		rerollAnnouncement(g.prize, picked),
 		picked,
 	);

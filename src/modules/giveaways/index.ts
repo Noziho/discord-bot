@@ -3,6 +3,9 @@ import { parseId } from '../../core/parse.js';
 import { giveawayCommand } from './commands.js';
 import { giveawayEvents } from './events.js';
 import { endGiveaway, enterGiveaway } from './run.js';
+import { setTaskId } from './store.js';
+
+const RETRY_MS = 5 * 60 * 1000;
 
 const giveawayComponents: ComponentHandler = {
 	prefix: 'giveaway',
@@ -27,7 +30,20 @@ export const giveawaysModule: Module = {
 				ctx.logger.warn({ payload: task.payload }, 'bad giveaway:end payload');
 				return;
 			}
-			await endGiveaway(ctx, task.guildId, id);
+			const result = await endGiveaway(ctx, task.guildId, id);
+			if (result !== 'failed') return;
+			const retryAt = new Date(Date.now() + RETRY_MS);
+			const taskId = ctx.scheduler.schedule(
+				'giveaway:end',
+				task.guildId,
+				retryAt,
+				{ giveawayId: id },
+			);
+			setTaskId(ctx.db, id, taskId);
+			ctx.logger.warn(
+				{ giveawayId: id, retryAt },
+				'could not end giveaway, retrying later',
+			);
 		});
 	},
 };

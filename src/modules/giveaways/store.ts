@@ -179,13 +179,23 @@ export function finishGiveaway(
 	db: Db,
 	id: number,
 	winnerIds: string[],
+	now: Date = new Date(),
 ): boolean {
-	const res = db
-		.update(giveaway)
-		.set({ status: 'ended', winnerIds: JSON.stringify(winnerIds) })
-		.where(and(eq(giveaway.id, id), eq(giveaway.status, 'open')))
-		.run();
-	return res.changes > 0;
+	return db.transaction((tx) => {
+		const row = tx.select().from(giveaway).where(eq(giveaway.id, id)).get();
+		if (row?.status !== 'open') return false;
+		const endsAt = row.endsAt.getTime() > now.getTime() ? now : row.endsAt;
+		const res = tx
+			.update(giveaway)
+			.set({ status: 'ended', winnerIds: JSON.stringify(winnerIds), endsAt })
+			.where(and(eq(giveaway.id, id), eq(giveaway.status, 'open')))
+			.run();
+		return res.changes > 0;
+	});
+}
+
+export function setTaskId(db: Db, id: number, taskId: number): void {
+	db.update(giveaway).set({ taskId }).where(eq(giveaway.id, id)).run();
 }
 
 export function addWinners(db: Db, id: number, winnerIds: string[]): string[] {
