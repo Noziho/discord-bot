@@ -158,11 +158,18 @@
 - 492 tests passent. Les relectures ont fait corriger : sauvegardes automatiques qui se réactivaient toutes seules ou se dédoublaient, une sauvegarde abîmée qui faisait échouer création et suppression, permissions du bot non vérifiées avant de tout supprimer, paramètres du serveur perdus d'un bloc, ordre des rôles, débit vocal trop haut, rafale de sauvegardes manuelles.
 - Plan : `docs/superpowers/plans/2026-12-12-backups.md`.
 
+## 4 undecies. Étape 13 : Vocal — terminée
+
+- **Salons temporaires** : `/voice hub create category:` (admins) crée un salon « ➕ Create a channel » ; qui le rejoint reçoit son propre salon vocal, supprimé dès qu'il n'y reste plus d'humain. 5 hubs max par serveur.
+- Commandes du créateur (dans son salon) : `/voice rename|limit|lock|unlock|invite|kick|transfer`. `kick` sort seulement du salon vocal, jamais du serveur. Renommage limité à 2 par 10 min (limite Discord), refusé tout de suite avec le délai.
+- **Compteurs** : `/counter create type:` (members, humans, bots, voice, boosts) crée un salon vocal verrouillé « Members: 123 », mis à jour toutes les 10 min. 10 max par serveur.
+- 515 tests passent (35 commandes). Les relectures ont fait corriger : salon jamais supprimé quand un bot en sortait en dernier, serveur indisponible au démarrage qui perdait ses salons temporaires et compteurs, hubs supprimés hors ligne qui bloquaient la limite, nom coupé au milieu d'un emoji, rafraîchissements qui se chevauchaient, `/counter create` trop lent sur un gros serveur, permission « Gérer les rôles » oubliée.
+- Plan : `docs/superpowers/plans/2026-12-12-voice.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 13 | Vocal | Salons temporaires et salons compteurs |
 | 14 | Automatisations | Réponses automatiques, et le système déclencheur → conditions → actions |
 | 15 | Statistiques | Graphiques en image (arrivées, départs, messages, vocal) |
 | 16 | Mini-jeux | Morpion, puissance 4, pierre-feuille-ciseaux, pendu, devine le nombre |
@@ -184,6 +191,7 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Sur Windows, l'arrêt propre (Ctrl+C) n'est garanti qu'avec `npm start`, pas avec `npm run dev`.
 - Étape 12 : jamais testé sur un vrai serveur ; pas de tests sur la partie Discord (capture, chargement) ; le chargement remplace (pas de fusion) et les réglages des autres modules pointant vers des salons ou rôles supprimés sont à refaire ; les membres ne récupèrent pas leurs rôles ; rôles au-dessus du bot et rôles gérés gardés ; salons communautaires dupliqués ; un redémarrage pendant un chargement laisse le serveur à moitié reconstruit ; une sauvegarde automatique qui dépasse 60 s puis un redémarrage arrête les automatiques ; une permission de salon visant un membre parti pourrait faire échouer ce salon (non vérifié) ; sauvegardes non purgées quand le bot quitte un serveur.
+- Étape 13 : jamais testé sur un vrai serveur ; pas de tests sur la partie Discord des salons temporaires ; le propriétaire parti reste propriétaire ; limiteur de renommage et anti-spam de création remis à zéro au redémarrage ; un renommage raté compte quand même ; `lock` n'empêche pas un rôle autorisé par la catégorie ; copier les permissions de la catégorie peut échouer si le bot n'a pas ces permissions (non Administrateur) ; compteur jusqu'à 10 min de retard ; une sauvegarde rechargée recrée les salons temporaires/compteurs sans les reconnaître.
 - Étape 11 : pas de tests sur la partie Discord de la protection ; mode raid et compteurs anti-nuke remis à zéro au redémarrage ; un ban fait avec `/ban` du bot ne compte pas dans l'anti-nuke ; limites comptées par type (les expulsions et le « prune » ne comptent pas) ; un modérateur qui bannit plus de 5 raiders en 1 min sans être en confiance perd ses rôles ; l'alerte de raid ne dit pas si des actions ont échoué ; les 11 premières arrivées d'un raid et les comptes trop jeunes reçoivent quand même le message de bienvenue.
 - Étape 10 : pas de tests sur la partie Discord de l'AutoMod (messages, transferts, timeouts) ; suivi anti-spam remis à zéro au redémarrage ; l'XP des niveaux reste gagnée pour un message supprimé ; mots interdits contournables par la mise en forme ou les variantes (l33t) ; le filtre Liens ne voit que les liens en `http(s)://` (activer aussi « Discord invites ») ; une rafale de spam poste un log par message supprimé ; les modérateurs qui n'ont que les permissions natives Discord (sans rôle du bot) sont filtrés comme les autres.
 - Étape 9 : pas de tests sur la partie Discord des giveaways (boutons, fin, reroll) ; un message supprimé pendant que le bot est éteint n'annule pas le giveaway (le résultat est posté dans le salon) ; un plantage entre l'envoi du message et son enregistrement laisse un giveaway fantôme (à annuler avec `/giveaway cancel`) ; les giveaways terminés ne sont jamais purgés ; deux rerolls simultanés peuvent annoncer deux fois la même personne.
