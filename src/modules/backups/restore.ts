@@ -11,6 +11,7 @@ import {
 	type BackupChannel,
 	type BackupData,
 	channelCreateOrder,
+	isSafeFileName,
 	type LoadResult,
 	mapOverwrites,
 	roleCreateOrder,
@@ -77,7 +78,9 @@ export async function restoreBackup(
 	try {
 		const iconFile = data.guild.iconFile;
 		const iconOk =
-			iconFile !== null && (await exists(path.join(dir, iconFile)));
+			iconFile !== null &&
+			isSafeFileName(iconFile) &&
+			(await exists(path.join(dir, iconFile)));
 		if (iconFile !== null && !iconOk) fail('Server icon file is missing.');
 		await guild.edit({
 			name: data.guild.name,
@@ -238,7 +241,11 @@ export async function restoreBackup(
 	for (const e of data.emojis) {
 		if (guild.emojis.cache.some((x) => x.name === e.name)) continue;
 		try {
-			if (e.file === null || !(await exists(path.join(dir, e.file)))) {
+			if (
+				e.file === null ||
+				!isSafeFileName(e.file) ||
+				!(await exists(path.join(dir, e.file)))
+			) {
 				throw new Error('missing file');
 			}
 			await guild.emojis.create({
@@ -254,7 +261,11 @@ export async function restoreBackup(
 	for (const s of data.stickers) {
 		if (guild.stickers.cache.some((x) => x.name === s.name)) continue;
 		try {
-			if (s.file === null || !(await exists(path.join(dir, s.file)))) {
+			if (
+				s.file === null ||
+				!isSafeFileName(s.file) ||
+				!(await exists(path.join(dir, s.file)))
+			) {
 				throw new Error('missing file');
 			}
 			await guild.stickers.create({

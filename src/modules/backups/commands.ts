@@ -5,6 +5,7 @@ import {
 	ChannelType,
 	type ChatInputCommandInteraction,
 	EmbedBuilder,
+	escapeMarkdown,
 	type Guild,
 	InteractionContextType,
 	type MessageComponentInteraction,
@@ -122,7 +123,7 @@ function structureFields(data: BackupData) {
 				.filter((c) => c.parentId === cat.id)
 				.sort(byPosition)
 				.map((c) => c.name);
-			return `**${cat.name}**: ${children.join(', ') || '-'}`;
+			return `**${escapeMarkdown(cat.name)}**: ${children.join(', ') || '-'}`;
 		})
 		.join('\n');
 	const loose = data.channels
@@ -363,6 +364,7 @@ export const backupCommand: SlashCommand = {
 				return load(i, ctx, guild);
 			case 'delete': {
 				requireOwner(i, guild);
+				if (busyGuilds.has(guild.id)) throw new UserError(BUSY_MESSAGE);
 				const id = i.options.getInteger('id', true);
 				const row = deleteBackup(ctx.db, guild.id, id);
 				if (!row) throw new UserError('Backup not found.');

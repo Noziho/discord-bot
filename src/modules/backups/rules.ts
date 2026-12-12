@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { ChannelType } from 'discord.js';
 import { UserError } from '../../core/errors.js';
 import { truncate } from '../../core/text.js';
@@ -118,12 +119,15 @@ export function mapOverwrites(
 	return result;
 }
 
+// Asset names come from our own data, but never let one point outside the backup folder.
+export const isSafeFileName = (f: string): boolean => path.basename(f) === f;
+
 export function assetFiles(data: BackupData): string[] {
 	return [
 		data.guild.iconFile,
 		...data.emojis.map((e) => e.file),
 		...data.stickers.map((s) => s.file),
-	].filter((f): f is string => f !== null);
+	].filter((f): f is string => f !== null && isSafeFileName(f));
 }
 
 export function unusedAssets(

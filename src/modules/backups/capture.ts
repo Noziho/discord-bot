@@ -188,18 +188,30 @@ export async function captureGuild(
 	return { data, missingAssets };
 }
 
-/** Removes from disk the files no remaining backup of the guild uses. */
+/** Removes from disk the files no remaining backup of the guild uses. Never throws. */
 export async function removeUnusedAssets(
 	ctx: BotContext,
 	guildId: string,
 	removed: BackupRow[],
 ): Promise<void> {
-	const remaining = listBackups(ctx.db, guildId).map((b) =>
-		parseBackupData(b.data),
-	);
+	const parse = (row: BackupRow): BackupData | null => {
+		try {
+			return parseBackupData(row.data);
+		} catch {
+			return null;
+		}
+	};
+	const remaining = listBackups(ctx.db, guildId).map(parse);
+	if (remaining.includes(null)) {
+		ctx.logger.warn({ guildId }, 'Damaged backup found, skipping file cleanup');
+		return;
+	}
 	const files = unusedAssets(
-		removed.flatMap((b) => assetFiles(parseBackupData(b.data))),
-		remaining,
+		removed.flatMap((b) => {
+			const data = parse(b);
+			return data ? assetFiles(data) : [];
+		}),
+		remaining as BackupData[],
 	);
 	for (const file of new Set(files)) {
 		try {
