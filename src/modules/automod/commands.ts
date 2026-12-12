@@ -8,7 +8,11 @@ import {
 	SlashCommandBuilder,
 	type SlashCommandSubcommandBuilder,
 } from 'discord.js';
-import { formatDuration, parseDuration } from '../../core/duration.js';
+import {
+	formatDuration,
+	MAX_TIMEOUT_SECONDS,
+	parseDuration,
+} from '../../core/duration.js';
 import { COLORS, successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import type { SlashCommand } from '../../core/module.js';
@@ -40,7 +44,6 @@ const EXEMPT_CHANNEL_TYPES = [
 ] as const;
 
 const MIN_TIMEOUT_SECONDS = 60;
-const MAX_TIMEOUT_SECONDS = 2_419_200; // 28 days
 const FIELD_LIMIT = 1024;
 const LIST_LIMIT = 4000;
 
@@ -187,6 +190,17 @@ function view(
 	return replyWith(i, embed);
 }
 
+// Whole words only: cutting inside ||...|| would break the spoiler.
+function spoilerList(words: string[]): string {
+	let out = '';
+	for (const w of words) {
+		const next = `${out}${out ? ', ' : ''}||${w}||`;
+		if (next.length > LIST_LIMIT - 2) return `${out} …`;
+		out = next;
+	}
+	return out;
+}
+
 export const automodCommand: SlashCommand = {
 	data: new SlashCommandBuilder()
 		.setName('automod')
@@ -321,9 +335,7 @@ export const automodCommand: SlashCommand = {
 				const { words } = getSettings(db, guild.id);
 				await reply(
 					i,
-					words.length === 0
-						? 'No banned words.'
-						: truncate(words.map((w) => `||${w}||`).join(', '), LIST_LIMIT),
+					words.length === 0 ? 'No banned words.' : spoilerList(words),
 				);
 			}
 		} else if (group === 'links') {

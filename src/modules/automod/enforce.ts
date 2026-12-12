@@ -3,6 +3,7 @@ import {
 	type OmitPartialGroupDMChannel,
 	PermissionFlagsBits,
 } from 'discord.js';
+import { apiCode } from '../../core/api-errors.js';
 import type { BotContext } from '../../core/module.js';
 import { hasLevel } from '../../core/permissions.js';
 import { getGuildConfig } from '../../db/guild-config.js';
@@ -52,6 +53,8 @@ async function run(
 		return;
 	}
 	const guild = message.guild;
+	const settings = getSettings(ctx.db, guild.id);
+	if (!FILTERS.some((f) => settings.rules[f].enabled)) return;
 	const member =
 		message.member ??
 		(await guild.members.fetch(message.author.id).catch(() => null));
@@ -71,7 +74,6 @@ async function run(
 	) {
 		return;
 	}
-	const settings = getSettings(ctx.db, guild.id);
 	if (roleIds.some((r) => settings.exemptRoleIds.includes(r))) return;
 	const channel = message.channel;
 	const channelIds = [
@@ -80,8 +82,6 @@ async function run(
 		channel.isThread() ? channel.parent?.parentId : null,
 	].filter((id): id is string => !!id);
 	if (channelIds.some((id) => settings.exemptChannelIds.includes(id))) return;
-	if (!FILTERS.some((f) => settings.rules[f].enabled)) return;
-
 	const key = `${guild.id}:${member.id}`;
 	const content = message.content;
 	const activity = edited ? null : tracker.record(key, content, Date.now());
@@ -92,7 +92,8 @@ async function run(
 			mentionCount:
 				message.mentions.users.size +
 				message.mentions.roles.size +
-				(message.mentions.everyone ? 1 : 0),
+				(message.mentions.everyone ? 1 : 0) -
+				(replyPing(message) ? 1 : 0),
 		},
 		activity,
 	);
@@ -104,7 +105,12 @@ async function run(
 		me &&
 		channel.permissionsFor(me)?.has(PermissionFlagsBits.ManageMessages)
 	) {
-		await message.delete().catch(() => problems.push(DELETE_FAILED));
+		let gone = false;
+		await message.delete().catch((err) => {
+			if (apiCode(err) === 10008) gone = true;
+			else problems.push(DELETE_FAILED);
+		});
+		if (gone) return;
 	} else {
 		problems.push(DELETE_FAILED);
 	}
@@ -134,7 +140,8 @@ async function run(
 				});
 			}
 		}
-		if (proceed) {
+		if (!proceed) action = 'delete-only';
+		else {
 			caseNumber = createCase(ctx.db, {
 				guildId: guild.id,
 				type: action,
@@ -167,6 +174,17 @@ async function run(
 		.catch((err) =>
 			ctx.logger.warn({ err, guildId: guild.id }, 'AutoMod log failed'),
 		);
+}
+
+// A reply that pings its author adds that user to mentions; it is not typed by the sender.
+function replyPing(message: Message): boolean {
+	const id = message.mentions.repliedUser?.id;
+	return (
+		!!id &&
+		message.mentions.users.has(id) &&
+		!message.content.includes(`<@${id}>`) &&
+		!message.content.includes(`<@!${id}>`)
+	);
 }
 
 const DELETE_FAILED = 'Could not delete the message.';

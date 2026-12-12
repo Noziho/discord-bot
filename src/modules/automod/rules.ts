@@ -83,6 +83,9 @@ export function parseWordList(input: string): string[] {
 		.split(',')
 		.map((w) => w.trim())
 		.filter((w) => w !== '');
+	if (words.some((w) => w.includes('|'))) {
+		throw new UserError('A banned word cannot contain "|".');
+	}
 	if (words.some((w) => w.length > 50)) {
 		throw new UserError('A banned word can be at most 50 characters.');
 	}

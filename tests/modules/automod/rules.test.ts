@@ -125,6 +125,9 @@ describe('parseWordList', () => {
 	it('splits, trims and drops empties', () => {
 		expect(parseWordList(' a, b ,,c ')).toEqual(['a', 'b', 'c']);
 	});
+	it('rejects words containing a pipe', () => {
+		expect(() => parseWordList('a, b|c')).toThrow('cannot contain "|"');
+	});
 	it('rejects words over 50 characters', () => {
 		expect(() => parseWordList('x'.repeat(51))).toThrow(UserError);
 	});

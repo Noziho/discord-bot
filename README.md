@@ -135,10 +135,10 @@ Les modérateurs et admins du bot lancent des tirages au sort.
 
 Les admins du bot configurent un filtrage automatique des messages avec `/automod`. Le staff (modérateurs et admins du bot, administrateurs, propriétaire) n'est jamais filtré.
 
-Filtres (tous désactivés par défaut) : `words` (mots interdits), `invites` (invitations Discord), `links` (liens hors domaines autorisés), `spam` (plus de 5 messages en 5 s), `mentions` (plus de 5 mentions), `caps` (plus de 10 lettres, dont plus de 70 % en majuscules), `repeat` (même message 3 fois en 60 s).
+Filtres (tous désactivés par défaut) : « Banned words » (mots interdits), « Discord invites » (invitations Discord), « Links » (liens hors domaines autorisés), « Spam » (plus de 5 messages en 5 s), « Mass mentions » (plus de 5 mentions), « Caps » (plus de 10 lettres, dont plus de 70 % en majuscules), « Repeated messages » (même message 3 fois en 60 s).
 
-- `/automod enable filter:<filtre>` et `disable` activent ou coupent un filtre.
-- `/automod action filter:<filtre> action:<delete|warn|timeout> [duration:<durée>]` : le message est toujours supprimé ; `warn` ajoute un avertissement (cas de modération), `timeout` met le membre en sourdine (1 minute à 28 jours). Un membre ne reçoit qu'une sanction toutes les 10 s : les messages suivants sont seulement supprimés.
+- `/automod enable` et `disable` (option `filter`, à choisir dans la liste) activent ou coupent un filtre.
+- `/automod action filter:<filtre dans la liste> action:<delete|warn|timeout> [duration:<durée>]` : le message est toujours supprimé ; `warn` ajoute un avertissement (cas de modération), `timeout` met le membre en sourdine (1 minute à 28 jours). Un membre ne reçoit qu'une sanction toutes les 10 s : les messages suivants sont seulement supprimés.
 - `/automod words add|remove|list` gère les mots interdits ; `/automod links allow|remove|list` gère les domaines autorisés (sous-domaines inclus).
 - `/automod exempt add|remove` exempte un rôle, un salon ou une catégorie ; `/automod view` affiche la configuration.
 
