@@ -1,8 +1,10 @@
 import {
 	type ButtonInteraction,
+	type GuildMember,
 	MessageFlags,
 	type ModalSubmitInteraction,
 } from 'discord.js';
+import { apiCode } from '../../core/api-errors.js';
 import { assignableIn } from '../../core/assignable-roles.js';
 import { successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
@@ -62,11 +64,16 @@ async function giveRole(
 	const noRole =
 		"The role could not be given: it no longer exists or I can't give it.";
 	try {
-		const member = await i.guild.members
-			.fetch(submission.userId)
-			.catch(() => null);
-		if (!member) {
-			notes.push(noMember);
+		let member: GuildMember;
+		try {
+			member = await i.guild.members.fetch(submission.userId);
+		} catch (err) {
+			if (apiCode(err) === 10007) {
+				notes.push(noMember);
+			} else {
+				ctx.logger.warn({ err }, 'could not fetch the applicant member');
+				notes.push("I couldn't check the member, so the role was not given.");
+			}
 			return;
 		}
 		const me = i.guild.members.me ?? (await i.guild.members.fetchMe());
@@ -91,7 +98,9 @@ export async function decide(
 	if (!isStaff(i, ctx)) throw new UserError(STAFF_ONLY);
 	await i.deferReply({ flags: MessageFlags.Ephemeral });
 	const submission = getSubmission(ctx.db, i.guildId, submissionId);
-	if (!submission) throw new UserError(GONE);
+	if (!submission || (i.message && submission.messageId !== i.message.id)) {
+		throw new UserError(GONE);
+	}
 	const status = kind === 'accept' ? 'accepted' : 'rejected';
 	const reason = i.fields.getTextInputValue('reason').trim() || null;
 	if (
