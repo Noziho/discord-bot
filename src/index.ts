@@ -16,6 +16,8 @@ process.on('uncaughtException', (err) => {
 	logger.error({ err }, 'Uncaught exception');
 });
 
+let shuttingDown = false;
+
 try {
 	const env = loadEnv();
 	const db = createDb(env.DATABASE_PATH);
@@ -45,12 +47,16 @@ try {
 	});
 	for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 		process.on(signal, () => {
+			shuttingDown = true;
 			void shutdown(signal);
 		});
 	}
 
 	await client.login(env.DISCORD_TOKEN);
 } catch (err) {
-	logger.fatal({ err }, 'Startup failed');
-	process.exit(1);
+	// Ctrl+C during login: the shutdown already in progress exits the process.
+	if (!shuttingDown) {
+		logger.fatal({ err }, 'Startup failed');
+		process.exit(1);
+	}
 }

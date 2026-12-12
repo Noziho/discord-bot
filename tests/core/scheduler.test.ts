@@ -128,7 +128,7 @@ describe('scheduler', () => {
 		s.start(1000);
 		s.start(1000);
 		await vi.advanceTimersByTimeAsync(1000);
-		s.stop();
+		await s.stop();
 		expect(handler).toHaveBeenCalledTimes(1);
 		s.schedule('t', 'g1', new Date(Date.now() - 1000), {});
 		await vi.advanceTimersByTimeAsync(5000);
@@ -155,6 +155,60 @@ describe('scheduler', () => {
 		);
 		await s.tick(at(10));
 		expect(stuck).toHaveBeenCalledTimes(1);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it('a handler that throws synchronously is logged and marked done', async () => {
+		const { logger, spy } = makeLogger();
+		const s = createScheduler(db, logger);
+		const bad = vi.fn(() => {
+			throw new Error('sync');
+		});
+		s.on('t', bad);
+		s.schedule('t', 'g1', at(-1), {});
+		await s.tick(T0);
+		await s.tick(at(10));
+		expect(bad).toHaveBeenCalledTimes(1);
+		expect(spy.error).toHaveBeenCalledWith(
+			expect.objectContaining({ type: 't' }),
+			'Scheduled task handler failed',
+		);
+	});
+
+	it('stop gives up waiting for a stuck task after the grace period', async () => {
+		vi.useFakeTimers();
+		const { logger, spy } = makeLogger();
+		const s = createScheduler(db, logger, { stopGraceMs: 2000 });
+		s.on('t', () => new Promise<void>(() => {}));
+		s.schedule('t', 'g1', at(-1), {});
+		void s.tick(T0);
+		let stopped = false;
+		void s.stop().then(() => {
+			stopped = true;
+		});
+		await vi.advanceTimersByTimeAsync(1999);
+		expect(stopped).toBe(false);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(stopped).toBe(true);
+		expect(spy.warn).toHaveBeenCalledWith(
+			{ graceMs: 2000 },
+			'Scheduler stopped while a task was still running',
+		);
+	});
+
+	it('can be started again after stop', async () => {
+		vi.useFakeTimers();
+		const { logger } = makeLogger();
+		const s = createScheduler(db, logger);
+		const handler = vi.fn().mockResolvedValue(undefined);
+		s.on('t', handler);
+		s.start(1000);
+		await s.stop();
+		s.schedule('t', 'g1', new Date(Date.now() - 1000), {});
+		s.start(1000);
+		await vi.advanceTimersByTimeAsync(1000);
+		await s.stop();
+		expect(handler).toHaveBeenCalledTimes(1);
 	});
 
 	it('a timed-out handler that rejects later causes no unhandled rejection', async () => {

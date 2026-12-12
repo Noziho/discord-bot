@@ -13,6 +13,8 @@ export type SchedulerOptions = {
 	retentionMs?: number;
 	/** Minimum delay between two clean-ups of finished tasks. */
 	pruneEveryMs?: number;
+	/** stop() waits at most this long for the task in progress. */
+	stopGraceMs?: number;
 };
 
 const TIMED_OUT = Symbol('timed out');
@@ -25,6 +27,7 @@ export function createScheduler(
 	const taskTimeoutMs = options.taskTimeoutMs ?? 60_000;
 	const retentionMs = options.retentionMs ?? 7 * 24 * 60 * 60 * 1000;
 	const pruneEveryMs = options.pruneEveryMs ?? 60 * 60 * 1000;
+	const stopGraceMs = options.stopGraceMs ?? 5_000;
 	const handlers = new Map<string, Handler>();
 	const warnedTypes = new Set<string>();
 	let timer: NodeJS.Timeout | undefined;
@@ -100,17 +103,30 @@ export function createScheduler(
 				continue;
 			}
 			try {
-				const outcome = await runWithTimeout(
+				const run = Promise.resolve(
 					handler({
 						id: task.id,
 						guildId: task.guildId,
 						payload: JSON.parse(task.payload),
 					}),
 				);
+				const outcome = await runWithTimeout(run);
 				if (outcome === TIMED_OUT) {
 					logger.error(
 						{ taskId: task.id, type: task.type, timeoutMs: taskTimeoutMs },
 						'Scheduled task timed out and was abandoned',
+					);
+					run.then(
+						() =>
+							logger.warn(
+								{ taskId: task.id, type: task.type },
+								'Abandoned scheduled task finished late',
+							),
+						(err) =>
+							logger.warn(
+								{ err, taskId: task.id, type: task.type },
+								'Abandoned scheduled task failed late',
+							),
 					);
 				}
 			} catch (err) {
@@ -150,6 +166,7 @@ export function createScheduler(
 		tick,
 		start(intervalMs = 15_000) {
 			if (timer) return;
+			stopping = false;
 			timer = setInterval(() => {
 				tick().catch((err) => logger.error({ err }, 'Scheduler tick failed'));
 			}, intervalMs);
@@ -158,7 +175,22 @@ export function createScheduler(
 			stopping = true;
 			if (timer) clearInterval(timer);
 			timer = undefined;
-			await current;
+			if (!current) return;
+			let grace: NodeJS.Timeout | undefined;
+			const graceOver = new Promise<void>((resolve) => {
+				grace = setTimeout(() => {
+					logger.warn(
+						{ graceMs: stopGraceMs },
+						'Scheduler stopped while a task was still running',
+					);
+					resolve();
+				}, stopGraceMs);
+			});
+			try {
+				await Promise.race([current, graceOver]);
+			} finally {
+				clearTimeout(grace);
+			}
 		},
 	};
 }

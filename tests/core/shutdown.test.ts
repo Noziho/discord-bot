@@ -13,6 +13,7 @@ afterEach(() => {
 
 describe('createShutdown', () => {
 	it('runs every step in order, then exits with 0', async () => {
+		vi.useFakeTimers();
 		const { logger } = makeLogger();
 		const order: string[] = [];
 		const exit = vi.fn();
@@ -27,6 +28,7 @@ describe('createShutdown', () => {
 		await shutdown('SIGINT');
 		expect(order).toEqual(['a', 'b']);
 		expect(exit).toHaveBeenCalledWith(0);
+		expect(vi.getTimerCount()).toBe(0);
 	});
 
 	it('a failing step is logged and the next steps still run', async () => {
@@ -81,6 +83,7 @@ describe('createShutdown', () => {
 		});
 		void shutdown('SIGINT');
 		await vi.advanceTimersByTimeAsync(500);
+		expect(exit).toHaveBeenCalledTimes(1);
 		expect(exit).toHaveBeenCalledWith(1);
 	});
 });
