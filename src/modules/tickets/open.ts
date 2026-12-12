@@ -111,13 +111,12 @@ export async function refreshPanels(
 	}
 }
 
-export async function openTicket(
+async function runOpenTicket(
 	i: ButtonInteraction | StringSelectMenuInteraction,
 	ctx: BotContext,
 	categoryId: number,
 ): Promise<void> {
 	const guild = i.guild;
-	await i.deferReply({ flags: MessageFlags.Ephemeral });
 	const category = guild ? getCategory(ctx.db, guild.id, categoryId) : null;
 	if (!guild || !category) {
 		throw new UserError('This ticket category no longer exists.');
@@ -161,88 +160,96 @@ export async function openTicket(
 		);
 	}
 	const ticket = reserved.ticket;
+	let channel: Awaited<ReturnType<Guild['channels']['create']>>;
 	try {
-		let channel: Awaited<ReturnType<Guild['channels']['create']>>;
-		try {
-			channel = await guild.channels.create({
-				name: ticketChannelName(ticket.number),
-				type: ChannelType.GuildText,
-				parent,
-				permissionOverwrites: ticketOverwrites({
-					guildId: guild.id,
-					ownerId,
-					botId: me.id,
-					roleIds: accessRoleIds,
-				}),
-			});
-		} catch (err) {
-			deleteTicket(ctx.db, ticket.id);
-			const message = channelCreateErrorMessage(apiCode(err));
-			if (message) throw new UserError(message);
-			return mapApiError(err);
-		}
-		let attached = false;
-		try {
-			attached = attachChannel(ctx.db, ticket.id, channel.id);
-		} catch (err) {
-			ctx.logger.warn({ err, ticketId: ticket.id }, 'could not attach channel');
-		}
-		if (!attached) {
-			// Purged reservation or failed write: undo everything.
-			deleteTicket(ctx.db, ticket.id);
-			await channel.delete().catch(() => undefined);
-			throw new UserError(
-				'Something went wrong while opening your ticket. Please try again.',
-			);
-		}
-		try {
-			const embed: APIEmbed = new EmbedBuilder()
-				.setColor(COLORS.info)
-				.setDescription(renderTicketMessage(category.welcomeMessage, ownerId))
-				.toJSON();
-			await channel.send({
-				content: [
-					`<@${ownerId}>`,
-					...staffRoleIds.map((id) => `<@&${id}>`),
-				].join(' '),
-				embeds: [embed],
-				components: [
-					new ActionRowBuilder<ButtonBuilder>().addComponents(
-						new ButtonBuilder()
-							.setCustomId(`ticket:claim:${ticket.id}`)
-							.setLabel('Claim')
-							.setStyle(ButtonStyle.Secondary),
-						new ButtonBuilder()
-							.setCustomId(`ticket:close:${ticket.id}`)
-							.setLabel('Close')
-							.setStyle(ButtonStyle.Danger),
-					),
-				],
-				allowedMentions: { users: [ownerId], roles: staffRoleIds },
-			});
-		} catch (err) {
-			deleteTicket(ctx.db, ticket.id);
-			await channel.delete().catch(() => undefined);
-			return mapApiError(err);
-		}
-		await i.editReply({
-			embeds: [successEmbed(`Your ticket is open: <#${channel.id}>.`)],
-			allowedMentions: { parse: [] },
+		channel = await guild.channels.create({
+			name: ticketChannelName(ticket.number),
+			type: ChannelType.GuildText,
+			parent,
+			permissionOverwrites: ticketOverwrites({
+				guildId: guild.id,
+				ownerId,
+				botId: me.id,
+				roleIds: accessRoleIds,
+			}),
 		});
+	} catch (err) {
+		deleteTicket(ctx.db, ticket.id);
+		const message = channelCreateErrorMessage(apiCode(err));
+		if (message) throw new UserError(message);
+		return mapApiError(err);
+	}
+	let attached = false;
+	try {
+		attached = attachChannel(ctx.db, ticket.id, channel.id);
+	} catch (err) {
+		ctx.logger.warn({ err, ticketId: ticket.id }, 'could not attach channel');
+	}
+	if (!attached) {
+		// Purged reservation or failed write: undo everything.
+		deleteTicket(ctx.db, ticket.id);
+		await channel.delete().catch(() => undefined);
+		throw new UserError(
+			'Something went wrong while opening your ticket. Please try again.',
+		);
+	}
+	try {
+		const embed: APIEmbed = new EmbedBuilder()
+			.setColor(COLORS.info)
+			.setDescription(renderTicketMessage(category.welcomeMessage, ownerId))
+			.toJSON();
+		await channel.send({
+			content: [`<@${ownerId}>`, ...staffRoleIds.map((id) => `<@&${id}>`)].join(
+				' ',
+			),
+			embeds: [embed],
+			components: [
+				new ActionRowBuilder<ButtonBuilder>().addComponents(
+					new ButtonBuilder()
+						.setCustomId(`ticket:claim:${ticket.id}`)
+						.setLabel('Claim')
+						.setStyle(ButtonStyle.Secondary),
+					new ButtonBuilder()
+						.setCustomId(`ticket:close:${ticket.id}`)
+						.setLabel('Close')
+						.setStyle(ButtonStyle.Danger),
+				),
+			],
+			allowedMentions: { users: [ownerId], roles: staffRoleIds },
+		});
+	} catch (err) {
+		deleteTicket(ctx.db, ticket.id);
+		await channel.delete().catch(() => undefined);
+		return mapApiError(err);
+	}
+	await i.editReply({
+		embeds: [successEmbed(`Your ticket is open: <#${channel.id}>.`)],
+		allowedMentions: { parse: [] },
+	});
+}
+
+export async function openTicket(
+	i: ButtonInteraction | StringSelectMenuInteraction,
+	ctx: BotContext,
+	categoryId: number,
+): Promise<void> {
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
+	try {
+		await runOpenTicket(i, ctx, categoryId);
 	} finally {
-		if (i.isStringSelectMenu()) {
+		if (i.isStringSelectMenu() && i.guild) {
 			// Reset the selection so the same category can be picked again.
 			try {
 				await i.message.edit({
 					...panelMessage(
 						i.message.embeds[0]?.title ?? 'Support',
-						listCategories(ctx.db, guild.id),
+						listCategories(ctx.db, i.guild.id),
 					),
 					allowedMentions: { parse: [] },
 				});
 			} catch (err) {
 				ctx.logger.warn(
-					{ err, guildId: guild.id },
+					{ err, guildId: i.guild.id },
 					'could not reset ticket menu',
 				);
 			}
