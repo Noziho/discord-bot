@@ -1,3 +1,4 @@
+import { createCooldown } from '../../core/cooldown.js';
 import { parseEmojiInput } from '../../core/emoji.js';
 import { type AutomationTrigger, automationTriggers } from '../../db/schema.js';
 
@@ -23,6 +24,16 @@ export type Action =
 export const MAX_CONDITIONS = 3;
 export const MAX_ACTIONS = 3;
 export const RUN_GATE_MS = 5_000;
+
+/** One run per automation and member every RUN_GATE_MS, so rules cannot loop. */
+export function createRunGate(): {
+	tryRun(automationId: number, userId: string, now: number): boolean;
+} {
+	const cd = createCooldown(RUN_GATE_MS);
+	return {
+		tryRun: (id, userId, now) => cd.tryConsume(`${id}:${userId}`, now).ok,
+	};
+}
 
 export function conditionAllowed(
 	trigger: Trigger,

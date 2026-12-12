@@ -48,6 +48,7 @@ describe('allModules', () => {
 				'voice',
 				'counter',
 				'autoresponse',
+				'automation',
 			].sort(),
 		);
 		for (const c of json) expect(c.default_member_permissions).toBeUndefined();
@@ -55,7 +56,7 @@ describe('allModules', () => {
 
 	it('every slash command access matches COMMAND_ACCESS', () => {
 		const slash = allModules.flatMap((m) => m.commands ?? []);
-		expect(slash).toHaveLength(36);
+		expect(slash).toHaveLength(37);
 		for (const c of slash) {
 			expect(c.access).toEqual(COMMAND_ACCESS[c.data.name]);
 		}
@@ -113,6 +114,13 @@ describe('allModules', () => {
 
 	it('gives /autoresponse admin access', () => {
 		expect(COMMAND_ACCESS.autoresponse).toEqual({
+			level: 'admin',
+			native: PermissionFlagsBits.ManageGuild,
+		});
+	});
+
+	it('gives /automation admin access', () => {
+		expect(COMMAND_ACCESS.automation).toEqual({
 			level: 'admin',
 			native: PermissionFlagsBits.ManageGuild,
 		});

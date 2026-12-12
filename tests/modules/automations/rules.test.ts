@@ -5,9 +5,11 @@ import {
 	type Condition,
 	conditionAllowed,
 	conditionsMet,
+	createRunGate,
 	type Facts,
 	parseActions,
 	parseConditions,
+	RUN_GATE_MS,
 	TRIGGERS,
 } from '../../../src/modules/automations/rules.js';
 
@@ -124,5 +126,21 @@ describe('parsers', () => {
 			{ type: 'delete' },
 			{ type: 'timeout', seconds: 60 },
 		]);
+	});
+});
+
+describe('createRunGate', () => {
+	it('allows one run per automation and member every 5 s', () => {
+		const g = createRunGate();
+		expect(g.tryRun(1, 'u1', 0)).toBe(true);
+		expect(g.tryRun(1, 'u1', RUN_GATE_MS - 1)).toBe(false);
+		expect(g.tryRun(1, 'u1', RUN_GATE_MS)).toBe(true);
+	});
+
+	it('keeps other automations and members independent', () => {
+		const g = createRunGate();
+		expect(g.tryRun(1, 'u1', 0)).toBe(true);
+		expect(g.tryRun(2, 'u1', 0)).toBe(true);
+		expect(g.tryRun(1, 'u2', 0)).toBe(true);
 	});
 });
