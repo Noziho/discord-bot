@@ -17,6 +17,7 @@ export type TranscriptMeta = {
 	number: number;
 	categoryName: string;
 	ownerTag: string;
+	reason?: string | null;
 	openedAt: Date;
 	closedAt: Date;
 	closedByTag: string;
@@ -99,7 +100,7 @@ export function renderTranscript(
 Server: ${e(meta.guildName)}<br>
 Category: ${e(meta.categoryName)}<br>
 Opened by: ${e(meta.ownerTag)}<br>
-Claimed by: ${meta.claimedByTag ? e(meta.claimedByTag) : 'Unclaimed'}<br>
+${meta.reason ? `Reason: ${e(meta.reason)}<br>\n` : ''}Claimed by: ${meta.claimedByTag ? e(meta.claimedByTag) : 'Unclaimed'}<br>
 Opened: ${formatDate(meta.openedAt)}<br>
 Closed: ${formatDate(meta.closedAt)} by ${e(meta.closedByTag)}<br>
 Messages: ${messages.length}

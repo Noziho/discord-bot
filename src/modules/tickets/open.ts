@@ -8,8 +8,12 @@ import {
 	EmbedBuilder,
 	type Guild,
 	MessageFlags,
+	ModalBuilder,
+	type ModalSubmitInteraction,
 	StringSelectMenuBuilder,
 	type StringSelectMenuInteraction,
+	TextInputBuilder,
+	TextInputStyle,
 } from 'discord.js';
 import { apiCode, mapApiError } from '../../core/api-errors.js';
 import { COLORS, successEmbed } from '../../core/embeds.js';
@@ -111,10 +115,29 @@ export async function refreshPanels(
 	}
 }
 
+export const TICKET_REASON_MAX = 500;
+
+export function reasonModal(categoryId: number): ModalBuilder {
+	return new ModalBuilder()
+		.setCustomId(`ticket:reason:${categoryId}`)
+		.setTitle('Open a ticket')
+		.addComponents(
+			new ActionRowBuilder<TextInputBuilder>().addComponents(
+				new TextInputBuilder()
+					.setCustomId('reason')
+					.setLabel('Reason')
+					.setStyle(TextInputStyle.Paragraph)
+					.setRequired(true)
+					.setMaxLength(TICKET_REASON_MAX),
+			),
+		);
+}
+
 async function runOpenTicket(
-	i: ButtonInteraction | StringSelectMenuInteraction,
+	i: ModalSubmitInteraction,
 	ctx: BotContext,
 	categoryId: number,
+	reason: string,
 ): Promise<void> {
 	const guild = i.guild;
 	const category = guild ? getCategory(ctx.db, guild.id, categoryId) : null;
@@ -140,7 +163,13 @@ async function runOpenTicket(
 		category.parentId && guild.channels.cache.has(category.parentId)
 			? category.parentId
 			: undefined;
-	const input = { guildId: guild.id, ownerId, categoryId: category.id };
+	const input = {
+		guildId: guild.id,
+		ownerId,
+		categoryId: category.id,
+		ownerTag: i.user.tag,
+		reason,
+	};
 	let reserved = reserveTicket(ctx.db, input);
 	if (
 		!reserved.ok &&
@@ -197,6 +226,7 @@ async function runOpenTicket(
 		const embed: APIEmbed = new EmbedBuilder()
 			.setColor(COLORS.info)
 			.setDescription(renderTicketMessage(category.welcomeMessage, ownerId))
+			.addFields({ name: 'Reason', value: reason })
 			.toJSON();
 		await channel.send({
 			content: [`<@${ownerId}>`, ...staffRoleIds.map((id) => `<@&${id}>`)].join(
@@ -229,30 +259,38 @@ async function runOpenTicket(
 }
 
 export async function openTicket(
-	i: ButtonInteraction | StringSelectMenuInteraction,
+	i: ModalSubmitInteraction,
 	ctx: BotContext,
 	categoryId: number,
 ): Promise<void> {
 	await i.deferReply({ flags: MessageFlags.Ephemeral });
-	try {
-		await runOpenTicket(i, ctx, categoryId);
-	} finally {
-		if (i.isStringSelectMenu() && i.guild) {
-			// Reset the selection so the same category can be picked again.
-			try {
-				await i.message.edit({
-					...panelMessage(
-						i.message.embeds[0]?.title ?? 'Support',
-						listCategories(ctx.db, i.guild.id),
-					),
-					allowedMentions: { parse: [] },
-				});
-			} catch (err) {
-				ctx.logger.warn(
-					{ err, guildId: i.guild.id },
-					'could not reset ticket menu',
-				);
-			}
+	const reason = i.fields.getTextInputValue('reason').trim();
+	if (!reason) throw new UserError('Please give a reason for your ticket.');
+	await runOpenTicket(i, ctx, categoryId, reason);
+}
+
+/** Asks for the reason; the ticket opens when the form is sent. */
+export async function askReason(
+	i: ButtonInteraction | StringSelectMenuInteraction,
+	ctx: BotContext,
+	categoryId: number,
+): Promise<void> {
+	await i.showModal(reasonModal(categoryId));
+	if (i.isStringSelectMenu() && i.guild) {
+		// Reset the selection so the same category can be picked again.
+		try {
+			await i.message.edit({
+				...panelMessage(
+					i.message.embeds[0]?.title ?? 'Support',
+					listCategories(ctx.db, i.guild.id),
+				),
+				allowedMentions: { parse: [] },
+			});
+		} catch (err) {
+			ctx.logger.warn(
+				{ err, guildId: i.guild.id },
+				'could not reset ticket menu',
+			);
 		}
 	}
 }

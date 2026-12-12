@@ -39,6 +39,13 @@ describe('escapeHtml', () => {
 });
 
 describe('renderTranscript', () => {
+	it('shows the escaped reason only when there is one', () => {
+		expect(renderTranscript({ ...meta, reason: '<b>help</b>' }, [])).toContain(
+			'Reason: &lt;b&gt;help&lt;/b&gt;<br>',
+		);
+		expect(renderTranscript(meta, [])).not.toContain('Reason:');
+	});
+
 	it('escapes script content and emits no script tag', () => {
 		const html = renderTranscript(meta, [
 			msg({ content: '<script>alert(1)</script>' }),

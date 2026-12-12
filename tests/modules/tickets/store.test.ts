@@ -48,6 +48,22 @@ function reserve(guildId: string, ownerId: string, categoryId: number) {
 	return r.ticket;
 }
 
+describe('reserveTicket details', () => {
+	it('stores the owner tag and reason given at opening', () => {
+		const c = cat('g', 'Support');
+		const r = reserveTicket(db, {
+			guildId: 'g',
+			ownerId: 'u',
+			categoryId: c.id,
+			ownerTag: 'alice',
+			reason: 'Lost my items',
+		});
+		if (!r.ok) throw new Error('expected ok');
+		expect(r.ticket.ownerTag).toBe('alice');
+		expect(r.ticket.reason).toBe('Lost my items');
+	});
+});
+
 describe('config', () => {
 	it('returns defaults then the stored channel', () => {
 		expect(getTicketConfig(db, 'g')).toEqual({

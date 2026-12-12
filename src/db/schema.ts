@@ -292,6 +292,8 @@ export const ticket = sqliteTable(
 		ownerId: text('owner_id').notNull(),
 		categoryId: integer('category_id').notNull(),
 		claimedBy: text('claimed_by'),
+		ownerTag: text('owner_tag'),
+		reason: text('reason'),
 		status: text('status', { enum: ticketStatuses }).notNull().default('open'),
 		closingAt: integer('closing_at', { mode: 'timestamp' }),
 		createdAt: integer('created_at', { mode: 'timestamp' })

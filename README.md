@@ -103,9 +103,11 @@ Les membres ouvrent un ticket (un salon privé) depuis un panneau ; le staff le 
 2. Choisis le salon des transcriptions : `/tickets transcripts channel:<salon>` (le bot doit pouvoir y voir, écrire et joindre des fichiers).
 3. Poste un panneau : `/tickets panel create channel:<salon>`. Une seule catégorie donne un bouton, plusieurs donnent un menu. `/tickets settings` résume la configuration.
 
+Pour ouvrir un ticket, le membre remplit un petit formulaire avec la raison (500 caractères max). La raison s'affiche dans le ticket ; à la fermeture, le salon des transcriptions reçoit le pseudo de l'auteur au moment de l'ouverture, la date et l'heure d'ouverture et de fermeture, et la raison.
+
 Qui est staff : les membres qui ont un des rôles staff de la catégorie du ticket, plus les modérateurs et admins du bot (rôles `/config`, Administrateur, propriétaire du serveur).
 
-Dans un ticket : le bouton « Claim » prend le ticket en charge (staff), « Close » demande une confirmation (auteur ou staff). `/ticket add|remove|rename|close` fait de même au clavier (ajout et retrait de membres, renommage, fermeture). À la fermeture, la transcription est envoyée dans le salon des transcriptions et en message privé à l'auteur, puis le salon est supprimé 10 secondes après.
+Dans un ticket : le bouton « Claim » prend le ticket en charge (staff), « Close » demande une confirmation (auteur ou staff). `/ticket add|remove|rename|close` fait de même au clavier (ajout et retrait de membres, renommage, fermeture). À la fermeture, la transcription est envoyée dans le salon des transcriptions (s'il est configuré), puis le salon est supprimé 10 secondes après.
 
 Numérotation : les salons s'appellent `ticket-0001`, `ticket-0002`, etc. ; le numéro augmente par serveur. Chaque personne n'a qu'un seul ticket ouvert à la fois par serveur, toutes catégories confondues.
 

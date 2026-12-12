@@ -295,7 +295,13 @@ export function removePanelByMessage(db: Db, messageId: string): boolean {
 // One synchronous transaction: the check, counter bump and insert cannot interleave.
 export function reserveTicket(
 	db: Db,
-	input: { guildId: string; ownerId: string; categoryId: number },
+	input: {
+		guildId: string;
+		ownerId: string;
+		categoryId: number;
+		ownerTag?: string;
+		reason?: string;
+	},
 	now: Date = new Date(),
 ): { ok: true; ticket: Ticket } | { ok: false; existing: Ticket } {
 	return db.transaction((tx) => {
@@ -340,6 +346,8 @@ export function reserveTicket(
 				number: cfg.counter,
 				ownerId: input.ownerId,
 				categoryId: input.categoryId,
+				ownerTag: input.ownerTag ?? null,
+				reason: input.reason ?? null,
 				status: 'open',
 			})
 			.returning()

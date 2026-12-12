@@ -7,11 +7,13 @@ import {
 	ChannelType,
 	type ChatInputCommandInteraction,
 	EmbedBuilder,
+	escapeMarkdown,
 	type Guild,
 	type GuildTextBasedChannel,
 	MessageFlags,
 	OverwriteType,
 	PermissionsBitField,
+	time,
 } from 'discord.js';
 import { apiCode, mapApiError } from '../../core/api-errors.js';
 import { COLORS, successEmbed } from '../../core/embeds.js';
@@ -168,6 +170,8 @@ async function sendTranscript(
 	category: TicketCategory | null,
 	closedAt: Date,
 ): Promise<void> {
+	const { transcriptChannelId } = getTicketConfig(ctx.db, guild.id);
+	if (!transcriptChannelId) return;
 	const padded = padTicketNumber(ticket.number);
 	let messageCount = 0;
 	let file: AttachmentBuilder | null = null;
@@ -182,7 +186,8 @@ async function sendTranscript(
 				channelName: channel.name,
 				number: ticket.number,
 				categoryName: category?.name ?? 'Deleted category',
-				ownerTag: await tagOf(ctx, ticket.ownerId),
+				ownerTag: ticket.ownerTag ?? (await tagOf(ctx, ticket.ownerId)),
+				reason: ticket.reason,
 				openedAt: ticket.createdAt,
 				closedAt,
 				closedByTag: i.user.tag,
@@ -203,62 +208,51 @@ async function sendTranscript(
 	}
 	const files = file ? [file] : [];
 
-	const { transcriptChannelId } = getTicketConfig(ctx.db, guild.id);
-	if (transcriptChannelId) {
-		try {
-			const target = await guild.channels.fetch(transcriptChannelId);
-			if (!target?.isTextBased()) throw new Error('not a text channel');
-			const embed = new EmbedBuilder()
-				.setColor(COLORS.info)
-				.setTitle(`Ticket #${padded} closed`)
-				.addFields(
-					{ name: 'Owner', value: `<@${ticket.ownerId}>`, inline: true },
-					{
-						name: 'Category',
-						value: category?.name ?? 'Deleted category',
-						inline: true,
-					},
-					{
-						name: 'Claimed by',
-						value: ticket.claimedBy ? `<@${ticket.claimedBy}>` : 'Unclaimed',
-						inline: true,
-					},
-					{ name: 'Closed by', value: `<@${i.user.id}>`, inline: true },
-					{
-						name: 'Messages',
-						value: failed ? 'unavailable' : String(messageCount),
-						inline: true,
-					},
-				);
-			if (tooLarge)
-				embed.setFooter({ text: 'The transcript was too large to attach.' });
-			await target.send({
-				embeds: [embed],
-				files,
-				allowedMentions: { parse: [] },
-			});
-		} catch (err) {
-			ctx.logger.warn(
-				{ err, ticketId: ticket.id },
-				'could not send transcript to the transcripts channel',
-			);
-		}
-	}
-
 	try {
-		const owner = await ctx.client.users.fetch(ticket.ownerId);
-		const note = `Here is the transcript of your ticket #${padded} in ${guild.name}.`;
-		await owner.send({
-			content: tooLarge
-				? `${note}\nThe transcript was too large to attach.`
-				: note,
+		const target = await guild.channels.fetch(transcriptChannelId);
+		if (!target?.isTextBased()) throw new Error('not a text channel');
+		const embed = new EmbedBuilder()
+			.setColor(COLORS.info)
+			.setTitle(`Ticket #${padded} closed`)
+			.addFields(
+				{
+					name: 'Owner',
+					value: ticket.ownerTag
+						? `<@${ticket.ownerId}> (${escapeMarkdown(ticket.ownerTag)})`
+						: `<@${ticket.ownerId}>`,
+					inline: true,
+				},
+				{
+					name: 'Category',
+					value: category?.name ?? 'Deleted category',
+					inline: true,
+				},
+				{
+					name: 'Claimed by',
+					value: ticket.claimedBy ? `<@${ticket.claimedBy}>` : 'Unclaimed',
+					inline: true,
+				},
+				{ name: 'Closed by', value: `<@${i.user.id}>`, inline: true },
+				{ name: 'Opened', value: time(ticket.createdAt, 'f'), inline: true },
+				{ name: 'Closed', value: time(closedAt, 'f'), inline: true },
+				{
+					name: 'Messages',
+					value: failed ? 'unavailable' : String(messageCount),
+					inline: true,
+				},
+				{ name: 'Reason', value: ticket.reason ?? 'Not given' },
+			);
+		if (tooLarge)
+			embed.setFooter({ text: 'The transcript was too large to attach.' });
+		await target.send({
+			embeds: [embed],
 			files,
 			allowedMentions: { parse: [] },
 		});
 	} catch (err) {
 		ctx.logger.warn(
 			{ err, ticketId: ticket.id },
-			'could not DM the transcript',
+			'could not send transcript to the transcripts channel',
 		);
 	}
 }
