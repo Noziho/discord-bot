@@ -43,6 +43,9 @@ describe('findBannedWord', () => {
 		expect(findBannedWord('class', ['ass'])).toBeNull();
 		expect(findBannedWord('ASS', ['ass'])).toBe('ass');
 	});
+	it('matches after an apostrophe', () => {
+		expect(findBannedWord("l'ass", ['ass'])).toBe('ass');
+	});
 	it('treats metacharacters literally', () => {
 		expect(findBannedWord('a.b', ['a.b'])).toBe('a.b');
 		expect(findBannedWord('axb', ['a.b'])).toBeNull();
@@ -56,6 +59,35 @@ describe('hasInvite', () => {
 		expect(hasInvite('https://discord.com/invite/abc')).toBe(true);
 		expect(hasInvite('discordapp.com/invite/abc')).toBe(true);
 		expect(hasInvite('discord.com/channels/1/2')).toBe(false);
+	});
+});
+
+describe('findBlockedLink edge cases', () => {
+	it('ignores trailing punctuation and markdown around the host', () => {
+		for (const text of [
+			'see https://youtube.com.',
+			'(https://youtube.com)',
+			'`https://youtube.com`',
+			'https://youtube.com,',
+			'||https://youtube.com||',
+		]) {
+			expect(findBlockedLink(text, ['youtube.com'])).toBeNull();
+		}
+	});
+	it('ends the host at a backslash', () => {
+		expect(
+			findBlockedLink('https://evil.com\\@youtube.com', ['youtube.com']),
+		).toBe('evil.com');
+	});
+	it('does not let a fake invite path hide a link', () => {
+		expect(findBlockedLink('https://evil.com/discord.gg/x', [])).toBe(
+			'evil.com',
+		);
+	});
+	it('skips real invite URLs, case-insensitively', () => {
+		expect(findBlockedLink('HTTPS://DISCORD.GG/X', [])).toBeNull();
+		expect(findBlockedLink('https://www.discord.com/invite/x', [])).toBeNull();
+		expect(hasInvite('HTTPS://DISCORD.GG/X')).toBe(true);
 	});
 });
 
@@ -133,6 +165,14 @@ describe('activity tracker', () => {
 		t.record('k', 'hi', 1000);
 		expect(t.record('k', 'hi', 61_001).repeat).toBe(false);
 	});
+	it('drops idle keys of other members', () => {
+		const t = createActivityTracker();
+		t.record('a', 'x', 0);
+		t.record('b', 'x', 30_000);
+		expect(t.size()).toBe(2);
+		t.record('b', 'y', 61_000);
+		expect(t.size()).toBe(1);
+	});
 	it('never repeats on empty text and isolates keys', () => {
 		const t = createActivityTracker();
 		for (let i = 0; i < 4; i++)
@@ -161,6 +201,11 @@ describe('detect', () => {
 		expect(detect(s, f, { spam: true, repeat: true })).toBe('spam');
 		expect(detect(s, f, { spam: false, repeat: true })).toBe('repeat');
 		expect(detect(s, f, null)).toBeNull();
+	});
+	it('puts mentions before spam', () => {
+		const s = settings(['spam', 'mentions']);
+		const f = { content: 'x', mentionCount: 9 };
+		expect(detect(s, f, { spam: true, repeat: false })).toBe('mentions');
 	});
 	it('triggers mentions above 5', () => {
 		const s = settings(['mentions']);

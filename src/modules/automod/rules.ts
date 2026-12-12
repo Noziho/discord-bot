@@ -4,8 +4,7 @@ import { formatDuration } from '../../core/duration.js';
 import { COLORS } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import { truncate } from '../../core/text.js';
-import type { AutomodSettings } from './store.js';
-import { type AutomodAction, type AutomodFilter, FILTERS } from './store.js';
+import type { AutomodAction, AutomodFilter, AutomodSettings } from './store.js';
 
 export const FILTER_LABELS: Record<AutomodFilter, string> = {
 	words: 'Banned words',
@@ -51,12 +50,16 @@ export function findBlockedLink(
 	content: string,
 	allowedDomains: string[],
 ): string | null {
-	for (const m of content.matchAll(/https?:\/\/([^\s/?#<>]+)[^\s<>]*/gi)) {
-		if (hasInvite(m[0])) continue;
-		const host = (m[1] as string)
-			.replace(/^.*@/, '')
-			.replace(/:\d*$/, '')
-			.toLowerCase();
+	const urls =
+		/https?:\/\/(?:[^\s/?#@\\]*@)?([\p{L}\p{N}.-]+)(?::\d*)?([^\s<>]*)/giu;
+	for (const m of content.matchAll(urls)) {
+		const host = (m[1] as string).replace(/^\.+|\.+$/g, '').toLowerCase();
+		const path = (m[2] as string).toLowerCase();
+		const isInvite =
+			host === 'discord.gg' ||
+			(/^(?:www\.)?discord(?:app)?\.com$/.test(host) &&
+				path.startsWith('/invite/'));
+		if (isInvite) continue;
 		if (!allowedDomains.some((d) => host === d || host.endsWith(`.${d}`))) {
 			return host;
 		}
@@ -99,10 +102,16 @@ export function isCaps(content: string): boolean {
 
 export function createActivityTracker(): {
 	record(key: string, content: string, now: number): Activity;
+	size(): number;
 } {
 	const seen = new Map<string, { at: number; text: string }[]>();
 	return {
+		size: () => seen.size,
 		record(key, content, now) {
+			for (const [k, list] of seen) {
+				const newest = list[list.length - 1];
+				if (!newest || now - newest.at > REPEAT_WINDOW_MS) seen.delete(k);
+			}
 			const text = content.toLowerCase().replace(/\s+/g, ' ').trim();
 			const entries = (seen.get(key) ?? []).filter(
 				(e) => now - e.at <= REPEAT_WINDOW_MS,
@@ -118,6 +127,17 @@ export function createActivityTracker(): {
 		},
 	};
 }
+
+// Not the schema's FILTERS order: mentions and caps come before spam.
+const DETECT_ORDER: readonly AutomodFilter[] = [
+	'words',
+	'invites',
+	'links',
+	'mentions',
+	'caps',
+	'spam',
+	'repeat',
+];
 
 export function detect(
 	settings: AutomodSettings,
@@ -135,7 +155,7 @@ export function detect(
 		repeat: () => activity?.repeat === true,
 	};
 	return (
-		FILTERS.find((f) => settings.rules[f].enabled && triggers[f]()) ?? null
+		DETECT_ORDER.find((f) => settings.rules[f].enabled && triggers[f]()) ?? null
 	);
 }
 
@@ -158,22 +178,28 @@ export function automodDmText(
 		: `${head} You have been timed out for ${formatDuration(timeoutSeconds)}.`;
 }
 
-export function automodLogEmbed(input: {
-	userId: string;
-	channelId: string;
-	filter: AutomodFilter;
-	action: AutomodAction | 'delete-only';
-	timeoutSeconds?: number; // needed for the timeout action label
-	content: string;
-	caseNumber: number | null;
-	problems: string[];
-}): EmbedBuilder {
+export function automodLogEmbed(
+	input: {
+		userId: string;
+		channelId: string;
+		filter: AutomodFilter;
+		content: string;
+		caseNumber: number | null;
+		problems: string[];
+	} & (
+		| { action: 'timeout'; timeoutSeconds: number }
+		| {
+				action: Exclude<AutomodAction, 'timeout'> | 'delete-only';
+				timeoutSeconds?: undefined;
+		  }
+	),
+): EmbedBuilder {
 	const n = input.caseNumber === null ? '' : ` (case #${input.caseNumber})`;
 	const action =
 		input.action === 'warn'
 			? `Deleted + warning${n}`
 			: input.action === 'timeout'
-				? `Deleted + timeout ${formatDuration(input.timeoutSeconds ?? 0)}${n}`
+				? `Deleted + timeout ${formatDuration(input.timeoutSeconds)}${n}`
 				: 'Deleted';
 	const embed = new EmbedBuilder()
 		.setColor(COLORS.warning)
@@ -189,7 +215,10 @@ export function automodLogEmbed(input: {
 			},
 		);
 	if (input.problems.length > 0) {
-		embed.addFields({ name: 'Problems', value: input.problems.join('\n') });
+		embed.addFields({
+			name: 'Problems',
+			value: truncate(input.problems.join('\n'), 1024),
+		});
 	}
 	return embed;
 }
