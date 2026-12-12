@@ -358,3 +358,43 @@ export const applicationSubmission = sqliteTable(
 		),
 	],
 );
+
+export const giveawayStatuses = ['open', 'ended', 'cancelled'] as const;
+
+export const giveaway = sqliteTable(
+	'giveaway',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		channelId: text('channel_id').notNull(),
+		messageId: text('message_id'),
+		hostId: text('host_id').notNull(),
+		prize: text('prize').notNull(),
+		winnerCount: integer('winner_count').notNull(),
+		endsAt: integer('ends_at', { mode: 'timestamp' }).notNull(),
+		requiredRoleId: text('required_role_id'),
+		requiredLevel: integer('required_level'),
+		status: text('status', { enum: giveawayStatuses })
+			.notNull()
+			.default('open'),
+		taskId: integer('task_id'),
+		winnerIds: text('winner_ids').notNull().default('[]'),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [
+		index('giveaway_guild_status_idx').on(t.guildId, t.status),
+		uniqueIndex('giveaway_message_idx').on(t.messageId),
+		index('giveaway_channel_idx').on(t.channelId),
+	],
+);
+
+export const giveawayEntry = sqliteTable(
+	'giveaway_entry',
+	{
+		giveawayId: integer('giveaway_id').notNull(),
+		userId: text('user_id').notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.giveawayId, t.userId] })],
+);
