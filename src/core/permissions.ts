@@ -98,6 +98,7 @@ export const COMMAND_ACCESS: Record<
 	ticket: { level: 'everyone' },
 	giveaway: { level: 'moderator' },
 	application: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
+	automod: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	levels: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	xp: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	rank: { level: 'everyone' },

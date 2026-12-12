@@ -1,5 +1,6 @@
 import type { Module } from '../core/module.js';
 import { applicationsModule } from './applications/index.js';
+import { automodModule } from './automod/index.js';
 import { configModule } from './config/index.js';
 import { embedsModule } from './embeds/index.js';
 import { giveawaysModule } from './giveaways/index.js';
@@ -26,4 +27,5 @@ export const allModules: Module[] = [
 	ticketsModule,
 	applicationsModule,
 	giveawaysModule,
+	automodModule,
 ];
