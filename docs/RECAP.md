@@ -148,11 +148,20 @@
 - 463 tests passent. Les relectures ont fait corriger : alerte anti-nuke qui annonçait un succès en cas d'échec ou de retrait partiel, autres bots impossibles à exempter, messages de bienvenue envoyés aux raiders, texte de refus du propriétaire.
 - Plan : `docs/superpowers/plans/2026-12-12-protection.md`.
 
+## 4 decies. Étape 12 : Sauvegardes — terminée (branche `feat/backups`)
+
+- **`/backup`** : `create`, `list`, `info` (admins) ; `delete`, `schedule`, `load` (**propriétaire seulement**).
+- Contenu : paramètres du serveur, rôles (permissions, couleurs, ordre), catégories et salons avec leurs permissions, emojis et stickers (images dans `data/backups/<serveur>/`, partagées entre sauvegardes). Ni messages ni membres. 30 sauvegardes gardées par serveur.
+- Automatique : `/backup schedule hours:` (1–168, 0 = désactivé, désactivé par défaut).
+- Chargement : confirmation par bouton (60 s), le bot doit être Administrateur ; supprime les salons et les rôles qu'il peut gérer puis reconstruit le serveur ; bilan envoyé en MP au propriétaire.
+- Sauvegarde manuelle limitée à une toutes les 10 min par serveur (sinon un admin pourrait chasser les 30 bonnes sauvegardes).
+- 492 tests passent. Les relectures ont fait corriger : sauvegardes automatiques qui se réactivaient toutes seules ou se dédoublaient, une sauvegarde abîmée qui faisait échouer création et suppression, permissions du bot non vérifiées avant de tout supprimer, paramètres du serveur perdus d'un bloc, ordre des rôles, débit vocal trop haut, rafale de sauvegardes manuelles.
+- Plan : `docs/superpowers/plans/2026-12-12-backups.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 12 | Sauvegardes | Sauvegarde du serveur (rôles, salons, emojis…), automatique toutes les 24 h, 30 conservées |
 | 13 | Vocal | Salons temporaires et salons compteurs |
 | 14 | Automatisations | Réponses automatiques, et le système déclencheur → conditions → actions |
 | 15 | Statistiques | Graphiques en image (arrivées, départs, messages, vocal) |
@@ -174,6 +183,7 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le planificateur exécute chaque tâche une seule fois : une tâche en erreur ou bloquée plus de 60 s n'est pas relancée (les giveaways retentent leur fin eux-mêmes en cas d'échec).
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Sur Windows, l'arrêt propre (Ctrl+C) n'est garanti qu'avec `npm start`, pas avec `npm run dev`.
+- Étape 12 : jamais testé sur un vrai serveur ; pas de tests sur la partie Discord (capture, chargement) ; le chargement remplace (pas de fusion) et les réglages des autres modules pointant vers des salons ou rôles supprimés sont à refaire ; les membres ne récupèrent pas leurs rôles ; rôles au-dessus du bot et rôles gérés gardés ; salons communautaires dupliqués ; un redémarrage pendant un chargement laisse le serveur à moitié reconstruit ; une sauvegarde automatique qui dépasse 60 s puis un redémarrage arrête les automatiques ; une permission de salon visant un membre parti pourrait faire échouer ce salon (non vérifié) ; sauvegardes non purgées quand le bot quitte un serveur.
 - Étape 11 : pas de tests sur la partie Discord de la protection ; mode raid et compteurs anti-nuke remis à zéro au redémarrage ; un ban fait avec `/ban` du bot ne compte pas dans l'anti-nuke ; limites comptées par type (les expulsions et le « prune » ne comptent pas) ; un modérateur qui bannit plus de 5 raiders en 1 min sans être en confiance perd ses rôles ; l'alerte de raid ne dit pas si des actions ont échoué ; les 11 premières arrivées d'un raid et les comptes trop jeunes reçoivent quand même le message de bienvenue.
 - Étape 10 : pas de tests sur la partie Discord de l'AutoMod (messages, transferts, timeouts) ; suivi anti-spam remis à zéro au redémarrage ; l'XP des niveaux reste gagnée pour un message supprimé ; mots interdits contournables par la mise en forme ou les variantes (l33t) ; le filtre Liens ne voit que les liens en `http(s)://` (activer aussi « Discord invites ») ; une rafale de spam poste un log par message supprimé ; les modérateurs qui n'ont que les permissions natives Discord (sans rôle du bot) sont filtrés comme les autres.
 - Étape 9 : pas de tests sur la partie Discord des giveaways (boutons, fin, reroll) ; un message supprimé pendant que le bot est éteint n'annule pas le giveaway (le résultat est posté dans le salon) ; un plantage entre l'envoi du message et son enregistrement laisse un giveaway fantôme (à annuler avec `/giveaway cancel`) ; les giveaways terminés ne sont jamais purgés ; deux rerolls simultanés peuvent annoncer deux fois la même personne.
