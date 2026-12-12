@@ -113,10 +113,15 @@ export const NUKE_LABELS: Record<NukeKind, string> = {
 export function nukeAlertText(
 	executorId: string,
 	kind: NukeKind,
-	action: 'stripped' | 'kicked',
+	outcome: 'stripped' | 'kicked' | 'failed',
 	problems: string[],
 ): string {
-	const head = `Anti-nuke: <@${executorId}> ${NUKE_LABELS[kind]} too fast. ${action === 'stripped' ? 'Their roles were removed.' : 'The bot was kicked.'}`;
+	const result = {
+		stripped: 'Their roles were removed.',
+		kicked: 'The bot was kicked.',
+		failed: 'I could not act:',
+	}[outcome];
+	const head = `Anti-nuke: <@${executorId}> ${NUKE_LABELS[kind]} too fast. ${result}`;
 	return [head, ...problems].join('\n');
 }
 

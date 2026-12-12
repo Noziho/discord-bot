@@ -18,7 +18,20 @@ describe('raid tracker', () => {
 			expect(t.join('g', `u${i}`, i * 900).action).toBe('none');
 		const r = t.join('g', 'u10', 9_000);
 		expect(r.action).toBe('start');
-		if (r.action === 'start') expect(r.userIds).toHaveLength(11);
+		if (r.action === 'start')
+			expect(r.userIds).toEqual([
+				'u0',
+				'u1',
+				'u2',
+				'u3',
+				'u4',
+				'u5',
+				'u6',
+				'u7',
+				'u8',
+				'u9',
+				'u10',
+			]);
 		expect(t.join('g', 'u11', 9_100).action).toBe('raid');
 		expect(t.isActive('g', 9_000 + 599_000)).toBe(true);
 		expect(t.isActive('g', 9_000 + 601_000)).toBe(false);
@@ -73,6 +86,13 @@ describe('nuke tracker', () => {
 		expect(t.record('g', 'e', 'roleDelete', 3)).toBe(false);
 		expect(t.record('g', 'other', 'channelDelete', 4)).toBe(false);
 	});
+
+	it('counts the same executor separately per guild', () => {
+		const t = createNukeTracker();
+		for (let i = 0; i < 3; i++) t.record('g1', 'e', 'channelDelete', i);
+		expect(t.record('g2', 'e', 'channelDelete', 3)).toBe(false);
+		expect(t.record('g1', 'e', 'channelDelete', 4)).toBe(true);
+	});
 });
 
 describe('isTooYoung', () => {
@@ -113,11 +133,18 @@ describe('texts', () => {
 			'Anti-nuke: <@9> deleted roles too fast. The bot was kicked.',
 		);
 	});
+	it('nuke alert when the action failed', () => {
+		expect(nukeAlertText('9', 'ban', 'failed', ['Could not kick it.'])).toBe(
+			'Anti-nuke: <@9> banned members too fast. I could not act:\nCould not kick it.',
+		);
+	});
 	it('bot block and young account', () => {
 		expect(botBlockText('1', '2', true)).toBe(
 			'Bot blocked: <@1> was added by <@2>, who is not trusted. It was kicked.',
 		);
-		expect(botBlockText('1', '2', false)).toContain('I could not kick it.');
+		expect(botBlockText('1', '2', false)).toBe(
+			'Bot blocked: <@1> was added by <@2>, who is not trusted. I could not kick it.',
+		);
 		expect(youngAccountText('1', 7, true)).toBe(
 			'<@1> was kicked: account younger than 7 day(s).',
 		);

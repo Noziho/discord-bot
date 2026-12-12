@@ -128,15 +128,12 @@ export async function onMemberJoin(
 		// The same user can appear twice after rejoining.
 		const ids = [...new Set(result.userIds)];
 		const config = getGuildConfig(ctx.db, guild.id);
+		const staffRoles = [
+			...new Set([...config.modRoleIds, ...config.adminRoleIds]),
+		];
 		await sendLog(ctx, guild, {
-			content: raidAlertText(
-				[...config.modRoleIds, ...config.adminRoleIds],
-				settings.raidAction,
-				ids.length,
-			),
-			allowedMentions: {
-				roles: [...config.modRoleIds, ...config.adminRoleIds],
-			},
+			content: raidAlertText(staffRoles, settings.raidAction, ids.length),
+			allowedMentions: { roles: staffRoles },
 		});
 		const members: GuildMember[] = [];
 		for (const id of ids) {
@@ -232,7 +229,12 @@ export async function onAuditEntry(
 			);
 		}
 
-		const text = nukeAlertText(executorId, kind, action, problems);
+		const text = nukeAlertText(
+			executorId,
+			kind,
+			problems.length > 0 ? 'failed' : action,
+			problems,
+		);
 		try {
 			const owner = await guild.fetchOwner();
 			await owner.send({ content: text, allowedMentions: { parse: [] } });

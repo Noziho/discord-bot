@@ -29,7 +29,7 @@ function requireGuild(i: { guild: Guild | null }): Guild {
 
 function requireOwner(i: ChatInputCommandInteraction, guild: Guild): void {
 	if (guild.ownerId !== i.user.id) {
-		throw new UserError('Only the server owner can do this.');
+		throw new UserError('Only the server owner can change this.');
 	}
 }
 
