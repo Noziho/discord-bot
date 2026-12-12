@@ -148,7 +148,7 @@
 - 463 tests passent. Les relectures ont fait corriger : alerte anti-nuke qui annonçait un succès en cas d'échec ou de retrait partiel, autres bots impossibles à exempter, messages de bienvenue envoyés aux raiders, texte de refus du propriétaire.
 - Plan : `docs/superpowers/plans/2026-12-12-protection.md`.
 
-## 4 decies. Étape 12 : Sauvegardes — terminée (branche `feat/backups`)
+## 4 decies. Étape 12 : Sauvegardes — terminée (fusionnée dans `main`)
 
 - **`/backup`** : `create`, `list`, `info` (admins) ; `delete`, `schedule`, `load` (**propriétaire seulement**).
 - Contenu : paramètres du serveur, rôles (permissions, couleurs, ordre), catégories et salons avec leurs permissions, emojis et stickers (images dans `data/backups/<serveur>/`, partagées entre sauvegardes). Ni messages ni membres. 30 sauvegardes gardées par serveur.
