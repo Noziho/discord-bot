@@ -13,17 +13,13 @@ import {
 } from 'discord.js';
 import { apiCode, mapApiError } from '../../core/api-errors.js';
 import { successEmbed } from '../../core/embeds.js';
+import { parseEmojiInput, reactionKey } from '../../core/emoji.js';
 import { UserError } from '../../core/errors.js';
 import type { BotContext, SlashCommand } from '../../core/module.js';
 import { checkLinkTarget } from '../../core/parse.js';
 import { COMMAND_ACCESS } from '../../core/permissions.js';
 import { checkRoleForSetup } from '../../core/role-setup.js';
-import {
-	panelComponents,
-	panelEmbed,
-	parseEmojiInput,
-	reactionKey,
-} from './panel.js';
+import { panelComponents, panelEmbed } from './panel.js';
 import {
 	addEntry,
 	addReactionRole,

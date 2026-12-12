@@ -517,3 +517,18 @@ export const voiceCounter = sqliteTable('voice_counter', {
 	channelId: text('channel_id').notNull().unique(),
 	type: text('type', { enum: counterTypes }).notNull(),
 });
+
+export const autoresponseModes = ['contains', 'exact', 'starts-with'] as const;
+
+export const autoresponse = sqliteTable(
+	'autoresponse',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		guildId: text('guild_id').notNull(),
+		trigger: text('trigger').notNull(),
+		mode: text('mode', { enum: autoresponseModes }).notNull(),
+		response: text('response'),
+		reaction: text('reaction'),
+	},
+	(t) => [index('autoresponse_guild_idx').on(t.guildId)],
+);

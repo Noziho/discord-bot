@@ -116,6 +116,7 @@ export const COMMAND_ACCESS: Record<
 		native: PermissionFlagsBits.ManageGuild,
 	},
 	counter: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
+	autoresponse: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	report: { level: 'everyone' },
 	user: { level: 'everyone' },
 	avatar: { level: 'everyone' },
