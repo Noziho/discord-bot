@@ -84,9 +84,12 @@ describe('findBlockedLink edge cases', () => {
 			'evil.com',
 		);
 	});
-	it('skips real invite URLs, case-insensitively', () => {
-		expect(findBlockedLink('HTTPS://DISCORD.GG/X', [])).toBeNull();
-		expect(findBlockedLink('https://www.discord.com/invite/x', [])).toBeNull();
+	it('blocks invite URLs unless explicitly allowed', () => {
+		expect(findBlockedLink('HTTPS://DISCORD.GG/X', [])).toBe('discord.gg');
+		expect(findBlockedLink('https://www.discord.com/invite/x', [])).toBe(
+			'www.discord.com',
+		);
+		expect(findBlockedLink('https://discord.gg/x', ['discord.gg'])).toBeNull();
 		expect(hasInvite('HTTPS://DISCORD.GG/X')).toBe(true);
 	});
 });
@@ -106,8 +109,15 @@ describe('findBlockedLink', () => {
 			'evil.com',
 		);
 	});
-	it('leaves invites to the invite filter', () => {
-		expect(findBlockedLink('https://discord.gg/abc', [])).toBeNull();
+	it('blocks invites with the links filter', () => {
+		expect(findBlockedLink('https://discord.gg/abc', [])).toBe('discord.gg');
+	});
+	it('always allows the built-in domains', () => {
+		expect(findBlockedLink('https://tenor.com/view/x', [])).toBeNull();
+		expect(findBlockedLink('https://cdn.discordapp.com/a.png', [])).toBeNull();
+		expect(
+			findBlockedLink('https://discord.com/channels/1/2/3', []),
+		).toBeNull();
 	});
 });
 
@@ -118,6 +128,15 @@ describe('normalizeDomain', () => {
 		);
 		expect(normalizeDomain('example.com:8080/x')).toBe('example.com');
 		expect(normalizeDomain('localhost')).toBeNull();
+	});
+});
+
+describe('findBannedWord matching', () => {
+	it('ignores zero-width characters and matches spaces flexibly', () => {
+		expect(findBannedWord('ba\u200Bd', ['bad'])).toBe('bad');
+		expect(findBannedWord('very  bad\nword', ['bad word'])).toBe('bad word');
+		expect(findBannedWord('fine', ['bad'])).toBeNull();
+		expect(findBannedWord('x', [])).toBeNull();
 	});
 });
 
@@ -140,6 +159,8 @@ describe('isCaps', () => {
 		expect(isCaps('ABCDEFGHIJ')).toBe(false);
 		expect(isCaps('ABCDEFGHIJK')).toBe(true);
 		expect(isCaps('1234567890123 ABCDEFGHIJ')).toBe(false);
+		expect(isCaps('lol <:KEKW:1> <:KEKW:1> <:KEKW:1>')).toBe(false);
+		expect(isCaps('<@123> <#456> <a:PARTY:7> ABCDEFGHIJK')).toBe(true);
 	});
 });
 
@@ -158,15 +179,24 @@ describe('activity tracker', () => {
 	});
 	it('flags the 3rd identical message within 60 seconds', () => {
 		const t = createActivityTracker();
-		expect(t.record('k', 'hi', 0).repeat).toBe(false);
-		expect(t.record('k', 'HI ', 1000).repeat).toBe(false);
-		expect(t.record('k', 'hi', 2000).repeat).toBe(true);
+		expect(t.record('k', 'hello', 0).repeat).toBe(false);
+		expect(t.record('k', 'HELLO ', 1000).repeat).toBe(false);
+		expect(t.record('k', 'hello', 2000).repeat).toBe(true);
+	});
+	it('ignores very short texts for repeat but not for spam', () => {
+		const t = createActivityTracker();
+		for (let i = 0; i < 3; i++) {
+			expect(t.record('k', 'gg', i).repeat).toBe(false);
+		}
+		expect(t.record('k', 'gg', 4).spam).toBe(false);
+		expect(t.record('k', 'gg', 5).spam).toBe(false);
+		expect(t.record('k', 'gg', 6).spam).toBe(true);
 	});
 	it('forgets repeats after 60 seconds', () => {
 		const t = createActivityTracker();
-		t.record('k', 'hi', 0);
-		t.record('k', 'hi', 1000);
-		expect(t.record('k', 'hi', 61_001).repeat).toBe(false);
+		t.record('k', 'hello', 0);
+		t.record('k', 'hello', 1000);
+		expect(t.record('k', 'hello', 61_001).repeat).toBe(false);
 	});
 	it('drops idle keys of other members', () => {
 		const t = createActivityTracker();
@@ -241,6 +271,7 @@ describe('texts', () => {
 	it('builds the log embed', () => {
 		const e = automodLogEmbed({
 			userId: '1',
+			deleted: true,
 			channelId: '2',
 			filter: 'words',
 			action: 'timeout',
@@ -258,5 +289,20 @@ describe('texts', () => {
 		expect(f.Action).toBe('Deleted + timeout 10m (case #4)');
 		expect(f.Message).toBe('*(empty)*');
 		expect(f.Problems).toBe('No permission');
+	});
+	it('says Not deleted when the delete failed', () => {
+		const e = automodLogEmbed({
+			userId: '1',
+			deleted: false,
+			channelId: '2',
+			filter: 'words',
+			action: 'warn',
+			content: 'x',
+			caseNumber: 2,
+			problems: [],
+		}).toJSON();
+		expect(e.fields?.find((x) => x.name === 'Action')?.value).toBe(
+			'Not deleted + warning (case #2)',
+		);
 	});
 });

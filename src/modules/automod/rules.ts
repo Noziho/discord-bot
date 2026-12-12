@@ -24,19 +24,34 @@ const SPAM_MAX = 5;
 const REPEAT_WINDOW_MS = 60_000;
 const MAX_MENTIONS = 5;
 
+let wordCache: { key: string; re: RegExp | null } | undefined;
+
 export function findBannedWord(
 	content: string,
 	words: string[],
 ): string | null {
-	for (const word of words) {
-		const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-		const re = new RegExp(
-			`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`,
-			'iu',
+	const key = words.join('\n');
+	if (wordCache?.key !== key) {
+		const parts = words.map((w) =>
+			w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'),
 		);
-		if (re.test(content)) return word;
+		wordCache = {
+			key,
+			re:
+				parts.length === 0
+					? null
+					: new RegExp(
+							`(?<![\\p{L}\\p{N}_])(?:${parts.join('|')})(?![\\p{L}\\p{N}_])`,
+							'iu',
+						),
+		};
 	}
-	return null;
+	const m = wordCache.re?.exec(content.replace(/[\u200B-\u200D\uFEFF]/g, ''));
+	if (!m) return null;
+	const hit = m[0].toLowerCase().replace(/\s+/g, ' ');
+	return (
+		words.find((w) => w.toLowerCase().replace(/\s+/g, ' ') === hit) ?? m[0]
+	);
 }
 
 const INVITE_RE =
@@ -46,12 +61,21 @@ export function hasInvite(content: string): boolean {
 	return INVITE_RE.test(content);
 }
 
+export const BUILTIN_ALLOWED_DOMAINS = [
+	'tenor.com',
+	'discord.com',
+	'discordapp.com',
+	'discordapp.net',
+];
+
 export function findBlockedLink(
 	content: string,
 	allowedDomains: string[],
 ): string | null {
 	const urls =
 		/https?:\/\/(?:[^\s/?#@\\]*@)?([\p{L}\p{N}.-]+)(?::\d*)?([^\s<>]*)/giu;
+	const covers = (list: string[], host: string) =>
+		list.some((d) => host === d || host.endsWith(`.${d}`));
 	for (const m of content.matchAll(urls)) {
 		const host = (m[1] as string).replace(/^\.+|\.+$/g, '').toLowerCase();
 		const path = (m[2] as string).toLowerCase();
@@ -59,10 +83,10 @@ export function findBlockedLink(
 			host === 'discord.gg' ||
 			(/^(?:www\.)?discord(?:app)?\.com$/.test(host) &&
 				path.startsWith('/invite/'));
-		if (isInvite) continue;
-		if (!allowedDomains.some((d) => host === d || host.endsWith(`.${d}`))) {
-			return host;
-		}
+		// Built-ins never cover an invite: only an explicit admin entry does.
+		if (covers(allowedDomains, host)) continue;
+		if (!isInvite && covers(BUILTIN_ALLOWED_DOMAINS, host)) continue;
+		return host;
 	}
 	return null;
 }
@@ -93,6 +117,7 @@ export function parseWordList(input: string): string[] {
 }
 
 export function isCaps(content: string): boolean {
+	content = content.replace(/<a?:\w+:\d+>|<@!?\d+>|<@&\d+>|<#\d+>/g, '');
 	let letters = 0;
 	let upper = 0;
 	for (const ch of content) {
@@ -123,7 +148,7 @@ export function createActivityTracker(): {
 				entries.filter((e) => now - e.at < SPAM_WINDOW_MS).length + 1 >
 				SPAM_MAX;
 			const repeat =
-				text !== '' && entries.filter((e) => e.text === text).length >= 2;
+				text.length >= 5 && entries.filter((e) => e.text === text).length >= 2;
 			entries.push({ at: now, text });
 			seen.set(key, entries);
 			return { spam, repeat };
@@ -184,6 +209,7 @@ export function automodDmText(
 export function automodLogEmbed(
 	input: {
 		userId: string;
+		deleted: boolean;
 		channelId: string;
 		filter: AutomodFilter;
 		content: string;
@@ -197,13 +223,14 @@ export function automodLogEmbed(
 		  }
 	),
 ): EmbedBuilder {
+	const head = input.deleted ? 'Deleted' : 'Not deleted';
 	const n = input.caseNumber === null ? '' : ` (case #${input.caseNumber})`;
 	const action =
 		input.action === 'warn'
-			? `Deleted + warning${n}`
+			? `${head} + warning${n}`
 			: input.action === 'timeout'
-				? `Deleted + timeout ${formatDuration(input.timeoutSeconds)}${n}`
-				: 'Deleted';
+				? `${head} + timeout ${formatDuration(input.timeoutSeconds)}${n}`
+				: head;
 	const embed = new EmbedBuilder()
 		.setColor(COLORS.warning)
 		.setTitle(`AutoMod — ${FILTER_LABELS[input.filter]}`)

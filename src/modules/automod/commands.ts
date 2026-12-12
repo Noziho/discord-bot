@@ -18,7 +18,12 @@ import { UserError } from '../../core/errors.js';
 import type { SlashCommand } from '../../core/module.js';
 import { COMMAND_ACCESS } from '../../core/permissions.js';
 import { truncate } from '../../core/text.js';
-import { FILTER_LABELS, normalizeDomain, parseWordList } from './rules.js';
+import {
+	BUILTIN_ALLOWED_DOMAINS,
+	FILTER_LABELS,
+	normalizeDomain,
+	parseWordList,
+} from './rules.js';
 import {
 	type AutomodAction,
 	type AutomodFilter,
@@ -40,6 +45,7 @@ const EXEMPT_CHANNEL_TYPES = [
 	ChannelType.GuildVoice,
 	ChannelType.GuildStageVoice,
 	ChannelType.GuildForum,
+	ChannelType.GuildMedia,
 	ChannelType.GuildCategory,
 ] as const;
 
@@ -109,15 +115,19 @@ async function setAutomodAction(
 		}
 	}
 	setAction(db, guild.id, filter, action, seconds);
-	const label =
-		action === 'delete'
-			? 'Delete'
-			: action === 'warn'
-				? 'Delete + warn'
-				: `Delete + timeout (${formatDuration(
-						seconds ?? getSettings(db, guild.id).rules[filter].timeoutSeconds,
-					)})`;
+	const label = actionLabel(
+		action,
+		seconds ?? getSettings(db, guild.id).rules[filter].timeoutSeconds,
+	);
 	await reply(i, `**${FILTER_LABELS[filter]}**: ${label}.`);
+}
+
+function actionLabel(action: string, timeoutSeconds: number): string {
+	return action === 'delete'
+		? 'Delete'
+		: action === 'warn'
+			? 'Delete + warn'
+			: `Delete + timeout (${formatDuration(timeoutSeconds)})`;
 }
 
 async function exempt(
@@ -162,11 +172,7 @@ function view(
 	const s = getSettings(db, guild.id);
 	const lines = FILTERS.map((f) => {
 		const r = s.rules[f];
-		const action =
-			r.action === 'timeout'
-				? `timeout (${formatDuration(r.timeoutSeconds)})`
-				: r.action;
-		return `${r.enabled ? '✅' : '❌'} ${FILTER_LABELS[f]} — ${action}`;
+		return `${r.enabled ? '✅' : '❌'} ${FILTER_LABELS[f]} — ${actionLabel(r.action, r.timeoutSeconds)}`;
 	});
 	const list = (items: string[]) =>
 		items.length === 0 ? 'None' : truncate(items.join(', '), FIELD_LIMIT);
@@ -176,7 +182,10 @@ function view(
 		.setDescription(lines.join('\n'))
 		.addFields(
 			{ name: 'Banned words', value: String(s.words.length), inline: true },
-			{ name: 'Allowed domains', value: list(s.allowedDomains) },
+			{
+				name: 'Allowed domains',
+				value: list([...BUILTIN_ALLOWED_DOMAINS, ...s.allowedDomains]),
+			},
 			{
 				name: 'Exempt roles',
 				value: list(s.exemptRoleIds.map((id) => `<@&${id}>`)),

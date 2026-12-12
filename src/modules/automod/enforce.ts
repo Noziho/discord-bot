@@ -83,7 +83,13 @@ async function run(
 	].filter((id): id is string => !!id);
 	if (channelIds.some((id) => settings.exemptChannelIds.includes(id))) return;
 	const key = `${guild.id}:${member.id}`;
-	const content = message.content;
+	// Forwarded messages carry their text in snapshots, not in content.
+	const content = [
+		message.content,
+		...message.messageSnapshots.map((snap) => snap.content ?? ''),
+	]
+		.filter(Boolean)
+		.join('\n');
 	const activity = edited ? null : tracker.record(key, content, Date.now());
 	const filter = detect(
 		settings,
@@ -100,6 +106,7 @@ async function run(
 	if (!filter) return;
 
 	const problems: string[] = [];
+	let deleted = true;
 	const me = guild.members.me;
 	if (
 		me &&
@@ -108,11 +115,15 @@ async function run(
 		let gone = false;
 		await message.delete().catch((err) => {
 			if (apiCode(err) === 10008) gone = true;
-			else problems.push(DELETE_FAILED);
+			else {
+				problems.push(DELETE_FAILED);
+				deleted = false;
+			}
 		});
 		if (gone) return;
 	} else {
 		problems.push(DELETE_FAILED);
+		deleted = false;
 	}
 
 	const rule = settings.rules[filter];
@@ -128,17 +139,23 @@ async function run(
 			proceed = false;
 		}
 		if (proceed) {
-			if (config.dmOnSanction) {
+			const sanction = action;
+			const sendDm = async () => {
+				if (!config.dmOnSanction) return;
 				await member
-					.send(automodDmText(guild.name, filter, action, rule.timeoutSeconds))
+					.send(
+						automodDmText(guild.name, filter, sanction, rule.timeoutSeconds),
+					)
 					.catch(() => undefined);
-			}
+			};
 			if (timedOut) {
 				await member.timeout(rule.timeoutSeconds * 1000, reason).catch(() => {
 					problems.push(TIMEOUT_FAILED);
 					proceed = false;
 				});
 			}
+			// A timeout DM only goes out once the timeout has succeeded.
+			if (proceed) await sendDm();
 		}
 		if (!proceed) action = 'delete-only';
 		else {
@@ -153,11 +170,18 @@ async function run(
 		}
 	}
 
+	if (problems.length > 0) {
+		ctx.logger.warn(
+			{ guildId: guild.id, userId: member.id, filter, problems },
+			'AutoMod could not fully act',
+		);
+	}
 	if (!config.modLogChannelId) return;
 	const logChannel = guild.channels.cache.get(config.modLogChannelId);
 	if (!logChannel?.isTextBased()) return;
 	const base = {
 		userId: member.id,
+		deleted,
 		channelId: channel.id,
 		filter,
 		content,

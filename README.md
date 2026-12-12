@@ -135,14 +135,14 @@ Les modérateurs et admins du bot lancent des tirages au sort.
 
 Les admins du bot configurent un filtrage automatique des messages avec `/automod`. Le staff (modérateurs et admins du bot, administrateurs, propriétaire) n'est jamais filtré.
 
-Filtres (tous désactivés par défaut) : « Banned words » (mots interdits), « Discord invites » (invitations Discord), « Links » (liens hors domaines autorisés), « Spam » (plus de 5 messages en 5 s), « Mass mentions » (plus de 5 mentions), « Caps » (plus de 10 lettres, dont plus de 70 % en majuscules), « Repeated messages » (même message 3 fois en 60 s).
+Filtres (tous désactivés par défaut) : « Banned words » (mots interdits), « Discord invites » (invitations Discord), « Links » (liens hors domaines autorisés ; `tenor.com`, `discord.com`, `discordapp.com` et `discordapp.net` sont toujours autorisés, sauf pour les invitations, qui ne le sont qu'avec une entrée explicite de `/automod links allow`), « Spam » (les messages à partir du 6e dans la fenêtre de 5 s sont supprimés ; les 5 premiers restent), « Mass mentions » (plus de 5 mentions), « Caps » (plus de 10 lettres, dont plus de 70 % en majuscules), « Repeated messages » (même message 3 fois en 60 s).
 
 - `/automod enable` et `disable` (option `filter`, à choisir dans la liste) activent ou coupent un filtre.
-- `/automod action filter:<filtre dans la liste> action:<delete|warn|timeout> [duration:<durée>]` : le message est toujours supprimé ; `warn` ajoute un avertissement (cas de modération), `timeout` met le membre en sourdine (1 minute à 28 jours). Un membre ne reçoit qu'une sanction toutes les 10 s : les messages suivants sont seulement supprimés.
+- `/automod action filter:<filtre dans la liste> action:<delete|warn|timeout> [duration:<durée>]` : le message est toujours supprimé ; `warn` ajoute un avertissement (cas de modération), `timeout` exclut temporairement le membre (1 minute à 28 jours). Un membre ne reçoit qu'une sanction toutes les 10 s : les messages suivants sont seulement supprimés.
 - `/automod words add|remove|list` gère les mots interdits ; `/automod links allow|remove|list` gère les domaines autorisés (sous-domaines inclus).
 - `/automod exempt add|remove` exempte un rôle, un salon ou une catégorie ; `/automod view` affiche la configuration.
 
-Chaque intervention est publiée dans le salon de logs de modération (`/config`), et le membre reçoit un MP si les MP de sanction sont activés. Le bot a besoin des permissions « Gérer les messages » et « Exclure temporairement des membres ».
+Chaque intervention est publiée dans le salon des sanctions (`/config modlogs`), et le membre reçoit un MP si les MP de sanction sont activés. Le bot a besoin des permissions « Gérer les messages » et « Exclure temporairement des membres ».
 
 ## Limites connues
 
@@ -175,6 +175,9 @@ Chaque intervention est publiée dans le salon de logs de modération (`/config`
 - Le suivi spam/répétition est en mémoire : il est remis à zéro au redémarrage du bot.
 - Pour un spam, seul le message déclencheur est supprimé, pas toute la rafale.
 - Un message supprimé par l'AutoMod apparaît aussi dans les logs de messages supprimés.
+- L'XP des niveaux reste gagnée pour un message supprimé par l'AutoMod.
+- Pour les mots interdits, la mise en forme Markdown (`a**ss**`) contourne le filtre.
+- Le staff exempté = propriétaire, administrateurs et rôles modérateur/admin du bot (pas les permissions natives seules).
 - Les mots interdits ne détectent pas les variantes (l33t, lettres espacées).
 
 ## Dépannage
