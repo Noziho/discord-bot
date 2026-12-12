@@ -131,6 +131,19 @@ Les modérateurs et admins du bot lancent des tirages au sort.
 
 `/giveaway list` affiche les giveaways en cours ; `end id:<n>` termine un giveaway tout de suite ; `reroll id:<n>` (option `winners`) tire de nouveaux gagnants parmi les participants restants ; `cancel id:<n>` annule un giveaway en cours. Toutes ces commandes sont réservées aux modérateurs.
 
+## AutoMod
+
+Les admins du bot configurent un filtrage automatique des messages avec `/automod`. Le staff (modérateurs et admins du bot, administrateurs, propriétaire) n'est jamais filtré.
+
+Filtres (tous désactivés par défaut) : `words` (mots interdits), `invites` (invitations Discord), `links` (liens hors domaines autorisés), `spam` (plus de 5 messages en 5 s), `mentions` (plus de 5 mentions), `caps` (plus de 10 lettres, dont plus de 70 % en majuscules), `repeat` (même message 3 fois en 60 s).
+
+- `/automod enable filter:<filtre>` et `disable` activent ou coupent un filtre.
+- `/automod action filter:<filtre> action:<delete|warn|timeout> [duration:<durée>]` : le message est toujours supprimé ; `warn` ajoute un avertissement (cas de modération), `timeout` met le membre en sourdine (1 minute à 28 jours). Un membre ne reçoit qu'une sanction toutes les 10 s : les messages suivants sont seulement supprimés.
+- `/automod words add|remove|list` gère les mots interdits ; `/automod links allow|remove|list` gère les domaines autorisés (sous-domaines inclus).
+- `/automod exempt add|remove` exempte un rôle, un salon ou une catégorie ; `/automod view` affiche la configuration.
+
+Chaque intervention est publiée dans le salon de logs de modération (`/config`), et le membre reçoit un MP si les MP de sanction sont activés. Le bot a besoin des permissions « Gérer les messages » et « Exclure temporairement des membres ».
+
 ## Limites connues
 
 - Un giveaway dure entre 1 minute et 60 jours.
@@ -159,6 +172,10 @@ Les modérateurs et admins du bot lancent des tirages au sort.
 - Le panneau d'une candidature supprimée reste affiché : son bouton répond que la candidature n'existe plus.
 - Un membre refusé peut repostuler tout de suite.
 - Supprimer une candidature (`/application delete`) supprime aussi les candidatures en attente, sans prévenir les candidats.
+- Le suivi spam/répétition est en mémoire : il est remis à zéro au redémarrage du bot.
+- Pour un spam, seul le message déclencheur est supprimé, pas toute la rafale.
+- Un message supprimé par l'AutoMod apparaît aussi dans les logs de messages supprimés.
+- Les mots interdits ne détectent pas les variantes (l33t, lettres espacées).
 
 ## Dépannage
 
