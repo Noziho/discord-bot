@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest';
+import { UserError } from '../../../src/core/errors.js';
+import {
+	automodDmText,
+	automodLogEmbed,
+	createActivityTracker,
+	createSanctionGate,
+	detect,
+	findBannedWord,
+	findBlockedLink,
+	hasInvite,
+	isCaps,
+	normalizeDomain,
+	parseWordList,
+} from '../../../src/modules/automod/rules.js';
+import {
+	type AutomodSettings,
+	FILTERS,
+} from '../../../src/modules/automod/store.js';
+
+function settings(enabled: string[], extra: Partial<AutomodSettings> = {}) {
+	const rules = {} as AutomodSettings['rules'];
+	for (const f of FILTERS) {
+		rules[f] = {
+			enabled: enabled.includes(f),
+			action: 'delete',
+			timeoutSeconds: 600,
+		};
+	}
+	return {
+		words: [],
+		allowedDomains: [],
+		exemptRoleIds: [],
+		exemptChannelIds: [],
+		rules,
+		...extra,
+	} as AutomodSettings;
+}
+
+describe('findBannedWord', () => {
+	it('matches whole words case-insensitively', () => {
+		expect(findBannedWord('you ass!', ['ass'])).toBe('ass');
+		expect(findBannedWord('class', ['ass'])).toBeNull();
+		expect(findBannedWord('ASS', ['ass'])).toBe('ass');
+	});
+	it('treats metacharacters literally', () => {
+		expect(findBannedWord('a.b', ['a.b'])).toBe('a.b');
+		expect(findBannedWord('axb', ['a.b'])).toBeNull();
+		expect(findBannedWord('x *bad* y', ['*bad*'])).toBe('*bad*');
+	});
+});
+
+describe('hasInvite', () => {
+	it('detects invite links', () => {
+		expect(hasInvite('discord.gg/abc')).toBe(true);
+		expect(hasInvite('https://discord.com/invite/abc')).toBe(true);
+		expect(hasInvite('discordapp.com/invite/abc')).toBe(true);
+		expect(hasInvite('discord.com/channels/1/2')).toBe(false);
+	});
+});
+
+describe('findBlockedLink', () => {
+	it('allows subdomains of allowed domains only', () => {
+		expect(
+			findBlockedLink('https://cdn.youtube.com/x', ['youtube.com']),
+		).toBeNull();
+		expect(
+			findBlockedLink('https://youtube.com.evil.io', ['youtube.com']),
+		).toBe('youtube.com.evil.io');
+		expect(findBlockedLink('https://notyoutube.com', ['youtube.com'])).toBe(
+			'notyoutube.com',
+		);
+		expect(findBlockedLink('https://user@Evil.com:8080/p', [])).toBe(
+			'evil.com',
+		);
+	});
+	it('leaves invites to the invite filter', () => {
+		expect(findBlockedLink('https://discord.gg/abc', [])).toBeNull();
+	});
+});
+
+describe('normalizeDomain', () => {
+	it('normalizes and validates', () => {
+		expect(normalizeDomain('https://www.YouTube.com/watch?v=1')).toBe(
+			'youtube.com',
+		);
+		expect(normalizeDomain('example.com:8080/x')).toBe('example.com');
+		expect(normalizeDomain('localhost')).toBeNull();
+	});
+});
+
+describe('parseWordList', () => {
+	it('splits, trims and drops empties', () => {
+		expect(parseWordList(' a, b ,,c ')).toEqual(['a', 'b', 'c']);
+	});
+	it('rejects words over 50 characters', () => {
+		expect(() => parseWordList('x'.repeat(51))).toThrow(UserError);
+	});
+});
+
+describe('isCaps', () => {
+	it('uses the letter ratio and length thresholds', () => {
+		expect(isCaps('HELLO THERE WORLD')).toBe(true);
+		expect(isCaps('Hello There World')).toBe(false);
+		expect(isCaps('ABCDEFGHIJ')).toBe(false);
+		expect(isCaps('ABCDEFGHIJK')).toBe(true);
+		expect(isCaps('1234567890123 ABCDEFGHIJ')).toBe(false);
+	});
+});
+
+describe('activity tracker', () => {
+	it('flags the 6th message within 5 seconds', () => {
+		const t = createActivityTracker();
+		for (let i = 0; i < 5; i++) {
+			expect(t.record('k', `m${i}`, i * 1000).spam).toBe(false);
+		}
+		expect(t.record('k', 'm5', 4900).spam).toBe(true);
+	});
+	it('slides the window', () => {
+		const t = createActivityTracker();
+		for (let i = 0; i < 5; i++) t.record('k', `m${i}`, i * 1000);
+		expect(t.record('k', 'm5', 5100).spam).toBe(false);
+	});
+	it('flags the 3rd identical message within 60 seconds', () => {
+		const t = createActivityTracker();
+		expect(t.record('k', 'hi', 0).repeat).toBe(false);
+		expect(t.record('k', 'HI ', 1000).repeat).toBe(false);
+		expect(t.record('k', 'hi', 2000).repeat).toBe(true);
+	});
+	it('forgets repeats after 60 seconds', () => {
+		const t = createActivityTracker();
+		t.record('k', 'hi', 0);
+		t.record('k', 'hi', 1000);
+		expect(t.record('k', 'hi', 61_001).repeat).toBe(false);
+	});
+	it('never repeats on empty text and isolates keys', () => {
+		const t = createActivityTracker();
+		for (let i = 0; i < 4; i++)
+			expect(t.record('k', '  ', i).repeat).toBe(false);
+		t.record('a', 'x', 0);
+		t.record('a', 'x', 1);
+		expect(t.record('b', 'x', 2).repeat).toBe(false);
+	});
+});
+
+describe('detect', () => {
+	const quiet = { spam: false, repeat: false };
+	it('ignores disabled filters', () => {
+		const s = settings([], { words: ['bad'] });
+		expect(detect(s, { content: 'bad', mentionCount: 0 }, quiet)).toBeNull();
+	});
+	it('follows FILTERS order', () => {
+		const s = settings(['words', 'caps'], { words: ['bad'] });
+		expect(
+			detect(s, { content: 'BAD BAD BAD BAD BAD', mentionCount: 0 }, quiet),
+		).toBe('words');
+	});
+	it('ignores activity when null', () => {
+		const s = settings(['spam', 'repeat']);
+		const f = { content: 'x', mentionCount: 0 };
+		expect(detect(s, f, { spam: true, repeat: true })).toBe('spam');
+		expect(detect(s, f, { spam: false, repeat: true })).toBe('repeat');
+		expect(detect(s, f, null)).toBeNull();
+	});
+	it('triggers mentions above 5', () => {
+		const s = settings(['mentions']);
+		expect(detect(s, { content: 'x', mentionCount: 5 }, quiet)).toBeNull();
+		expect(detect(s, { content: 'x', mentionCount: 6 }, quiet)).toBe(
+			'mentions',
+		);
+	});
+});
+
+describe('sanction gate', () => {
+	it('allows once per window per key', () => {
+		const g = createSanctionGate();
+		expect(g.tryConsume('k', 0)).toBe(true);
+		expect(g.tryConsume('k', 9000)).toBe(false);
+		expect(g.tryConsume('k', 10_000)).toBe(true);
+		expect(g.tryConsume('other', 9000)).toBe(true);
+	});
+});
+
+describe('texts', () => {
+	it('builds DM texts', () => {
+		expect(automodDmText('Srv', 'caps', 'warn', 0)).toBe(
+			'Your message in **Srv** was removed by AutoMod (Caps). You received a warning.',
+		);
+		expect(automodDmText('Srv', 'links', 'timeout', 3600)).toBe(
+			'Your message in **Srv** was removed by AutoMod (Links). You have been timed out for 1h.',
+		);
+	});
+	it('builds the log embed', () => {
+		const e = automodLogEmbed({
+			userId: '1',
+			channelId: '2',
+			filter: 'words',
+			action: 'timeout',
+			timeoutSeconds: 600,
+			content: '',
+			caseNumber: 4,
+			problems: ['No permission'],
+		}).toJSON();
+		expect(e.title).toBe('AutoMod — Banned words');
+		const f = Object.fromEntries(
+			(e.fields ?? []).map((x) => [x.name, x.value]),
+		);
+		expect(f.Member).toBe('<@1> (1)');
+		expect(f.Channel).toBe('<#2>');
+		expect(f.Action).toBe('Deleted + timeout 10m (case #4)');
+		expect(f.Message).toBe('*(empty)*');
+		expect(f.Problems).toBe('No permission');
+	});
+});

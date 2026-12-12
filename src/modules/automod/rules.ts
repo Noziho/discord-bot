@@ -1,0 +1,195 @@
+import { EmbedBuilder } from 'discord.js';
+import { createCooldown } from '../../core/cooldown.js';
+import { formatDuration } from '../../core/duration.js';
+import { COLORS } from '../../core/embeds.js';
+import { UserError } from '../../core/errors.js';
+import { truncate } from '../../core/text.js';
+import type { AutomodSettings } from './store.js';
+import { type AutomodAction, type AutomodFilter, FILTERS } from './store.js';
+
+export const FILTER_LABELS: Record<AutomodFilter, string> = {
+	words: 'Banned words',
+	invites: 'Discord invites',
+	links: 'Links',
+	spam: 'Spam',
+	mentions: 'Mass mentions',
+	caps: 'Caps',
+	repeat: 'Repeated messages',
+};
+
+export type MessageFacts = { content: string; mentionCount: number };
+type Activity = { spam: boolean; repeat: boolean };
+
+const SPAM_WINDOW_MS = 5000;
+const SPAM_MAX = 5;
+const REPEAT_WINDOW_MS = 60_000;
+const MAX_MENTIONS = 5;
+
+export function findBannedWord(
+	content: string,
+	words: string[],
+): string | null {
+	for (const word of words) {
+		const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const re = new RegExp(
+			`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`,
+			'iu',
+		);
+		if (re.test(content)) return word;
+	}
+	return null;
+}
+
+const INVITE_RE =
+	/(?<![a-z0-9-])(?:discord\.gg|discord(?:app)?\.com\/invite)\/[a-z0-9-]+/i;
+
+export function hasInvite(content: string): boolean {
+	return INVITE_RE.test(content);
+}
+
+export function findBlockedLink(
+	content: string,
+	allowedDomains: string[],
+): string | null {
+	for (const m of content.matchAll(/https?:\/\/([^\s/?#<>]+)[^\s<>]*/gi)) {
+		if (hasInvite(m[0])) continue;
+		const host = (m[1] as string)
+			.replace(/^.*@/, '')
+			.replace(/:\d*$/, '')
+			.toLowerCase();
+		if (!allowedDomains.some((d) => host === d || host.endsWith(`.${d}`))) {
+			return host;
+		}
+	}
+	return null;
+}
+
+export function normalizeDomain(input: string): string | null {
+	const domain = input
+		.trim()
+		.toLowerCase()
+		.replace(/^https?:\/\//, '')
+		.replace(/^www\./, '')
+		.replace(/[/?#].*$/, '')
+		.replace(/:\d*$/, '');
+	return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain) ? domain : null;
+}
+
+export function parseWordList(input: string): string[] {
+	const words = input
+		.split(',')
+		.map((w) => w.trim())
+		.filter((w) => w !== '');
+	if (words.some((w) => w.length > 50)) {
+		throw new UserError('A banned word can be at most 50 characters.');
+	}
+	return words;
+}
+
+export function isCaps(content: string): boolean {
+	let letters = 0;
+	let upper = 0;
+	for (const ch of content) {
+		if (ch.toLowerCase() === ch.toUpperCase()) continue; // no case: digit, emoji, CJK
+		letters++;
+		if (ch === ch.toUpperCase()) upper++;
+	}
+	return letters > 10 && upper / letters > 0.7;
+}
+
+export function createActivityTracker(): {
+	record(key: string, content: string, now: number): Activity;
+} {
+	const seen = new Map<string, { at: number; text: string }[]>();
+	return {
+		record(key, content, now) {
+			const text = content.toLowerCase().replace(/\s+/g, ' ').trim();
+			const entries = (seen.get(key) ?? []).filter(
+				(e) => now - e.at <= REPEAT_WINDOW_MS,
+			);
+			const spam =
+				entries.filter((e) => now - e.at < SPAM_WINDOW_MS).length + 1 >
+				SPAM_MAX;
+			const repeat =
+				text !== '' && entries.filter((e) => e.text === text).length >= 2;
+			entries.push({ at: now, text });
+			seen.set(key, entries);
+			return { spam, repeat };
+		},
+	};
+}
+
+export function detect(
+	settings: AutomodSettings,
+	facts: MessageFacts,
+	activity: Activity | null,
+): AutomodFilter | null {
+	const triggers: Record<AutomodFilter, () => boolean> = {
+		words: () => findBannedWord(facts.content, settings.words) !== null,
+		invites: () => hasInvite(facts.content),
+		links: () =>
+			findBlockedLink(facts.content, settings.allowedDomains) !== null,
+		mentions: () => facts.mentionCount > MAX_MENTIONS,
+		caps: () => isCaps(facts.content),
+		spam: () => activity?.spam === true,
+		repeat: () => activity?.repeat === true,
+	};
+	return (
+		FILTERS.find((f) => settings.rules[f].enabled && triggers[f]()) ?? null
+	);
+}
+
+export function createSanctionGate(ms = 10_000): {
+	tryConsume(key: string, now: number): boolean;
+} {
+	const cooldown = createCooldown(ms);
+	return { tryConsume: (key, now) => cooldown.tryConsume(key, now).ok };
+}
+
+export function automodDmText(
+	serverName: string,
+	filter: AutomodFilter,
+	action: 'warn' | 'timeout',
+	timeoutSeconds: number,
+): string {
+	const head = `Your message in **${serverName}** was removed by AutoMod (${FILTER_LABELS[filter]}).`;
+	return action === 'warn'
+		? `${head} You received a warning.`
+		: `${head} You have been timed out for ${formatDuration(timeoutSeconds)}.`;
+}
+
+export function automodLogEmbed(input: {
+	userId: string;
+	channelId: string;
+	filter: AutomodFilter;
+	action: AutomodAction | 'delete-only';
+	timeoutSeconds?: number; // needed for the timeout action label
+	content: string;
+	caseNumber: number | null;
+	problems: string[];
+}): EmbedBuilder {
+	const n = input.caseNumber === null ? '' : ` (case #${input.caseNumber})`;
+	const action =
+		input.action === 'warn'
+			? `Deleted + warning${n}`
+			: input.action === 'timeout'
+				? `Deleted + timeout ${formatDuration(input.timeoutSeconds ?? 0)}${n}`
+				: 'Deleted';
+	const embed = new EmbedBuilder()
+		.setColor(COLORS.warning)
+		.setTitle(`AutoMod — ${FILTER_LABELS[input.filter]}`)
+		.addFields(
+			{ name: 'Member', value: `<@${input.userId}> (${input.userId})` },
+			{ name: 'Channel', value: `<#${input.channelId}>` },
+			{ name: 'Action', value: action },
+			{
+				name: 'Message',
+				value:
+					input.content === '' ? '*(empty)*' : truncate(input.content, 1024),
+			},
+		);
+	if (input.problems.length > 0) {
+		embed.addFields({ name: 'Problems', value: input.problems.join('\n') });
+	}
+	return embed;
+}
