@@ -15,6 +15,7 @@ import {
 	listCategories,
 	listClosing,
 	listClosingBefore,
+	listOpenWithChannel,
 	listPanels,
 	markClosing,
 	removeCategory,
@@ -168,6 +169,36 @@ describe('ticket lifecycle', () => {
 		expect(closeByChannel(db, 'chan')).toBe(true);
 		expect(getTicketByChannel(db, 'chan')?.status).toBe('closed');
 		expect(closeByChannel(db, 'chan')).toBe(false);
+	});
+
+	it('frees the owner after closeByChannel (close then re-reserve)', () => {
+		const c = cat('g', 'A');
+		const t = reserve('g', 'u', c.id);
+		attachChannel(db, t.id, 'chan');
+		expect(
+			reserveTicket(db, { guildId: 'g', ownerId: 'u', categoryId: c.id }).ok,
+		).toBe(false);
+		closeByChannel(db, 'chan');
+		const again = reserveTicket(db, {
+			guildId: 'g',
+			ownerId: 'u',
+			categoryId: c.id,
+		});
+		expect(again.ok).toBe(true);
+	});
+
+	it('listOpenWithChannel returns only open tickets with a channel', () => {
+		const c = cat('g', 'A');
+		const a = reserve('g', 'a', c.id);
+		const b = reserve('g', 'b', c.id);
+		const d = reserve('g', 'd', c.id);
+		reserve('g', 'e', c.id); // no channel
+		attachChannel(db, a.id, 'ca');
+		attachChannel(db, b.id, 'cb');
+		attachChannel(db, d.id, 'cd');
+		markClosing(db, b.id, new Date());
+		closeByChannel(db, 'cd');
+		expect(listOpenWithChannel(db).map((t) => t.id)).toEqual([a.id]);
 	});
 
 	it('attachChannel returns false when the reservation is gone', () => {

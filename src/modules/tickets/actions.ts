@@ -20,7 +20,10 @@ import type { BotContext } from '../../core/module.js';
 import { actorFromInteraction } from '../../core/registry.js';
 import { getGuildConfig } from '../../db/guild-config.js';
 import {
+	closeCooldown,
+	closeCooldownKey,
 	createRenameLimiter,
+	formatMinutes,
 	isTicketStaff,
 	padTicketNumber,
 	TICKET_PERMS,
@@ -169,6 +172,7 @@ async function sendTranscript(
 	let messageCount = 0;
 	let file: AttachmentBuilder | null = null;
 	let tooLarge = false;
+	let failed = false;
 	try {
 		const { messages, truncated } = await collectMessages(channel);
 		messageCount = messages.length;
@@ -194,6 +198,7 @@ async function sendTranscript(
 		else
 			file = new AttachmentBuilder(buffer, { name: `ticket-${padded}.html` });
 	} catch (err) {
+		failed = true;
 		ctx.logger.warn({ err, ticketId: ticket.id }, 'could not build transcript');
 	}
 	const files = file ? [file] : [];
@@ -219,7 +224,11 @@ async function sendTranscript(
 						inline: true,
 					},
 					{ name: 'Closed by', value: `<@${i.user.id}>`, inline: true },
-					{ name: 'Messages', value: String(messageCount), inline: true },
+					{
+						name: 'Messages',
+						value: failed ? 'unavailable' : String(messageCount),
+						inline: true,
+					},
 				);
 			if (tooLarge)
 				embed.setFooter({ text: 'The transcript was too large to attach.' });
@@ -254,6 +263,14 @@ async function sendTranscript(
 	}
 }
 
+function safeTicketId(ctx: BotContext, channelId: string): number | undefined {
+	try {
+		return getTicketByChannel(ctx.db, channelId)?.id;
+	} catch {
+		return undefined;
+	}
+}
+
 export async function deleteTicketChannel(
 	ctx: BotContext,
 	channelId: string,
@@ -264,7 +281,7 @@ export async function deleteTicketChannel(
 	} catch (err) {
 		if (apiCode(err) !== 10003) {
 			ctx.logger.warn(
-				{ err, channelId, ticketId: getTicketByChannel(ctx.db, channelId)?.id },
+				{ err, channelId, ticketId: safeTicketId(ctx, channelId) },
 				'could not delete ticket channel',
 			);
 			return;
@@ -307,6 +324,7 @@ export async function closeTicket(
 		throw new UserError('This ticket is already closing.');
 	}
 	const channelId = ticket.channelId as string;
+	closeCooldown.tryConsume(closeCooldownKey(guild.id, ticket.ownerId));
 	try {
 		try {
 			await i.deferUpdate();
@@ -406,6 +424,11 @@ export async function removeMember(
 	if (user.id === i.client.user.id) {
 		throw new UserError("You can't remove me from the ticket.");
 	}
+	if (!channel.permissionOverwrites.cache.has(user.id)) {
+		throw new UserError(
+			`<@${user.id}> has no personal access to this ticket (they may see it through a role).`,
+		);
+	}
 	try {
 		await channel.permissionOverwrites.delete(user);
 	} catch (err) {
@@ -428,9 +451,8 @@ export async function renameTicket(
 	const name = i.options.getString('name', true);
 	const res = renameLimiter.tryConsume(channel.id);
 	if (!res.ok) {
-		const minutes = Math.max(1, Math.ceil(res.retryAfterMs / 60_000));
 		throw new UserError(
-			`Discord only allows 2 renames every 10 minutes. Try again in ${minutes} minutes.`,
+			`Discord only allows 2 renames every 10 minutes. Try again in ${formatMinutes(res.retryAfterMs)}.`,
 		);
 	}
 	await i.deferReply({ flags: MessageFlags.Ephemeral });

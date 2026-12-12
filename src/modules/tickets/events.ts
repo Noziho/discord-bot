@@ -11,6 +11,7 @@ import {
 	forgetRole,
 	listClosing,
 	listClosingBefore,
+	listOpenWithChannel,
 	removePanelByMessage,
 } from './store.js';
 
@@ -31,6 +32,21 @@ export async function sweepClosing(ctx: BotContext): Promise<void> {
 		}
 	} catch (err) {
 		ctx.logger.warn({ err }, 'could not sweep closing tickets');
+	}
+}
+
+/** Closes open tickets whose channel was deleted while the bot was offline. Never throws. */
+export function sweepMissingChannels(ctx: BotContext): void {
+	try {
+		for (const t of listOpenWithChannel(ctx.db)) {
+			const guild = ctx.client.guilds.cache.get(t.guildId);
+			if (!guild || !t.channelId) continue;
+			if (!guild.channels.cache.has(t.channelId)) {
+				closeByChannel(ctx.db, t.channelId);
+			}
+		}
+	} catch (err) {
+		ctx.logger.warn({ err }, 'could not close tickets with missing channels');
 	}
 }
 
@@ -71,6 +87,7 @@ export const ticketsEvents: EventHandler[] = [
 	{
 		event: 'clientReady',
 		async execute(ctx) {
+			sweepMissingChannels(ctx);
 			await sweepClosing(ctx);
 		},
 	},

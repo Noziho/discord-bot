@@ -2,8 +2,13 @@ import { OverwriteType, PermissionFlagsBits } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../../../src/core/permissions.js';
 import {
+	channelCreateErrorMessage,
+	closeCooldown,
+	closeCooldownKey,
+	closeCooldownMessage,
 	createRenameLimiter,
 	DEFAULT_TICKET_MESSAGE,
+	formatMinutes,
 	isTicketStaff,
 	panelView,
 	parseId,
@@ -155,6 +160,7 @@ describe('parseId', () => {
 			'abc',
 			'',
 			'12345678901234567890',
+			'9999999999999999',
 		]) {
 			expect(parseId(bad)).toBeNull();
 		}
@@ -186,5 +192,48 @@ describe('ticketOverwrites', () => {
 			PermissionFlagsBits.ManageChannels,
 		]);
 		expect(TICKET_PERMS).toHaveLength(5);
+	});
+});
+
+describe('close cooldown helpers', () => {
+	it('formats minutes with singular and plural', () => {
+		expect(formatMinutes(1)).toBe('1 minute');
+		expect(formatMinutes(60_000)).toBe('1 minute');
+		expect(formatMinutes(60_001)).toBe('2 minutes');
+		expect(formatMinutes(540_000)).toBe('9 minutes');
+	});
+
+	it('formats the cooldown message in seconds', () => {
+		expect(closeCooldownMessage(59_100)).toBe(
+			'You just closed a ticket. Try again in 60 seconds.',
+		);
+		expect(closeCooldownMessage(500)).toBe(
+			'You just closed a ticket. Try again in 1 second.',
+		);
+	});
+
+	it('check does not consume, tryConsume does', () => {
+		const key = closeCooldownKey('g', 'u');
+		expect(key).toBe('g:u');
+		expect(closeCooldown.check(key, 1000)).toEqual({ ok: true });
+		expect(closeCooldown.check(key, 1000)).toEqual({ ok: true });
+		closeCooldown.tryConsume(key, 1000);
+		expect(closeCooldown.check(key, 1000 + 59_000)).toEqual({
+			ok: false,
+			retryAfterMs: 1000,
+		});
+		expect(closeCooldown.check(key, 1000 + 60_000)).toEqual({ ok: true });
+	});
+});
+
+describe('channelCreateErrorMessage', () => {
+	it('maps full and permission codes', () => {
+		expect(channelCreateErrorMessage(30013)).toContain('is full');
+		expect(channelCreateErrorMessage(50035)).toContain('is full');
+		expect(channelCreateErrorMessage(50013)).toBe(
+			'I need the Manage Channels permission to open tickets.',
+		);
+		expect(channelCreateErrorMessage(50001)).toContain('Manage Channels');
+		expect(channelCreateErrorMessage(1)).toBeNull();
 	});
 });

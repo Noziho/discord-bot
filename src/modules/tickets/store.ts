@@ -1,4 +1,14 @@
-import { and, asc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
+import {
+	and,
+	asc,
+	eq,
+	inArray,
+	isNotNull,
+	isNull,
+	lt,
+	ne,
+	sql,
+} from 'drizzle-orm';
 import { UserError } from '../../core/errors.js';
 import type { Db } from '../../db/index.js';
 import {
@@ -403,6 +413,16 @@ export function listClosing(db: Db): Ticket[] {
 		.select()
 		.from(ticket)
 		.where(eq(ticket.status, 'closing'))
+		.orderBy(asc(ticket.id))
+		.all();
+}
+
+/** Open tickets that have a channel attached (used to detect deleted channels). */
+export function listOpenWithChannel(db: Db): Ticket[] {
+	return db
+		.select()
+		.from(ticket)
+		.where(and(eq(ticket.status, 'open'), isNotNull(ticket.channelId)))
 		.orderBy(asc(ticket.id))
 		.all();
 }

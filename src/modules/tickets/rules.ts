@@ -3,6 +3,7 @@ import {
 	OverwriteType,
 	PermissionFlagsBits,
 } from 'discord.js';
+import { createCooldown } from '../../core/cooldown.js';
 import { type Actor, hasLevel } from '../../core/permissions.js';
 import { truncate } from '../../core/text.js';
 import type { GuildConfig } from '../../db/guild-config.js';
@@ -135,4 +136,35 @@ export function ticketOverwrites(input: {
 			allow: [...TICKET_PERMS, PermissionFlagsBits.ManageChannels],
 		},
 	];
+}
+
+export const CLOSE_COOLDOWN_MS = 60_000;
+
+/** Anti-flood: per `guildId:userId`, consumed when a ticket is closed. */
+export const closeCooldown = createCooldown(CLOSE_COOLDOWN_MS);
+
+export function closeCooldownKey(guildId: string, userId: string): string {
+	return `${guildId}:${userId}`;
+}
+
+/** "1 minute" / "N minutes" (rounded up, at least 1). */
+export function formatMinutes(ms: number): string {
+	const n = Math.max(1, Math.ceil(ms / 60_000));
+	return n === 1 ? '1 minute' : `${n} minutes`;
+}
+
+export function closeCooldownMessage(retryAfterMs: number): string {
+	const n = Math.max(1, Math.ceil(retryAfterMs / 1000));
+	return `You just closed a ticket. Try again in ${n} ${n === 1 ? 'second' : 'seconds'}.`;
+}
+
+/** User-facing message for a failed ticket channel creation, or null if unknown. */
+export function channelCreateErrorMessage(code: unknown): string | null {
+	if (code === 30013 || code === 50035) {
+		return 'Could not create the ticket channel: the server or the ticket category is full. Ask an admin.';
+	}
+	if (code === 50013 || code === 50001) {
+		return 'I need the Manage Channels permission to open tickets.';
+	}
+	return null;
 }
