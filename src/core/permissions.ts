@@ -110,6 +110,12 @@ export const COMMAND_ACCESS: Record<
 		level: 'admin',
 		native: PermissionFlagsBits.ManageGuild,
 	},
+	voice: { level: 'everyone' },
+	'voice hub': {
+		level: 'admin',
+		native: PermissionFlagsBits.ManageGuild,
+	},
+	counter: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	report: { level: 'everyone' },
 	user: { level: 'everyone' },
 	avatar: { level: 'everyone' },

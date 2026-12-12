@@ -482,3 +482,38 @@ export const backupConfig = sqliteTable('backup_config', {
 	intervalHours: integer('interval_hours').notNull().default(0),
 	taskId: integer('task_id'),
 });
+
+export const voiceHub = sqliteTable('voice_hub', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	guildId: text('guild_id').notNull(),
+	channelId: text('channel_id').notNull().unique(),
+});
+
+export const voiceTemp = sqliteTable(
+	'voice_temp',
+	{
+		channelId: text('channel_id').primaryKey(),
+		guildId: text('guild_id').notNull(),
+		ownerId: text('owner_id').notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [index('voice_temp_guild_owner_idx').on(t.guildId, t.ownerId)],
+);
+
+export const counterTypes = [
+	'members',
+	'humans',
+	'bots',
+	'voice',
+	'boosts',
+] as const;
+export type CounterType = (typeof counterTypes)[number];
+
+export const voiceCounter = sqliteTable('voice_counter', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	guildId: text('guild_id').notNull(),
+	channelId: text('channel_id').notNull().unique(),
+	type: text('type', { enum: counterTypes }).notNull(),
+});
