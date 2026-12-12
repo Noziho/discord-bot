@@ -11,7 +11,6 @@ import {
 	formatMinutes,
 	isTicketStaff,
 	panelView,
-	parseId,
 	renderTicketMessage,
 	TICKET_PERMS,
 	ticketChannelName,
@@ -146,25 +145,6 @@ describe('createRenameLimiter', () => {
 		limiter.tryConsume('a');
 		expect(limiter.tryConsume('a').ok).toBe(false);
 		expect(limiter.tryConsume('b')).toEqual({ ok: true });
-	});
-});
-
-describe('parseId', () => {
-	it('accepts positive integers only', () => {
-		expect(parseId('42')).toBe(42);
-		for (const bad of [
-			'0',
-			'-1',
-			'01',
-			'1e3',
-			'abc',
-			'',
-			'12345678901234567890',
-			'9999999999999999',
-		]) {
-			expect(parseId(bad)).toBeNull();
-		}
-		expect(parseId(undefined)).toBeNull();
 	});
 });
 

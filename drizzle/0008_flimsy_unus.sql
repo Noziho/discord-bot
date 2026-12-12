@@ -1,0 +1,1 @@
+CREATE INDEX `application_submission_channel_idx` ON `application_submission` (`channel_id`);

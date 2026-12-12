@@ -109,6 +109,18 @@ Dans un ticket : le bouton « Claim » prend le ticket en charge (staff), « Clo
 
 Numérotation : les salons s'appellent `ticket-0001`, `ticket-0002`, etc. ; le numéro augmente par serveur. Chaque personne n'a qu'un seul ticket ouvert à la fois par serveur, toutes catégories confondues.
 
+## Candidatures
+
+Les membres postulent depuis un panneau ; le staff accepte ou refuse depuis un salon dédié, et le candidat reçoit la réponse en message privé.
+
+1. Crée une candidature : `/application create name:<nom> channel:<salon staff>` (option `role` : rôle donné automatiquement à l'acceptation).
+2. Ajoute les questions : `/application question add application:<nom> question:<texte>` (5 au maximum).
+3. Poste le panneau : `/application panel application:<nom> channel:<salon>` (option `description`).
+
+`/application view`, `list`, `edit`, `question remove` et `delete` servent à consulter et modifier les candidatures.
+
+Qui peut accepter ou refuser : les modérateurs et admins du bot (rôles de `/config`), les administrateurs et le propriétaire du serveur. Le staff peut ajouter une raison facultative, transmise au candidat. Chaque personne n'a qu'une seule candidature en attente à la fois par serveur.
+
 ## Limites connues
 
 - Les URL d'arrière-plan (`/welcome background`, `/goodbye background`) sont téléchargées par le bot : n'ajoute que des URL de confiance, et n'expose pas le bot à des serveurs dont les administrateurs ne sont pas fiables.
@@ -127,6 +139,10 @@ Numérotation : les salons s'appellent `ticket-0001`, `ticket-0002`, etc. ; le n
 - Si le bot plante pendant les 10 s de fermeture d'un ticket, la transcription peut être perdue (le salon est quand même supprimé au redémarrage).
 - Modifier les rôles staff d'une catégorie ne change pas l'accès aux tickets déjà ouverts.
 - Un membre doit attendre 60 s entre la fermeture d'un ticket et l'ouverture du suivant.
+- Une question de candidature fait 45 caractères au maximum (limite des formulaires Discord).
+- Le panneau d'une candidature supprimée reste affiché : son bouton répond que la candidature n'existe plus.
+- Un membre refusé peut repostuler tout de suite.
+- Supprimer une candidature (`/application delete`) supprime aussi les candidatures en attente, sans prévenir les candidats.
 
 ## Dépannage
 

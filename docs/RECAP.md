@@ -111,11 +111,19 @@
 - 313 tests passent. Les relectures ont fait corriger : réservations perdues si l'ouverture échouait, modérateurs du bot sans accès aux tickets, transcription perdue si le message de fermeture échouait, possibilité de retirer le bot de son propre ticket, auteur bloqué à vie si son salon était supprimé bot éteint.
 - Plan : `docs/superpowers/plans/2026-12-12-tickets.md`.
 
+## 4 sexies. Étape 8 : candidatures — terminée (branche `feat/applications`)
+
+- **`/application`** (admins) : `create` (nom, salon des réponses, rôle facultatif), `edit`, `question add|remove` (5 questions de 45 caractères au plus), `panel` (bouton « Apply »), `view`, `list`, `delete`.
+- **Postuler** : le membre clique sur « Apply », remplit un formulaire Discord ; sa candidature arrive dans le salon staff avec les boutons Accept / Reject. **Une seule candidature en attente par personne et par serveur.**
+- **Décision** : les modérateurs/admins du bot (et administrateurs, propriétaire) acceptent ou refusent, avec une raison facultative ; on ne peut pas juger sa propre candidature. Le candidat reçoit un MP et le rôle s'il est accepté (revérifié au moment de le donner). Le message staff passe en vert ou rouge.
+- **Robustesse** : si le message staff ou son salon disparaît (suppression, `/clear`, bot éteint), le membre est débloqué ; deux membres du staff qui décident en même temps → une seule décision.
+- 358 tests passent. Les relectures ont fait corriger : membre bloqué à vie après un plantage ou un `/clear`, auto-validation par le staff, README enregistré dans un mauvais encodage.
+- Plan : `docs/superpowers/plans/2026-12-12-candidatures.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 8 | Candidatures | Formulaire de 5 questions, accepter ou refuser, rôle donné automatiquement |
 | 9 | Giveaways | Bouton pour participer, conditions (rôle, niveau), tirage automatique, reroll |
 | 10 | AutoMod | Mots interdits, liens, invitations, spam, mentions, majuscules → suppression, avertissement ou timeout |
 | 11 | Protection | Anti-raid, anti-nuke, blocage des bots non autorisés, liste de confiance |
@@ -141,6 +149,7 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le planificateur exécute chaque tâche une seule fois : une tâche en erreur ou bloquée plus de 60 s n'est pas relancée (les futurs giveaways devront en tenir compte).
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Sur Windows, l'arrêt propre (Ctrl+C) n'est garanti qu'avec `npm start`, pas avec `npm run dev`.
+- Étape 8 : pas de tests sur la partie Discord des candidatures ; un membre refusé peut repostuler tout de suite ; supprimer une candidature efface les candidatures en attente sans prévenir les candidats ; si un admin remplace une question pendant qu'un membre remplit le formulaire, ses réponses peuvent être rangées sous la mauvaise question.
 - Étape 7 : pas de tests sur la partie Discord des tickets (boutons, fermeture) ; modifier les rôles staff d'une catégorie ne change pas les tickets déjà ouverts ; une transcription peut être perdue si le bot plante pendant les 10 s de fermeture ; l'attente de 60 s et la limite de renommage sont remises à zéro au redémarrage.
 - Étape 6 : une nouvelle récompense n'est donnée qu'au prochain passage de niveau ; `/xp reset` de tout le serveur ne retire pas les rôles déjà donnés ; la mémoire du délai entre messages n'est jamais vidée (petite) ; la carte `/rank` utilise les polices système.
 - Étape 5 : les panneaux/réactions d'un salon supprimé ou d'un serveur quitté restent en base ; après suppression d'un rôle, son bouton reste affiché jusqu'à la prochaine modification du panneau ; `/roles reaction remove` peut demander l'emoji exact affiché (❤ / ❤️) ; rôles de couleur à placer à la main si le bot n'a pas pu les déplacer.
