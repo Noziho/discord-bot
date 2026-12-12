@@ -151,12 +151,19 @@ describe('ticket lifecycle', () => {
 	it('attachChannel, getTicketByChannel, closeByChannel', () => {
 		const c = cat('g', 'A');
 		const t = reserve('g', 'u', c.id);
-		attachChannel(db, t.id, 'chan');
+		expect(attachChannel(db, t.id, 'chan')).toBe(true);
 		expect(getTicketByChannel(db, 'chan')?.id).toBe(t.id);
 		expect(getTicketByChannel(db, 'nope')).toBeNull();
 		expect(closeByChannel(db, 'chan')).toBe(true);
 		expect(getTicketByChannel(db, 'chan')?.status).toBe('closed');
 		expect(closeByChannel(db, 'chan')).toBe(false);
+	});
+
+	it('attachChannel returns false when the reservation is gone', () => {
+		const c = cat('g', 'A');
+		const t = reserve('g', 'u', c.id);
+		deleteTicket(db, t.id);
+		expect(attachChannel(db, t.id, 'chan')).toBe(false);
 	});
 
 	it('setClaimed works once', () => {

@@ -342,8 +342,13 @@ export function attachChannel(
 	db: Db,
 	ticketId: number,
 	channelId: string,
-): void {
-	db.update(ticket).set({ channelId }).where(eq(ticket.id, ticketId)).run();
+): boolean {
+	const res = db
+		.update(ticket)
+		.set({ channelId })
+		.where(eq(ticket.id, ticketId))
+		.run();
+	return res.changes > 0;
 }
 
 export function deleteTicket(db: Db, ticketId: number): void {

@@ -38,6 +38,7 @@ describe('allModules', () => {
 				'xp',
 				'rank',
 				'top',
+				'tickets',
 			].sort(),
 		);
 		for (const c of json) expect(c.default_member_permissions).toBeUndefined();
@@ -45,7 +46,7 @@ describe('allModules', () => {
 
 	it('every slash command access matches COMMAND_ACCESS', () => {
 		const slash = allModules.flatMap((m) => m.commands ?? []);
-		expect(slash).toHaveLength(26);
+		expect(slash).toHaveLength(27);
 		for (const c of slash) {
 			expect(c.access).toEqual(COMMAND_ACCESS[c.data.name]);
 		}
@@ -53,6 +54,13 @@ describe('allModules', () => {
 
 	it('gives /roles admin access with Manage Server', () => {
 		expect(COMMAND_ACCESS.roles).toEqual({
+			level: 'admin',
+			native: PermissionFlagsBits.ManageGuild,
+		});
+	});
+
+	it('gives /tickets admin access with Manage Server', () => {
+		expect(COMMAND_ACCESS.tickets).toEqual({
 			level: 'admin',
 			native: PermissionFlagsBits.ManageGuild,
 		});
