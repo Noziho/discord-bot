@@ -3,8 +3,12 @@ import { truncate } from '../../core/text.js';
 import type { GuildConfig } from '../../db/guild-config.js';
 import type { TicketCategory } from './store.js';
 
+export function padTicketNumber(n: number): string {
+	return String(n).padStart(4, '0');
+}
+
 export function ticketChannelName(n: number): string {
-	return `ticket-${String(n).padStart(4, '0')}`;
+	return `ticket-${padTicketNumber(n)}`;
 }
 
 export function isTicketStaff(
