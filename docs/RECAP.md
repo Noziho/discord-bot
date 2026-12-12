@@ -130,7 +130,7 @@
 - 396 tests passent. Les relectures ont fait corriger : giveaways possibles dans des fils de discussion, participants exclus en silence si Discord limitait la récupération des membres, giveaway bloqué ouvert à vie après un échec, heure de fin fausse après un `end` anticipé, message revenu à « ouvert » sur un clic au mauvais moment.
 - Plan : `docs/superpowers/plans/2026-12-12-giveaways.md`.
 
-## 4 octies. Étape 10 : AutoMod — terminée (branche `feat/automod`)
+## 4 octies. Étape 10 : AutoMod — terminée (fusionnée dans `main`)
 
 - **`/automod`** (admins) : `enable`/`disable` par filtre, `action` (supprimer, + avertissement, + timeout de 1 min à 28 j, 10 min par défaut), `exempt add|remove` (rôles et salons), `words add|remove|list`, `links allow|remove|list`, `view`.
 - **Filtres** (tous désactivés au départ) : mots interdits (mot entier), invitations Discord, liens (domaines autorisés + Tenor et les domaines de Discord toujours autorisés, sauf les invitations), spam (plus de 5 messages en 5 s), mentions de masse (plus de 5), majuscules (plus de 70 % sur plus de 10 lettres, emojis ignorés), messages répétés (3e message identique de 5 caractères ou plus en 60 s). Les messages modifiés et transférés sont vérifiés aussi.
