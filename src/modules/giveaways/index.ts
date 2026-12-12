@@ -1,7 +1,8 @@
 import type { ComponentHandler, Module } from '../../core/module.js';
 import { parseId } from '../../core/parse.js';
 import { giveawayCommand } from './commands.js';
-import { enterGiveaway } from './run.js';
+import { giveawayEvents } from './events.js';
+import { endGiveaway, enterGiveaway } from './run.js';
 
 const giveawayComponents: ComponentHandler = {
 	prefix: 'giveaway',
@@ -17,7 +18,16 @@ export const giveawaysModule: Module = {
 	name: 'giveaways',
 	commands: [giveawayCommand],
 	components: [giveawayComponents],
-	setup() {
-		// Task 4 registers the 'giveaway:end' scheduler handler here.
+	events: giveawayEvents,
+	setup(ctx) {
+		ctx.scheduler.on('giveaway:end', async (task) => {
+			const raw = (task.payload as { giveawayId?: unknown } | null)?.giveawayId;
+			const id = parseId(String(raw));
+			if (id === null) {
+				ctx.logger.warn({ payload: task.payload }, 'bad giveaway:end payload');
+				return;
+			}
+			await endGiveaway(ctx, task.guildId, id);
+		});
 	},
 };

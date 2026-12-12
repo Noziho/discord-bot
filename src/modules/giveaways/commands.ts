@@ -8,6 +8,7 @@ import {
 	MessageFlags,
 	PermissionFlagsBits,
 	SlashCommandBuilder,
+	type SlashCommandIntegerOption,
 } from 'discord.js';
 import { apiCode, mapApiError } from '../../core/api-errors.js';
 import { successEmbed } from '../../core/embeds.js';
@@ -21,12 +22,23 @@ import {
 	MAX_WINNERS,
 	PRIZE_MAX,
 	parseGiveawayDuration,
+	pickWinners,
+	rerollAnnouncement,
 } from './rules.js';
 import {
+	announce,
+	endGiveaway,
+	refreshGiveawayMessage,
+	validCandidates,
+} from './run.js';
+import {
+	addWinners,
 	attachGiveaway,
+	cancelGiveaway,
 	createGiveaway,
 	deleteGiveaway,
 	entryCount,
+	getGiveaway,
 	listOpen,
 } from './store.js';
 
@@ -167,6 +179,76 @@ async function list(
 	await reply(i, truncate(lines.join('\n'), 4000));
 }
 
+const idOption = (o: SlashCommandIntegerOption) =>
+	o
+		.setName('id')
+		.setDescription('Giveaway number (#)')
+		.setMinValue(1)
+		.setRequired(true);
+
+const NOT_FOUND = 'No giveaway with that number.';
+const ALREADY_ENDED = 'This giveaway has already ended.';
+
+function lookup(i: ChatInputCommandInteraction, ctx: BotContext, guild: Guild) {
+	const g = getGiveaway(ctx.db, guild.id, i.options.getInteger('id', true));
+	if (!g) throw new UserError(NOT_FOUND);
+	return g;
+}
+
+async function end(
+	i: ChatInputCommandInteraction,
+	ctx: BotContext,
+	guild: Guild,
+): Promise<void> {
+	const g = lookup(i, ctx, guild);
+	if (g.status !== 'open') throw new UserError(ALREADY_ENDED);
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
+	if (g.taskId !== null) ctx.scheduler.cancel(g.taskId);
+	const result = await endGiveaway(ctx, guild.id, g.id);
+	if (result === 'not-open') throw new UserError(ALREADY_ENDED);
+	await reply(i, `Giveaway #${g.id} ended.`);
+}
+
+async function rerollCmd(
+	i: ChatInputCommandInteraction,
+	ctx: BotContext,
+	guild: Guild,
+): Promise<void> {
+	const g = lookup(i, ctx, guild);
+	if (g.status !== 'ended') {
+		throw new UserError('You can only reroll a giveaway that has ended.');
+	}
+	const count = i.options.getInteger('winners') ?? 1;
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
+	const picked = pickWinners(
+		await validCandidates(guild, ctx.db, g, g.winnerIds, ctx.logger),
+		count,
+	);
+	const all = addWinners(ctx.db, g.id, picked);
+	await refreshGiveawayMessage(ctx, guild, { ...g, winnerIds: all });
+	await announce(
+		ctx,
+		guild,
+		{ ...g, winnerIds: all },
+		rerollAnnouncement(g.prize, picked),
+		picked,
+	);
+	await reply(i, 'Rerolled.');
+}
+
+async function cancel(
+	i: ChatInputCommandInteraction,
+	ctx: BotContext,
+	guild: Guild,
+): Promise<void> {
+	const g = lookup(i, ctx, guild);
+	const cancelled = cancelGiveaway(ctx.db, g.id);
+	if (!cancelled) throw new UserError(ALREADY_ENDED);
+	if (cancelled.taskId !== null) ctx.scheduler.cancel(cancelled.taskId);
+	await refreshGiveawayMessage(ctx, guild, cancelled);
+	await reply(i, `Giveaway #${g.id} cancelled.`);
+}
+
 export const giveawayCommand: SlashCommand = {
 	data: new SlashCommandBuilder()
 		.setName('giveaway')
@@ -219,6 +301,31 @@ export const giveawayCommand: SlashCommand = {
 		)
 		.addSubcommand((s) =>
 			s.setName('list').setDescription('List the running giveaways'),
+		)
+		.addSubcommand((s) =>
+			s
+				.setName('end')
+				.setDescription('End a giveaway now')
+				.addIntegerOption(idOption),
+		)
+		.addSubcommand((s) =>
+			s
+				.setName('reroll')
+				.setDescription('Pick new winners for an ended giveaway')
+				.addIntegerOption(idOption)
+				.addIntegerOption((o) =>
+					o
+						.setName('winners')
+						.setDescription('How many new winners (default 1)')
+						.setMinValue(1)
+						.setMaxValue(MAX_WINNERS),
+				),
+		)
+		.addSubcommand((s) =>
+			s
+				.setName('cancel')
+				.setDescription('Cancel a running giveaway')
+				.addIntegerOption(idOption),
 		),
 	access: COMMAND_ACCESS.giveaway as { level: 'moderator' },
 	async execute(i, ctx) {
@@ -226,5 +333,8 @@ export const giveawayCommand: SlashCommand = {
 		const sub = i.options.getSubcommand();
 		if (sub === 'start') await start(i, ctx, guild);
 		else if (sub === 'list') await list(i, ctx, guild);
+		else if (sub === 'end') await end(i, ctx, guild);
+		else if (sub === 'reroll') await rerollCmd(i, ctx, guild);
+		else if (sub === 'cancel') await cancel(i, ctx, guild);
 	},
 };
