@@ -135,6 +135,16 @@ export function addCounter(
 	});
 }
 
+export function getCounter(db: Db, channelId: string): CounterRow | null {
+	return (
+		db
+			.select()
+			.from(voiceCounter)
+			.where(eq(voiceCounter.channelId, channelId))
+			.get() ?? null
+	);
+}
+
 export function listCounters(db: Db): CounterRow[] {
 	return db.select().from(voiceCounter).all();
 }

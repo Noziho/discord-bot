@@ -171,6 +171,17 @@ Le bot garde les 30 dernières sauvegardes de chaque serveur, manuelles et autom
 
 `/backup load` exige que le bot ait la permission « Administrateur » (sinon la commande est refusée) : un chargement supprime et recrée des salons et des rôles, et le rôle du bot doit être le plus haut possible.
 
+## Vocal
+
+Les membres avec « Gérer le serveur » (ou les admins du bot) créent des salons vocaux temporaires avec `/voice hub` et des compteurs avec `/counter`.
+
+- `/voice hub create category:<catégorie>` crée un hub (5 par serveur) ; `/voice hub delete channel:<salon>` le supprime. Un membre qui rejoint un hub reçoit son propre salon vocal dans la catégorie du hub, et y est déplacé. Il ne peut avoir qu'un salon à la fois, et une création n'est possible que toutes les 10 s.
+- Le créateur gère son salon avec `/voice rename`, `limit`, `lock`, `unlock`, `invite`, `kick` (le membre est seulement sorti du salon vocal, jamais expulsé du serveur) et `transfer`. Ces commandes s'appliquent au salon dans lequel il se trouve.
+- Le salon est supprimé dès que plus personne n'y est, y compris au redémarrage du bot.
+- `/counter create type:<members|humans|bots|voice|boosts> [category]` crée un salon vocal verrouillé qui affiche un nombre (membres, humains, bots, membres en vocal, boosts), à raison de 10 compteurs par serveur ; `/counter delete channel:<salon>` le supprime. Les compteurs sont mis à jour toutes les 10 minutes.
+
+Le bot a besoin des permissions « Gérer les salons » et « Déplacer des membres ». Pour `humans` et `bots`, il utilise l'intent « Server Members » (déjà requis).
+
 ## Limites connues
 
 - Un giveaway dure entre 1 minute et 60 jours.
@@ -229,6 +240,11 @@ Le bot garde les 30 dernières sauvegardes de chaque serveur, manuelles et autom
 - Les emojis et stickers existants qui portent le même nom sont conservés, pas remplacés.
 - Les images sont dans un dossier `backups/` à côté du fichier de base de données (`DATABASE_PATH`, `data/` par défaut).
 - Un admin peut faire une sauvegarde manuelle toutes les 10 minutes ; avec la rotation de 30 sauvegardes, 5 heures de sauvegardes manuelles repoussent les anciennes.
+- Si le propriétaire quitte son salon vocal temporaire, il en reste propriétaire : les autres ne peuvent pas le gérer tant qu'il n'a pas fait `/voice transfer`.
+- Discord autorise 2 renommages par 10 minutes et par salon.
+- Le limiteur de renommage et le délai entre deux créations de salon sont remis à zéro au redémarrage du bot.
+- Un compteur peut avoir jusqu'à 10 minutes de retard.
+- Le module journaux publie la création et la suppression de chaque salon temporaire.
 
 ## Dépannage
 

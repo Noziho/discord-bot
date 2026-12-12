@@ -5,6 +5,7 @@ import {
 	type GuildMember,
 	InteractionContextType,
 	MessageFlags,
+	PermissionFlagsBits,
 	SlashCommandBuilder,
 	type VoiceChannel,
 } from 'discord.js';
@@ -16,11 +17,17 @@ import type { BotContext, SlashCommand } from '../../core/module.js';
 import { COMMAND_ACCESS, hasLevel } from '../../core/permissions.js';
 import { actorFromInteraction } from '../../core/registry.js';
 import { getGuildConfig } from '../../db/guild-config.js';
-import { MAX_USER_LIMIT } from './rules.js';
+import { guildFacts } from './counters.js';
+import { counterName, countFor, MAX_USER_LIMIT } from './rules.js';
 import {
+	addCounter,
 	addHub,
+	type CounterType,
+	counterTypes,
+	getCounter,
 	getTemp,
 	isHub,
+	removeCounter,
 	removeHub,
 	setTempOwner,
 	tempOwnedBy,
@@ -392,5 +399,106 @@ export const voiceCommand: SlashCommand = {
 			default:
 				return transfer(i, ctx);
 		}
+	},
+};
+
+async function counterCreate(
+	i: ChatInputCommandInteraction,
+	ctx: BotContext,
+	guild: Guild,
+): Promise<void> {
+	const type = i.options.getString('type', true) as CounterType;
+	const category = i.options.getChannel('category', false, [
+		ChannelType.GuildCategory,
+	]);
+	const facts = await guildFacts(guild, type === 'humans' || type === 'bots');
+	const channel = await discord(() =>
+		guild.channels.create({
+			name: counterName(type, countFor(type, facts)),
+			type: ChannelType.GuildVoice,
+			parent: category?.id,
+			permissionOverwrites: [
+				{ id: guild.id, deny: PermissionFlagsBits.Connect },
+			],
+			reason: `Counter created by ${i.user.tag}`,
+		}),
+	);
+	try {
+		addCounter(ctx.db, { guildId: guild.id, channelId: channel.id, type });
+	} catch (err) {
+		await channel
+			.delete('Counter: rollback')
+			.catch((e) =>
+				ctx.logger.warn({ err: e }, 'Failed to delete counter after error'),
+			);
+		throw err;
+	}
+	await reply(
+		i,
+		`Counter created: <#${channel.id}>. It updates every 10 minutes.`,
+	);
+}
+
+async function counterDelete(
+	i: ChatInputCommandInteraction,
+	ctx: BotContext,
+	guild: Guild,
+): Promise<void> {
+	const picked = i.options.getChannel('channel', true, [
+		ChannelType.GuildVoice,
+	]);
+	if (!getCounter(ctx.db, picked.id)) {
+		throw new UserError('This channel is not a counter.');
+	}
+	await discord(async () => {
+		await guild.channels.cache
+			.get(picked.id)
+			?.delete(`Counter deleted by ${i.user.tag}`);
+	});
+	removeCounter(ctx.db, guild.id, picked.id);
+	await reply(i, 'Counter deleted.');
+}
+
+export const counterCommand: SlashCommand = {
+	data: new SlashCommandBuilder()
+		.setName('counter')
+		.setDescription('Manage statistics channels')
+		.setContexts(InteractionContextType.Guild)
+		.addSubcommand((s) =>
+			s
+				.setName('create')
+				.setDescription('Create a channel that shows a live count')
+				.addStringOption((o) =>
+					o
+						.setName('type')
+						.setDescription('What to count')
+						.addChoices(...counterTypes.map((t) => ({ name: t, value: t })))
+						.setRequired(true),
+				)
+				.addChannelOption((o) =>
+					o
+						.setName('category')
+						.setDescription('Category for the counter')
+						.addChannelTypes(ChannelType.GuildCategory),
+				),
+		)
+		.addSubcommand((s) =>
+			s
+				.setName('delete')
+				.setDescription('Delete a counter')
+				.addChannelOption((o) =>
+					o
+						.setName('channel')
+						.setDescription('The counter to delete')
+						.addChannelTypes(ChannelType.GuildVoice)
+						.setRequired(true),
+				),
+		),
+	access: COMMAND_ACCESS.counter as { level: 'admin'; native: bigint },
+	async execute(i, ctx) {
+		const guild = requireGuild(i);
+		if (i.options.getSubcommand() === 'create') {
+			await counterCreate(i, ctx, guild);
+		} else await counterDelete(i, ctx, guild);
 	},
 };
