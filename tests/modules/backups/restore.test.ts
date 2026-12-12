@@ -40,6 +40,9 @@ describe('typeFields', () => {
 			userLimit: 10,
 		});
 	});
+	it('clamps the bitrate to the server maximum', () => {
+		expect(typeFields(base, ChannelType.GuildVoice, 32000).bitrate).toBe(32000);
+	});
 	it('gives categories nothing', () => {
 		expect(typeFields(base, ChannelType.GuildCategory)).toEqual({});
 	});

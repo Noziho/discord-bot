@@ -54,6 +54,31 @@ export function listBackups(db: Db, guildId: string): BackupRow[] {
 		.all();
 }
 
+export type BackupSummaryRow = Omit<BackupRow, 'data'>;
+
+/** Like listBackups without the (large) data column. */
+export function listBackupSummaries(
+	db: Db,
+	guildId: string,
+): BackupSummaryRow[] {
+	return db
+		.select({
+			id: backup.id,
+			guildId: backup.guildId,
+			createdAt: backup.createdAt,
+			auto: backup.auto,
+			roleCount: backup.roleCount,
+			channelCount: backup.channelCount,
+			emojiCount: backup.emojiCount,
+			stickerCount: backup.stickerCount,
+			missingAssets: backup.missingAssets,
+		})
+		.from(backup)
+		.where(eq(backup.guildId, guildId))
+		.orderBy(...newestFirst)
+		.all();
+}
+
 export function getBackup(
 	db: Db,
 	guildId: string,

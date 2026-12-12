@@ -49,7 +49,9 @@ async function download(dir: string, job: Job): Promise<boolean> {
 		});
 		if (!res.ok) return false;
 		await fs.mkdir(dir, { recursive: true });
-		await fs.writeFile(target, Buffer.from(await res.arrayBuffer()));
+		const tmp = `${target}.tmp`;
+		await fs.writeFile(tmp, Buffer.from(await res.arrayBuffer()));
+		await fs.rename(tmp, target);
 		return true;
 	} catch {
 		return false;
@@ -194,6 +196,7 @@ export async function removeUnusedAssets(
 	guildId: string,
 	removed: BackupRow[],
 ): Promise<void> {
+	if (removed.length === 0) return;
 	const parse = (row: BackupRow): BackupData | null => {
 		try {
 			return parseBackupData(row.data);

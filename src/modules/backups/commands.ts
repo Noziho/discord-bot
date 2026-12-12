@@ -14,6 +14,8 @@ import {
 	SlashCommandBuilder,
 	time,
 } from 'discord.js';
+import { createCooldown } from '../../core/cooldown.js';
+import { formatDuration } from '../../core/duration.js';
 import { COLORS, successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import type {
@@ -41,12 +43,15 @@ import {
 	deleteBackup,
 	getBackup,
 	getBackupConfig,
-	listBackups,
+	listBackupSummaries,
 	MAX_BACKUPS,
 	setBackupConfig,
 } from './store.js';
 
 const FIELD_LIMIT = 1024;
+
+// Stops an admin from pushing the 30 good backups out with manual ones.
+const manualCooldown = createCooldown(10 * 60_000);
 
 function requireGuild(i: { guild: Guild | null }): Guild {
 	if (!i.guild) throw new UserError('This command only works in a server.');
@@ -69,7 +74,7 @@ function reply(i: ChatInputCommandInteraction, description: string) {
 		: i.reply({ ...payload, flags: MessageFlags.Ephemeral });
 }
 
-const kind = (row: BackupRow) => (row.auto ? 'auto' : 'manual');
+const kind = (row: { auto: boolean }) => (row.auto ? 'auto' : 'manual');
 
 function requireBackup(guild: Guild, ctx: BotContext, id: number): BackupRow {
 	const row = getBackup(ctx.db, guild.id, id);
@@ -82,7 +87,7 @@ async function list(
 	ctx: BotContext,
 	guild: Guild,
 ) {
-	const rows = listBackups(ctx.db, guild.id);
+	const rows = listBackupSummaries(ctx.db, guild.id);
 	if (rows.length === 0) {
 		await reply(i, 'No backup yet. Create one with /backup create.');
 		return;
@@ -192,7 +197,7 @@ async function load(
 		.setColor(COLORS.warning)
 		.setTitle(`Load backup #${id}?`)
 		.setDescription(
-			`This deletes every channel and every role the bot can manage, then rebuilds the server from the backup (${backupSummary(row)}). Messages in deleted channels are lost. This cannot be undone.`,
+			`This deletes every channel and every role the bot can manage, then rebuilds the server from the backup (${backupSummary(row)}). Messages in deleted channels are lost. Members lose the deleted roles, and other modules' settings that pointed to deleted channels or roles must be set again. This cannot be undone.`,
 		);
 	const buttons = new ActionRowBuilder<ButtonBuilder>().addComponents(
 		new ButtonBuilder()
@@ -377,8 +382,15 @@ export const backupCommand: SlashCommand = {
 		const guild = requireGuild(i);
 		switch (i.options.getSubcommand()) {
 			case 'create': {
+				const wait = manualCooldown.check(guild.id);
+				if (!wait.ok) {
+					throw new UserError(
+						`A manual backup was made recently. Try again in ${formatDuration(Math.ceil(wait.retryAfterMs / 1000))}.`,
+					);
+				}
 				await i.deferReply({ flags: MessageFlags.Ephemeral });
 				const row = await createBackup(ctx, guild, false);
+				manualCooldown.tryConsume(guild.id);
 				await reply(i, `Backup #${row.id} created: ${backupSummary(row)}.`);
 				return;
 			}

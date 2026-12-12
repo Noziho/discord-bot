@@ -224,6 +224,11 @@ Le bot garde les 30 dernières sauvegardes de chaque serveur, manuelles et autom
 - Si le bot redémarre pendant un chargement, le serveur reste à moitié reconstruit.
 - Les fils de discussion, les messages, les webhooks et les invitations ne sont pas sauvegardés.
 - La sauvegarde automatique saute son tour si une autre sauvegarde ou un chargement est en cours.
+- Une première sauvegarde automatique avec beaucoup d'images peut dépasser les 60 s du planificateur : elle se termine quand même, mais si le bot redémarre à ce moment, les sauvegardes automatiques s'arrêtent et sont à réactiver avec `/backup schedule`.
+- Les salons « règles » et « mises à jour de la communauté » ne peuvent pas être supprimés par le bot : après un chargement, ils sont en double.
+- Les emojis et stickers existants qui portent le même nom sont conservés, pas remplacés.
+- Les images sont dans un dossier `backups/` à côté du fichier de base de données (`DATABASE_PATH`, `data/` par défaut).
+- Un admin peut faire une sauvegarde manuelle toutes les 10 minutes ; avec la rotation de 30 sauvegardes, 5 heures de sauvegardes manuelles repoussent les anciennes.
 
 ## Dépannage
 

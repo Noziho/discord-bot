@@ -5,8 +5,10 @@ import {
 	type Guild,
 	type GuildChannelCreateOptions,
 	OverwriteType,
+	type Role,
 } from 'discord.js';
 import type { BotContext } from '../../core/module.js';
+import { truncate } from '../../core/text.js';
 import {
 	type BackupChannel,
 	type BackupData,
@@ -41,7 +43,11 @@ async function exists(file: string): Promise<boolean> {
 }
 
 // Fields only make sense for some channel types; Discord rejects the others.
-export function typeFields(c: BackupChannel, type: number) {
+export function typeFields(
+	c: BackupChannel,
+	type: number,
+	maxBitrate = Number.POSITIVE_INFINITY,
+) {
 	const text =
 		type === ChannelType.GuildText ||
 		type === ChannelType.GuildAnnouncement ||
@@ -55,7 +61,9 @@ export function typeFields(c: BackupChannel, type: number) {
 		isVoice(type)
 			? { rateLimitPerUser: c.rateLimitPerUser }
 			: {}),
-		...(isVoice(type) && c.bitrate !== null ? { bitrate: c.bitrate } : {}),
+		...(isVoice(type) && c.bitrate !== null
+			? { bitrate: Math.min(c.bitrate, maxBitrate) }
+			: {}),
 		...(isVoice(type) && c.userLimit !== null
 			? { userLimit: c.userLimit }
 			: {}),
@@ -133,16 +141,19 @@ export async function restoreBackup(
 
 	// 3. Delete roles
 	const kept = new Set<string>();
+	const keptNames: string[] = [];
+	let top = 0;
 	let rolesListed = false;
 	try {
 		const me = guild.members.me ?? (await guild.members.fetchMe());
-		const top = me.roles.highest.position;
+		top = me.roles.highest.position;
 		const roles = await guild.roles.fetch();
 		rolesListed = true;
 		for (const role of roles.values()) {
 			if (role.id === guild.id) continue;
 			if (role.managed || role.position >= top) {
 				kept.add(role.id);
+				keptNames.push(role.name);
 				continue;
 			}
 			try {
@@ -150,6 +161,7 @@ export async function restoreBackup(
 				result.rolesDeleted++;
 			} catch {
 				kept.add(role.id);
+				keptNames.push(role.name);
 				fail(`Could not delete role ${role.name}.`);
 			}
 		}
@@ -174,18 +186,10 @@ export async function restoreBackup(
 		// A role that survived the deletion keeps its id: map to itself, do not duplicate it.
 		if (kept.has(r.id)) roleMap.set(r.id, r.id);
 	}
-	for (const r of data.roles) {
-		if (r.managed && kept.has(r.id)) {
-			fail(`Kept role ${r.name} (managed by Discord or another bot).`);
-		}
-	}
 	if (!rolesListed)
 		fail('Roles were not recreated because they could not be listed.');
 	for (const r of rolesListed ? roleCreateOrder(data.roles) : []) {
-		if (kept.has(r.id)) {
-			fail(`Kept role ${r.name} (above the bot or not removable).`);
-			continue;
-		}
+		if (kept.has(r.id)) continue;
 		try {
 			const created = await guild.roles.create({
 				name: r.name,
@@ -199,6 +203,25 @@ export async function restoreBackup(
 			result.rolesCreated++;
 		} catch {
 			fail(`Could not create role ${r.name}.`);
+		}
+	}
+
+	// Put the new roles back in the backup's order, reusing the slots they now occupy.
+	if (rolesListed) {
+		try {
+			const targets = data.roles
+				.filter((r) => !r.everyone)
+				.sort((a, b) => a.position - b.position)
+				.map((r) => guild.roles.cache.get(roleMap.get(r.id) ?? ''))
+				.filter(
+					(role): role is Role => role !== undefined && role.position < top,
+				);
+			const slots = targets.map((role) => role.position).sort((a, b) => a - b);
+			await guild.roles.setPositions(
+				targets.map((role, n) => ({ role, position: slots[n] as number })),
+			);
+		} catch {
+			fail('Could not restore the role order.');
 		}
 	}
 
@@ -227,7 +250,7 @@ export async function restoreBackup(
 				name: c.name,
 				type,
 				...(parent ? { parent } : {}),
-				...typeFields(c, type),
+				...typeFields(c, type, guild.maximumBitrate),
 				permissionOverwrites,
 				reason: REASON,
 			} as GuildChannelCreateOptions);
@@ -310,5 +333,13 @@ export async function restoreBackup(
 		}
 	}
 
+	if (keptNames.length > 0) {
+		fail(
+			truncate(
+				`Kept ${keptNames.length} role(s): ${keptNames.join(', ')}.`,
+				300,
+			),
+		);
+	}
 	return result;
 }
