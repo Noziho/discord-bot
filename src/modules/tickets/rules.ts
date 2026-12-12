@@ -1,3 +1,8 @@
+import {
+	type OverwriteResolvable,
+	OverwriteType,
+	PermissionFlagsBits,
+} from 'discord.js';
 import { type Actor, hasLevel } from '../../core/permissions.js';
 import { truncate } from '../../core/text.js';
 import type { GuildConfig } from '../../db/guild-config.js';
@@ -82,4 +87,47 @@ export function createRenameLimiter(
 			return { ok: true };
 		},
 	};
+}
+
+/** Parses a positive safe-integer id from a custom id part. */
+export function parseId(raw: string | undefined): number | null {
+	if (raw === undefined || !/^[1-9]\d{0,15}$/.test(raw)) return null;
+	const n = Number(raw);
+	return Number.isSafeInteger(n) ? n : null;
+}
+
+export const TICKET_PERMS = [
+	PermissionFlagsBits.ViewChannel,
+	PermissionFlagsBits.SendMessages,
+	PermissionFlagsBits.ReadMessageHistory,
+	PermissionFlagsBits.AttachFiles,
+	PermissionFlagsBits.EmbedLinks,
+];
+
+/** Permission overwrites of a new ticket channel (roleIds are deduped, @everyone dropped). */
+export function ticketOverwrites(input: {
+	guildId: string;
+	ownerId: string;
+	botId: string;
+	roleIds: string[];
+}): OverwriteResolvable[] {
+	const roles = [...new Set(input.roleIds)].filter((r) => r !== input.guildId);
+	return [
+		{
+			id: input.guildId,
+			type: OverwriteType.Role,
+			deny: [PermissionFlagsBits.ViewChannel],
+		},
+		{ id: input.ownerId, type: OverwriteType.Member, allow: TICKET_PERMS },
+		...roles.map((id) => ({
+			id,
+			type: OverwriteType.Role,
+			allow: TICKET_PERMS,
+		})),
+		{
+			id: input.botId,
+			type: OverwriteType.Member,
+			allow: [...TICKET_PERMS, PermissionFlagsBits.ManageChannels],
+		},
+	];
 }

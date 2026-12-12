@@ -1,4 +1,4 @@
-import { PermissionFlagsBits } from 'discord.js';
+import { OverwriteType, PermissionFlagsBits } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../../../src/core/permissions.js';
 import {
@@ -6,8 +6,11 @@ import {
 	DEFAULT_TICKET_MESSAGE,
 	isTicketStaff,
 	panelView,
+	parseId,
 	renderTicketMessage,
+	TICKET_PERMS,
 	ticketChannelName,
+	ticketOverwrites,
 } from '../../../src/modules/tickets/rules.js';
 
 const config = { modRoleIds: ['mod'], adminRoleIds: ['adm'] };
@@ -129,5 +132,50 @@ describe('createRenameLimiter', () => {
 		limiter.tryConsume('a');
 		expect(limiter.tryConsume('a').ok).toBe(false);
 		expect(limiter.tryConsume('b')).toEqual({ ok: true });
+	});
+});
+
+describe('parseId', () => {
+	it('accepts positive integers only', () => {
+		expect(parseId('42')).toBe(42);
+		for (const bad of [
+			'0',
+			'-1',
+			'01',
+			'1e3',
+			'abc',
+			'',
+			'12345678901234567890',
+		]) {
+			expect(parseId(bad)).toBeNull();
+		}
+		expect(parseId(undefined)).toBeNull();
+	});
+});
+
+describe('ticketOverwrites', () => {
+	const out = ticketOverwrites({
+		guildId: 'g',
+		ownerId: 'o',
+		botId: 'b',
+		roleIds: ['r1', 'r1', 'g', 'r2'],
+	});
+	it('denies @everyone and allows owner, bot and deduped roles', () => {
+		expect(out.map((x) => x.id)).toEqual(['g', 'o', 'r1', 'r2', 'b']);
+		expect(out[0]).toMatchObject({
+			type: OverwriteType.Role,
+			deny: [PermissionFlagsBits.ViewChannel],
+		});
+		expect(out[1]).toMatchObject({ type: OverwriteType.Member });
+		expect(out[2]).toMatchObject({ type: OverwriteType.Role });
+		expect(out[1]?.allow).toEqual(TICKET_PERMS);
+		expect(out[2]?.allow).toEqual(TICKET_PERMS);
+	});
+	it('gives the bot ManageChannels too', () => {
+		expect(out[4]?.allow).toEqual([
+			...TICKET_PERMS,
+			PermissionFlagsBits.ManageChannels,
+		]);
+		expect(TICKET_PERMS).toHaveLength(5);
 	});
 });

@@ -123,6 +123,7 @@ async function panelCreate(
 		],
 		CANNOT_SEND,
 	);
+	await i.deferReply({ flags: MessageFlags.Ephemeral });
 	let sent: Awaited<ReturnType<GuildTextBasedChannel['send']>>;
 	try {
 		sent = await channel.send({

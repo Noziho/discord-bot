@@ -5,12 +5,7 @@ import type {
 import type { ComponentHandler, Module } from '../../core/module.js';
 import { ticketsCommand } from './commands.js';
 import { openTicket } from './open.js';
-
-function parseId(raw: string | undefined): number | null {
-	if (raw === undefined || !/^[1-9]\d{0,15}$/.test(raw)) return null;
-	const n = Number(raw);
-	return Number.isSafeInteger(n) ? n : null;
-}
+import { parseId } from './rules.js';
 
 const ticketComponents: ComponentHandler = {
 	prefix: 'ticket',

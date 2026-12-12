@@ -8,8 +8,6 @@ import {
 	EmbedBuilder,
 	type Guild,
 	MessageFlags,
-	type OverwriteResolvable,
-	PermissionFlagsBits,
 	StringSelectMenuBuilder,
 	type StringSelectMenuInteraction,
 } from 'discord.js';
@@ -17,7 +15,13 @@ import { apiCode, mapApiError } from '../../core/api-errors.js';
 import { COLORS, successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import type { BotContext } from '../../core/module.js';
-import { panelView, renderTicketMessage, ticketChannelName } from './rules.js';
+import { getGuildConfig } from '../../db/guild-config.js';
+import {
+	panelView,
+	renderTicketMessage,
+	ticketChannelName,
+	ticketOverwrites,
+} from './rules.js';
 import {
 	attachChannel,
 	deleteTicket,
@@ -28,14 +32,6 @@ import {
 	reserveTicket,
 	type TicketCategory,
 } from './store.js';
-
-const TICKET_PERMS = [
-	PermissionFlagsBits.ViewChannel,
-	PermissionFlagsBits.SendMessages,
-	PermissionFlagsBits.ReadMessageHistory,
-	PermissionFlagsBits.AttachFiles,
-	PermissionFlagsBits.EmbedLinks,
-];
 
 export function panelMessage(
 	title: string,
@@ -122,6 +118,7 @@ export async function openTicket(
 		throw new UserError('This ticket category no longer exists.');
 	}
 	const ownerId = i.user.id;
+	const me = guild.members.me ?? (await guild.members.fetchMe());
 	const reserved = reserveTicket(ctx.db, {
 		guildId: guild.id,
 		ownerId,
@@ -136,34 +133,47 @@ export async function openTicket(
 		);
 	}
 	const ticket = reserved.ticket;
-	const me = guild.members.me ?? (await guild.members.fetchMe());
 	// Roles deleted since setup would make the whole request fail.
-	const staffRoleIds = category.staffRoleIds.filter(
-		(id) => id !== guild.id && guild.roles.cache.has(id),
-	);
-	const permissionOverwrites: OverwriteResolvable[] = [
-		{ id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-		{ id: ownerId, allow: TICKET_PERMS },
-		...staffRoleIds.map((id) => ({ id, allow: TICKET_PERMS })),
-		{
-			id: me.id,
-			allow: [...TICKET_PERMS, PermissionFlagsBits.ManageChannels],
-		},
+	const usable = (id: string) => id !== guild.id && guild.roles.cache.has(id);
+	const staffRoleIds = category.staffRoleIds.filter(usable);
+	const config = getGuildConfig(ctx.db, guild.id);
+	const accessRoleIds = [
+		...new Set([
+			...staffRoleIds,
+			...[...config.modRoleIds, ...config.adminRoleIds].filter(usable),
+		]),
 	];
+	// A deleted Discord category would make channel creation fail.
+	const parent =
+		category.parentId && guild.channels.cache.has(category.parentId)
+			? category.parentId
+			: undefined;
 	let channel: Awaited<ReturnType<Guild['channels']['create']>>;
 	try {
 		channel = await guild.channels.create({
 			name: ticketChannelName(ticket.number),
 			type: ChannelType.GuildText,
-			parent: category.parentId ?? undefined,
-			permissionOverwrites,
+			parent,
+			permissionOverwrites: ticketOverwrites({
+				guildId: guild.id,
+				ownerId,
+				botId: me.id,
+				roleIds: accessRoleIds,
+			}),
 		});
 	} catch (err) {
 		deleteTicket(ctx.db, ticket.id);
 		return mapApiError(err);
 	}
-	if (!attachChannel(ctx.db, ticket.id, channel.id)) {
-		// The reservation expired and was purged while the channel was created.
+	let attached = false;
+	try {
+		attached = attachChannel(ctx.db, ticket.id, channel.id);
+	} catch (err) {
+		ctx.logger.warn({ err, ticketId: ticket.id }, 'could not attach channel');
+	}
+	if (!attached) {
+		// Purged reservation or failed write: undo everything.
+		deleteTicket(ctx.db, ticket.id);
 		await channel.delete().catch(() => undefined);
 		throw new UserError(
 			'Something went wrong while opening your ticket. Please try again.',
@@ -197,6 +207,23 @@ export async function openTicket(
 		deleteTicket(ctx.db, ticket.id);
 		await channel.delete().catch(() => undefined);
 		return mapApiError(err);
+	}
+	if (i.isStringSelectMenu()) {
+		// Reset the selection so the same category can be picked again.
+		try {
+			await i.message.edit({
+				...panelMessage(
+					i.message.embeds[0]?.title ?? 'Support',
+					listCategories(ctx.db, guild.id),
+				),
+				allowedMentions: { parse: [] },
+			});
+		} catch (err) {
+			ctx.logger.warn(
+				{ err, guildId: guild.id },
+				'could not reset ticket menu',
+			);
+		}
 	}
 	await i.editReply({
 		embeds: [successEmbed(`Your ticket is open: <#${channel.id}>.`)],
