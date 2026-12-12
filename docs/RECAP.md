@@ -166,7 +166,7 @@
 - 515 tests passent (35 commandes). Les relectures ont fait corriger : salon jamais supprimé quand un bot en sortait en dernier, serveur indisponible au démarrage qui perdait ses salons temporaires et compteurs, hubs supprimés hors ligne qui bloquaient la limite, nom coupé au milieu d'un emoji, rafraîchissements qui se chevauchaient, `/counter create` trop lent sur un gros serveur, permission « Gérer les rôles » oubliée.
 - Plan : `docs/superpowers/plans/2026-12-12-voice.md`.
 
-## 4 duodecies. Étape 14 : Réponses automatiques et automatisations — terminée
+## 4 duodecies. Étape 14 : Réponses automatiques et automatisations — terminée (fusionnée dans `main`)
 
 - **`/autoresponse`** `add|list|remove` (admins) : le bot répond ou réagit quand un message contient / est / commence par un texte. Variables `{user}`, `{server}`. 1 réponse / 10 s par salon, 50 max par serveur.
 - **`/automation`** `create|condition|action|list|enable|disable|delete` (admins) : 1 déclencheur (message, réaction, rôle donné/retiré, entrée/sortie de vocal, arrivée), jusqu'à 3 conditions et 3 actions, 25 max par serveur. Créée désactivée ; combinaisons absurdes refusées ; une automatisation agit au plus 1 fois / 5 s par membre (anti-boucle) ; jamais de timeout sur le staff ; « supprimer le message » seulement avec le déclencheur message.
