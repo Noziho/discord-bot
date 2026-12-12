@@ -13,6 +13,7 @@ import { reportModule } from './report/index.js';
 import { rolesModule } from './roles/index.js';
 import { ticketsModule } from './tickets/index.js';
 import { utilityModule } from './utility/index.js';
+import { voiceModule } from './voice/index.js';
 import { welcomeModule } from './welcome/index.js';
 
 // Feature modules are registered here.
@@ -32,4 +33,5 @@ export const allModules: Module[] = [
 	automodModule,
 	protectionModule,
 	backupsModule,
+	voiceModule,
 ];

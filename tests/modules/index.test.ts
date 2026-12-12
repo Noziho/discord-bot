@@ -45,6 +45,7 @@ describe('allModules', () => {
 				'automod',
 				'protection',
 				'backup',
+				'voice',
 			].sort(),
 		);
 		for (const c of json) expect(c.default_member_permissions).toBeUndefined();
@@ -52,7 +53,7 @@ describe('allModules', () => {
 
 	it('every slash command access matches COMMAND_ACCESS', () => {
 		const slash = allModules.flatMap((m) => m.commands ?? []);
-		expect(slash).toHaveLength(33);
+		expect(slash).toHaveLength(34);
 		for (const c of slash) {
 			expect(c.access).toEqual(COMMAND_ACCESS[c.data.name]);
 		}
@@ -95,6 +96,14 @@ describe('allModules', () => {
 
 	it('gives /backup admin access with Manage Server', () => {
 		expect(COMMAND_ACCESS.backup).toEqual({
+			level: 'admin',
+			native: PermissionFlagsBits.ManageGuild,
+		});
+	});
+
+	it('gives /voice to everyone and its hub subcommands admin access', () => {
+		expect(COMMAND_ACCESS.voice).toEqual({ level: 'everyone' });
+		expect(COMMAND_ACCESS['voice hub']).toEqual({
 			level: 'admin',
 			native: PermissionFlagsBits.ManageGuild,
 		});
