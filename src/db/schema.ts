@@ -434,3 +434,24 @@ export const automodRule = sqliteTable(
 	},
 	(t) => [primaryKey({ columns: [t.guildId, t.filter] })],
 );
+
+export const raidActions = ['timeout', 'kick'] as const;
+export type RaidAction = (typeof raidActions)[number];
+
+export const protectionConfig = sqliteTable('protection_config', {
+	guildId: text('guild_id').primaryKey(),
+	antiraidEnabled: integer('antiraid_enabled', { mode: 'boolean' })
+		.notNull()
+		.default(false),
+	raidAction: text('raid_action', { enum: raidActions })
+		.notNull()
+		.default('timeout'),
+	minAccountAgeDays: integer('min_account_age_days').notNull().default(0),
+	antinukeEnabled: integer('antinuke_enabled', { mode: 'boolean' })
+		.notNull()
+		.default(false),
+	botblockEnabled: integer('botblock_enabled', { mode: 'boolean' })
+		.notNull()
+		.default(false),
+	trustedIds: text('trusted_ids').notNull().default('[]'),
+});
