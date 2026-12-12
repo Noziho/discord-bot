@@ -144,6 +144,17 @@ Filtres (tous désactivés par défaut) : « Banned words » (mots interdits), �
 
 Chaque intervention est publiée dans le salon des sanctions (`/config modlogs`), et le membre reçoit un MP si les MP de sanction sont activés. Le bot a besoin des permissions « Gérer les messages » et « Exclure temporairement des membres ».
 
+## Protection
+
+Les admins du bot configurent la protection du serveur avec `/protection`. Tout est désactivé par défaut. Le propriétaire du serveur, le bot et les membres de la liste de confiance sont exemptés de l'anti-nuke et du blocage des bots seulement : ils ne le sont ni de l'anti-raid ni de l'âge minimum du compte.
+
+- `/protection antiraid enabled:<oui|non> [action:<timeout|kick>] [min_account_age:<0-365>]` : plus de 10 arrivées en 10 s déclenchent le mode raid pendant 10 minutes. Les 11 arrivées qui l'ont déclenché et toutes les suivantes pendant le mode raid sont exclues 1 h (`timeout`, par défaut) ou expulsées (`kick`). Une seule alerte est publiée par raid, avec mention des rôles modérateur et admin du bot. `min_account_age` (en jours, 0 = désactivé) expulse à l'arrivée les comptes plus jeunes, même hors mode raid et même si l'anti-raid est désactivé. Les bots et les comptes expulsés pour leur âge ne comptent pas dans les 10 arrivées.
+- `/protection antinuke` (propriétaire uniquement) : si un membre supprime plus de 3 salons, plus de 3 rôles ou bannit plus de 5 membres en 1 minute, le bot lui retire tous les rôles qu'il peut retirer (ou expulse l'auteur si c'est un bot) et prévient le propriétaire en MP et dans le salon des sanctions.
+- `/protection botblock` (propriétaire uniquement) : un bot ajouté par quelqu'un qui n'est ni le propriétaire ni dans la liste de confiance est expulsé.
+- `/protection trust add|remove` (propriétaire uniquement) gère la liste de confiance (25 membres au maximum, bots compris : le propriétaire peut ainsi exempter ses bots de modération ou d'utilitaires de l'anti-nuke et du blocage des bots) ; `/protection view` affiche la configuration.
+
+Les alertes sont publiées dans le salon des sanctions (`/config modlogs`). Le bot a besoin des permissions « Voir les logs du serveur », « Gérer les rôles », « Expulser des membres » et « Exclure temporairement des membres », et son rôle doit être placé au-dessus des rôles à protéger.
+
 ## Limites connues
 
 - Un giveaway dure entre 1 minute et 60 jours.
@@ -179,6 +190,16 @@ Chaque intervention est publiée dans le salon des sanctions (`/config modlogs`)
 - Pour les mots interdits, la mise en forme Markdown (`a**ss**`) contourne le filtre.
 - Le staff exempté = propriétaire, administrateurs et rôles modérateur/admin du bot (pas les permissions natives seules).
 - Les mots interdits ne détectent pas les variantes (l33t, lettres espacées).
+- Le mode raid et les compteurs anti-nuke sont en mémoire : ils sont remis à zéro au redémarrage du bot.
+- Un ban fait avec `/ban` du bot compte pour le bot, pas pour le modérateur : il n'entre donc pas dans l'anti-nuke.
+- L'anti-nuke ne peut pas retirer un rôle placé au-dessus de celui du bot.
+- Sans la permission « Voir les logs du serveur », l'anti-nuke et le blocage des bots ne font rien, sans aucun message.
+- Un modérateur qui bannit plus de 5 personnes en une minute (par exemple en nettoyant un raid) perd ses rôles, sauf s'il est dans la liste de confiance (`/protection trust add`).
+- Les limites de l'anti-nuke sont comptées par type d'action et par minute ; les expulsions et le « prune » ne sont pas comptés.
+- Un compte trop jeune reçoit quand même le message de bienvenue avant d'être expulsé.
+- Les messages de bienvenue et les rôles automatiques sont bloqués pendant un raid, sauf pour les 11 arrivées qui le déclenchent ; sur un serveur avec vérification des membres (« screening »), un arrivant qui termine la vérification reçoit quand même les rôles automatiques.
+- Si certains rôles de l'auteur sont au-dessus du bot, l'anti-nuke retire les autres et l'alerte signale les rôles restants.
+- Ce qui a été supprimé avant la réaction de l'anti-nuke n'est pas restauré (les sauvegardes arrivent à l'étape 12).
 
 ## Dépannage
 

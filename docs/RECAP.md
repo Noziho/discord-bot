@@ -139,11 +139,19 @@
 - 438 tests passent. Les relectures ont fait corriger : liens autorisés supprimés à cause d'une ponctuation, contournement par `/discord.gg/` dans un lien, ordre des filtres, mémoire du suivi anti-spam, messages transférés non vérifiés, emojis personnalisés comptés comme majuscules, GIF et pièces jointes Discord supprimés, « gg » répété sanctionné, log qui annonçait un timeout raté.
 - Plan : `docs/superpowers/plans/2026-12-12-automod.md`.
 
+## 4 nonies. Étape 11 : Protection — terminée (branche `feat/protection`)
+
+- **`/protection`** : `antiraid` (admins), `antinuke`, `botblock`, `trust add|remove` (**propriétaire seulement**), `view`. Tout est désactivé par défaut.
+- **Anti-raid** : plus de 10 arrivées en 10 s → mode raid 10 min ; les arrivants sont exclus 1 h ou expulsés ; une alerte mentionne les rôles du staff dans le salon des sanctions ; pas de message de bienvenue ni de rôles automatiques pendant le raid. Option : expulser les comptes de moins de N jours.
+- **Blocage des bots** : un bot ajouté par quelqu'un hors de la liste de confiance est expulsé.
+- **Anti-nuke** : plus de 3 suppressions de salons, 3 suppressions de rôles ou 5 bans en 1 min par une même personne → retrait de ses rôles (un bot est expulsé), alerte au propriétaire en MP et dans le salon des sanctions, qui dit honnêtement ce qui n'a pas pu être fait. Le propriétaire, la liste de confiance (bots compris) et le bot lui-même ne sont jamais visés. Le bot doit avoir « Voir les logs du serveur ».
+- 463 tests passent. Les relectures ont fait corriger : alerte anti-nuke qui annonçait un succès en cas d'échec ou de retrait partiel, autres bots impossibles à exempter, messages de bienvenue envoyés aux raiders, texte de refus du propriétaire.
+- Plan : `docs/superpowers/plans/2026-12-12-protection.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 11 | Protection | Anti-raid, anti-nuke, blocage des bots non autorisés, liste de confiance |
 | 12 | Sauvegardes | Sauvegarde du serveur (rôles, salons, emojis…), automatique toutes les 24 h, 30 conservées |
 | 13 | Vocal | Salons temporaires et salons compteurs |
 | 14 | Automatisations | Réponses automatiques, et le système déclencheur → conditions → actions |
@@ -166,6 +174,7 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Le planificateur exécute chaque tâche une seule fois : une tâche en erreur ou bloquée plus de 60 s n'est pas relancée (les giveaways retentent leur fin eux-mêmes en cas d'échec).
 - Le script `scripts/` n'est pas vérifié par `npm run build`.
 - Sur Windows, l'arrêt propre (Ctrl+C) n'est garanti qu'avec `npm start`, pas avec `npm run dev`.
+- Étape 11 : pas de tests sur la partie Discord de la protection ; mode raid et compteurs anti-nuke remis à zéro au redémarrage ; un ban fait avec `/ban` du bot ne compte pas dans l'anti-nuke ; limites comptées par type (les expulsions et le « prune » ne comptent pas) ; un modérateur qui bannit plus de 5 raiders en 1 min sans être en confiance perd ses rôles ; l'alerte de raid ne dit pas si des actions ont échoué ; les 11 premières arrivées d'un raid et les comptes trop jeunes reçoivent quand même le message de bienvenue.
 - Étape 10 : pas de tests sur la partie Discord de l'AutoMod (messages, transferts, timeouts) ; suivi anti-spam remis à zéro au redémarrage ; l'XP des niveaux reste gagnée pour un message supprimé ; mots interdits contournables par la mise en forme ou les variantes (l33t) ; le filtre Liens ne voit que les liens en `http(s)://` (activer aussi « Discord invites ») ; une rafale de spam poste un log par message supprimé ; les modérateurs qui n'ont que les permissions natives Discord (sans rôle du bot) sont filtrés comme les autres.
 - Étape 9 : pas de tests sur la partie Discord des giveaways (boutons, fin, reroll) ; un message supprimé pendant que le bot est éteint n'annule pas le giveaway (le résultat est posté dans le salon) ; un plantage entre l'envoi du message et son enregistrement laisse un giveaway fantôme (à annuler avec `/giveaway cancel`) ; les giveaways terminés ne sont jamais purgés ; deux rerolls simultanés peuvent annoncer deux fois la même personne.
 - Étape 8 : pas de tests sur la partie Discord des candidatures ; un membre refusé peut repostuler tout de suite ; supprimer une candidature efface les candidatures en attente sans prévenir les candidats ; si un admin remplace une question pendant qu'un membre remplit le formulaire, ses réponses peuvent être rangées sous la mauvaise question.
