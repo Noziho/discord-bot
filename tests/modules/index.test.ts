@@ -49,6 +49,7 @@ describe('allModules', () => {
 				'counter',
 				'autoresponse',
 				'automation',
+				'stats',
 			].sort(),
 		);
 		for (const c of json) expect(c.default_member_permissions).toBeUndefined();
@@ -56,7 +57,7 @@ describe('allModules', () => {
 
 	it('every slash command access matches COMMAND_ACCESS', () => {
 		const slash = allModules.flatMap((m) => m.commands ?? []);
-		expect(slash).toHaveLength(37);
+		expect(slash).toHaveLength(38);
 		for (const c of slash) {
 			expect(c.access).toEqual(COMMAND_ACCESS[c.data.name]);
 		}
@@ -131,6 +132,10 @@ describe('allModules', () => {
 			level: 'admin',
 			native: PermissionFlagsBits.ManageGuild,
 		});
+	});
+
+	it('gives /stats to everyone', () => {
+		expect(COMMAND_ACCESS.stats).toEqual({ level: 'everyone' });
 	});
 
 	it('gives /giveaway moderator access', () => {
