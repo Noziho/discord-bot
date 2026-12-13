@@ -181,7 +181,7 @@
 - 586 tests passent (38 commandes). Les relectures ont fait corriger : graduations fausses sur les petites échelles (« 0, 0, 1, 1, 1 » sur un serveur neuf), une phrase fausse du README sur la précision du vocal, deux écritures séparées par message regroupées.
 - Plan : `docs/superpowers/plans/2026-12-13-stats.md`.
 
-## 4 quattuordecies. Étape 16 : Mini-jeux — terminée
+## 4 quattuordecies. Étape 16 : Mini-jeux — terminée (fusionnée dans `main`)
 
 - **`/game`** (tous) : `tictactoe`, `connect4`, `rps` contre un adversaire (défi public avec boutons Accepter / Refuser), `hangman` (mots anglais, 6 erreurs, lettres dans deux menus A–M / N–Z) et `guess` (1 à 100 en 7 essais, saisie dans une fenêtre). Tout se joue avec des boutons ; partie ou défi annulé après 2 min sans action ; une seule partie à la fois par personne.
 - Parties gardées en mémoire seulement (pas de table).
