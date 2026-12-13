@@ -558,3 +558,28 @@ export const automation = sqliteTable(
 	},
 	(t) => [uniqueIndex('automation_guild_name_idx').on(t.guildId, t.name)],
 );
+
+export const statsDaily = sqliteTable(
+	'stats_daily',
+	{
+		guildId: text('guild_id').notNull(),
+		day: text('day').notNull(),
+		joins: integer('joins').notNull().default(0),
+		leaves: integer('leaves').notNull().default(0),
+		messages: integer('messages').notNull().default(0),
+		voiceMinutes: integer('voice_minutes').notNull().default(0),
+	},
+	(t) => [primaryKey({ columns: [t.guildId, t.day] })],
+);
+
+export const statsMemberDaily = sqliteTable(
+	'stats_member_daily',
+	{
+		guildId: text('guild_id').notNull(),
+		userId: text('user_id').notNull(),
+		day: text('day').notNull(),
+		messages: integer('messages').notNull().default(0),
+		voiceMinutes: integer('voice_minutes').notNull().default(0),
+	},
+	(t) => [primaryKey({ columns: [t.guildId, t.userId, t.day] })],
+);
