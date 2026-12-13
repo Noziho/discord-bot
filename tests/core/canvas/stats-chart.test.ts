@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { renderStatsChart } from '../../../src/core/canvas/stats-chart.js';
+import {
+	axisTicks,
+	renderStatsChart,
+} from '../../../src/core/canvas/stats-chart.js';
 
 const size = (png: Buffer) => ({
 	w: png.readUInt32BE(16),
@@ -31,6 +34,11 @@ describe('renderStatsChart', () => {
 		expect(size(png)).toEqual({ w: 1000, h: 700 });
 	});
 
+	it('renders a single day', async () => {
+		const png = await renderStatsChart(options(1, () => 5));
+		expect(size(png)).toEqual({ w: 1000, h: 700 });
+	});
+
 	it('renders all-zero data', async () => {
 		const png = await renderStatsChart(options(7, () => 0));
 		expect(size(png)).toEqual({ w: 1000, h: 700 });
@@ -39,5 +47,17 @@ describe('renderStatsChart', () => {
 	it('renders a 200-character title', async () => {
 		const png = await renderStatsChart(options(7, (i) => i, 'W'.repeat(200)));
 		expect(size(png)).toEqual({ w: 1000, h: 700 });
+	});
+});
+
+describe('axisTicks', () => {
+	it.each([
+		[1, [0, 1]],
+		[5, [0, 1, 2, 3, 4, 5]],
+		[20, [0, 5, 10, 15, 20]],
+		[200, [0, 50, 100, 150, 200]],
+		[1000, [0, 200, 400, 600, 800, 1000]],
+	])('axisTicks(%i)', (top, expected) => {
+		expect(axisTicks(top)).toEqual(expected);
 	});
 });

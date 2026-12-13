@@ -3,38 +3,30 @@ import { countVoiceMinutes, cutoffDay, dayKey } from './rules.js';
 import {
 	addVoiceMinutes,
 	bumpGuild,
-	bumpMember,
+	bumpMessage,
 	pruneBefore,
 } from './store.js';
 
 let voiceTimer: NodeJS.Timeout | undefined;
 let pruneTimer: NodeJS.Timeout | undefined;
-let ticking = false;
 
 function voiceTick(ctx: BotContext): void {
-	// A slow tick must not overlap the next one.
-	if (ticking) return;
-	ticking = true;
-	try {
-		const day = dayKey(Date.now());
-		for (const guild of ctx.client.guilds.cache.values()) {
-			try {
-				const ids = countVoiceMinutes(
-					[...guild.voiceStates.cache.values()].map((s) => ({
-						userId: s.id,
-						channelId: s.channelId,
-						// Unknown member: treated as a bot so it is skipped.
-						bot: s.member?.user.bot ?? true,
-					})),
-					guild.afkChannelId,
-				);
-				if (ids.length > 0) addVoiceMinutes(ctx.db, guild.id, ids, day);
-			} catch (err) {
-				ctx.logger.warn({ err, guildId: guild.id }, 'Voice stats tick failed');
-			}
+	const day = dayKey(Date.now());
+	for (const guild of ctx.client.guilds.cache.values()) {
+		try {
+			const ids = countVoiceMinutes(
+				[...guild.voiceStates.cache.values()].map((s) => ({
+					userId: s.id,
+					channelId: s.channelId,
+					// Unknown member: treated as a bot so it is skipped.
+					bot: s.member?.user.bot ?? true,
+				})),
+				guild.afkChannelId,
+			);
+			if (ids.length > 0) addVoiceMinutes(ctx.db, guild.id, ids, day);
+		} catch (err) {
+			ctx.logger.warn({ err, guildId: guild.id }, 'Voice stats tick failed');
 		}
-	} finally {
-		ticking = false;
 	}
 }
 
@@ -59,9 +51,12 @@ export const statsEvents: EventHandler[] = [
 				return;
 			}
 			try {
-				const day = dayKey(Date.now());
-				bumpGuild(ctx.db, message.guildId, day, 'messages');
-				bumpMember(ctx.db, message.guildId, message.author.id, day, 'messages');
+				bumpMessage(
+					ctx.db,
+					message.guildId,
+					message.author.id,
+					dayKey(Date.now()),
+				);
 			} catch (err) {
 				ctx.logger.warn(
 					{ err, guildId: message.guildId },

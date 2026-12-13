@@ -8,12 +8,20 @@ export const STATS_CHART_HEIGHT = 700;
 const BACKGROUND = '#2B2D31';
 const GRID = '#484B51';
 const TEXT = '#C4C9CE';
-const TICKS = 5;
+const COMPACT = new Intl.NumberFormat('en-US', { notation: 'compact' });
 const PANEL_W = 460;
 const PANEL_H = 285;
 const PLOT_LEFT = 60;
 const PLOT_TOP = 40;
 const PLOT_H = 195;
+
+/** Gridline values 0..top (top is a niceMax result): 2 to 6 ticks. */
+export function axisTicks(top: number): number[] {
+	const step = niceMax(top / 5);
+	const ticks: number[] = [];
+	for (let v = 0; v <= top; v += step) ticks.push(v);
+	return ticks;
+}
 
 export interface StatsChartOptions {
 	title: string;
@@ -42,19 +50,15 @@ function drawPanel(
 	ctx.font = `normal 14px ${FONT_FAMILY}`;
 	ctx.textAlign = 'right';
 	ctx.lineWidth = 1;
-	for (let t = 0; t < TICKS; t++) {
-		const y = plotY + PLOT_H - (PLOT_H * t) / (TICKS - 1);
+	for (const v of axisTicks(top)) {
+		const y = plotY + PLOT_H - (PLOT_H * v) / top;
 		ctx.strokeStyle = GRID;
 		ctx.beginPath();
 		ctx.moveTo(x0 + PLOT_LEFT, y);
 		ctx.lineTo(x0 + PLOT_LEFT + plotW, y);
 		ctx.stroke();
 		ctx.fillStyle = TEXT;
-		ctx.fillText(
-			Math.round((top * t) / (TICKS - 1)).toLocaleString('en-US'),
-			x0 + PLOT_LEFT - 8,
-			y + 5,
-		);
+		ctx.fillText(COMPACT.format(v), x0 + PLOT_LEFT - 8, y + 5);
 	}
 
 	const slot = plotW / days.length;

@@ -49,10 +49,26 @@ export function addVoiceMinutes(
 	day: string,
 ): void {
 	db.transaction((tx) => {
-		for (const userId of userIds) {
-			bumpGuild(tx as unknown as Db, guildId, day, 'voiceMinutes');
-			bumpMember(tx as unknown as Db, guildId, userId, day, 'voiceMinutes');
+		const t = tx as unknown as Db; // the sync transaction handle has the same API as Db
+		if (userIds.length > 0) {
+			bumpGuild(t, guildId, day, 'voiceMinutes', userIds.length);
 		}
+		for (const userId of userIds) {
+			bumpMember(t, guildId, userId, day, 'voiceMinutes');
+		}
+	});
+}
+
+export function bumpMessage(
+	db: Db,
+	guildId: string,
+	userId: string,
+	day: string,
+): void {
+	db.transaction((tx) => {
+		const t = tx as unknown as Db; // the sync transaction handle has the same API as Db
+		bumpGuild(t, guildId, day, 'messages');
+		bumpMember(t, guildId, userId, day, 'messages');
 	});
 }
 

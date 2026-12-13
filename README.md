@@ -300,7 +300,8 @@ Le bot compte, jour par jour : les arrivées et les départs (bots compris), les
 - Un timeout venant d'une automatisation crée un cas de modération, mais n'envoie ni entrée dans le salon des sanctions ni MP.
 - Les jours des statistiques suivent l'UTC, pas l'heure française : un message envoyé à 0 h 30 en France compte pour la veille.
 - Rien n'est compté avant l'installation du bot, ni pendant qu'il est éteint.
-- Les minutes en vocal sont comptées par tranches d'une minute, à la seconde près.
+- Les minutes en vocal sont relevées une fois par minute : ce n'est pas précis à la seconde, et un passage de moins d'une minute peut ne pas compter.
+- Les minutes en vocal comptent aussi les membres seuls ou en sourdine, contrairement à l'XP vocale.
 - Les départs incluent les expulsions et les bannissements.
 
 ## Dépannage

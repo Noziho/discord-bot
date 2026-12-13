@@ -5,6 +5,7 @@ import {
 	addVoiceMinutes,
 	bumpGuild,
 	bumpMember,
+	bumpMessage,
 	guildDays,
 	memberTotals,
 	pruneBefore,
@@ -57,10 +58,22 @@ describe('stats store', () => {
 		bumpGuild(db, 'g', '2026-01-02', 'joins');
 		bumpGuild(db, 'g', '2026-01-01', 'joins');
 		bumpGuild(db, 'o', '2026-01-01', 'joins', 9);
-		expect(guildDays(db, 'g', '2026-01-01').map((r) => r.day)).toEqual([
-			'2026-01-01',
-			'2026-01-02',
+		const g = guildDays(db, 'g', '2026-01-01');
+		expect(g.map((r) => [r.day, r.joins])).toEqual([
+			['2026-01-01', 1],
+			['2026-01-02', 1],
 		]);
+		expect(
+			guildDays(db, 'o', '2026-01-01').map((r) => [r.day, r.joins]),
+		).toEqual([['2026-01-01', 9]]);
+	});
+
+	it('bumpMessage bumps guild and member', () => {
+		const db = createDb(':memory:');
+		bumpMessage(db, 'g', 'u', '2026-01-01');
+		bumpMessage(db, 'g', 'u', '2026-01-01');
+		expect(guildDays(db, 'g', '2026-01-01')[0]?.messages).toBe(2);
+		expect(memberTotals(db, 'g', 'u', '2026-01-01').messages).toBe(2);
 	});
 
 	it('pruneBefore keeps the cutoff day in both tables', () => {
