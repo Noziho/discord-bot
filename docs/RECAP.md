@@ -174,11 +174,17 @@
 - 555 tests passent (37 commandes). Les relectures ont fait corriger : `send` vers un salon que l'admin ne voit pas, déclencheurs de rôle ratés pour les membres pas en cache, timeout possible sur le staff, suppression par simple réaction d'un message d'admin, liste des réponses coupée, déclencheur vide qui répondait à tout.
 - Plan : `docs/superpowers/plans/2026-12-13-automations.md`.
 
+## 4 terdecies. Étape 15 : Statistiques — terminée
+
+- Le bot compte chaque jour (UTC) : arrivées, départs, messages (par serveur et par membre), minutes en vocal (hors bots et salon AFK). Données gardées 1 an.
+- **`/stats server period:(7d|30d|90d)`** (tous, public, 1 fois / 10 s par membre) : image avec 4 graphiques en barres et leurs totaux. **`/stats member`** (privé) : messages et temps en vocal d'un membre.
+- 586 tests passent (38 commandes). Les relectures ont fait corriger : graduations fausses sur les petites échelles (« 0, 0, 1, 1, 1 » sur un serveur neuf), une phrase fausse du README sur la précision du vocal, deux écritures séparées par message regroupées.
+- Plan : `docs/superpowers/plans/2026-12-13-stats.md`.
+
 ## 5. Ce qu'il reste à faire
 
 | # | Étape | Contenu |
 |---|---|---|
-| 15 | Statistiques | Graphiques en image (arrivées, départs, messages, vocal) |
 | 16 | Mini-jeux | Morpion, puissance 4, pierre-feuille-ciseaux, pendu, devine le nombre |
 | Phase 2 | Dashboard web | Configuration par site web (base PostgreSQL) |
 | Ensuite | Hébergement | Hébergement gratuit et Dockerfile |
@@ -200,6 +206,7 @@ Chaque étape suit le même cycle : un plan détaillé, ta validation, une branc
 - Étape 12 : jamais testé sur un vrai serveur ; pas de tests sur la partie Discord (capture, chargement) ; le chargement remplace (pas de fusion) et les réglages des autres modules pointant vers des salons ou rôles supprimés sont à refaire ; les membres ne récupèrent pas leurs rôles ; rôles au-dessus du bot et rôles gérés gardés ; salons communautaires dupliqués ; un redémarrage pendant un chargement laisse le serveur à moitié reconstruit ; une sauvegarde automatique qui dépasse 60 s puis un redémarrage arrête les automatiques ; une permission de salon visant un membre parti pourrait faire échouer ce salon (non vérifié) ; sauvegardes non purgées quand le bot quitte un serveur.
 - Étape 13 : jamais testé sur un vrai serveur ; pas de tests sur la partie Discord des salons temporaires ; le propriétaire parti reste propriétaire ; limiteur de renommage et anti-spam de création remis à zéro au redémarrage ; un renommage raté compte quand même ; `lock` n'empêche pas un rôle autorisé par la catégorie ; copier les permissions de la catégorie peut échouer si le bot n'a pas ces permissions (non Administrateur) ; compteur jusqu'à 10 min de retard ; une sauvegarde rechargée recrée les salons temporaires/compteurs sans les reconnaître.
 - Étape 14 : jamais testé sur un vrai serveur ; pas de tests sur la partie Discord (événements, moteur) ; commandes à options au lieu de menus successifs ; conditions/actions non modifiables (supprimer et recréer) ; délais anti-boucle remis à zéro au redémarrage ; un message supprimé par l'AutoMod peut quand même déclencher ; un timeout d'automatisation crée un cas mais ni log ni MP ; deux automatisations qui se renvoient un rôle tournent indéfiniment à 1 fois / 5 s.
+- Étape 15 : jamais testé sur un vrai serveur ; pas de tests sur les événements et la commande ; jours en UTC (0 h 30 en France compte pour la veille) ; rien compté avant l'installation ni bot éteint ; vocal relevé une fois par minute et compte aussi les membres seuls ou en sourdine (différent de l'XP vocale) ; un message supprimé par l'AutoMod est quand même compté ; statistiques des serveurs quittés gardées jusqu'à la purge d'un an.
 - Étape 11 : pas de tests sur la partie Discord de la protection ; mode raid et compteurs anti-nuke remis à zéro au redémarrage ; un ban fait avec `/ban` du bot ne compte pas dans l'anti-nuke ; limites comptées par type (les expulsions et le « prune » ne comptent pas) ; un modérateur qui bannit plus de 5 raiders en 1 min sans être en confiance perd ses rôles ; l'alerte de raid ne dit pas si des actions ont échoué ; les 11 premières arrivées d'un raid et les comptes trop jeunes reçoivent quand même le message de bienvenue.
 - Étape 10 : pas de tests sur la partie Discord de l'AutoMod (messages, transferts, timeouts) ; suivi anti-spam remis à zéro au redémarrage ; l'XP des niveaux reste gagnée pour un message supprimé ; mots interdits contournables par la mise en forme ou les variantes (l33t) ; le filtre Liens ne voit que les liens en `http(s)://` (activer aussi « Discord invites ») ; une rafale de spam poste un log par message supprimé ; les modérateurs qui n'ont que les permissions natives Discord (sans rôle du bot) sont filtrés comme les autres.
 - Étape 9 : pas de tests sur la partie Discord des giveaways (boutons, fin, reroll) ; un message supprimé pendant que le bot est éteint n'annule pas le giveaway (le résultat est posté dans le salon) ; un plantage entre l'envoi du message et son enregistrement laisse un giveaway fantôme (à annuler avec `/giveaway cancel`) ; les giveaways terminés ne sont jamais purgés ; deux rerolls simultanés peuvent annoncer deux fois la même personne.
