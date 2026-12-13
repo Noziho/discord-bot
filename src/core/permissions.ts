@@ -106,6 +106,7 @@ export const COMMAND_ACCESS: Record<
 	rank: { level: 'everyone' },
 	top: { level: 'everyone' },
 	stats: { level: 'everyone' },
+	game: { level: 'everyone' },
 	color: { level: 'everyone' },
 	'color palette': {
 		level: 'admin',
