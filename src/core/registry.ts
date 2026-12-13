@@ -1,8 +1,11 @@
 import type {
+	ChatInputCommandInteraction,
 	Client,
 	Interaction,
+	MessageContextMenuCommandInteraction,
 	RESTPostAPIApplicationCommandsJSONBody,
 	RepliableInteraction,
+	UserContextMenuCommandInteraction,
 } from 'discord.js';
 import { getGuildConfig } from '../db/guild-config.js';
 import { replyError, UserError } from './errors.js';
@@ -13,7 +16,7 @@ import type {
 	Module,
 	SlashCommand,
 } from './module.js';
-import { type Actor, hasLevel } from './permissions.js';
+import { type Actor, hasLevel, type PermissionLevel } from './permissions.js';
 
 export type Registry = {
 	commandsJson(): RESTPostAPIApplicationCommandsJSONBody[];
@@ -84,30 +87,41 @@ export function createRegistry(modules: Module[]): Registry {
 		}
 	}
 
+	/** Replies with NO_PERMISSION and returns false when the caller lacks the access level. */
+	async function allowed(
+		i:
+			| ChatInputCommandInteraction
+			| MessageContextMenuCommandInteraction
+			| UserContextMenuCommandInteraction,
+		access: { level: PermissionLevel; native?: bigint } | undefined,
+		ctx: BotContext,
+	): Promise<boolean> {
+		if (!access || access.level === 'everyone') return true;
+		const ok =
+			i.guildId != null &&
+			hasLevel(
+				actorFromInteraction(i),
+				getGuildConfig(ctx.db, i.guildId),
+				access.level,
+				access.native,
+			);
+		if (!ok) await replyError(i, NO_PERMISSION);
+		return ok;
+	}
+
 	async function dispatch(i: Interaction, ctx: BotContext): Promise<void> {
 		if (i.isChatInputCommand()) {
 			const cmd = commands.get(i.commandName);
 			if (!cmd) return;
-			if (cmd.access.level !== 'everyone') {
-				const allowed =
-					i.guildId != null &&
-					hasLevel(
-						actorFromInteraction(i),
-						getGuildConfig(ctx.db, i.guildId),
-						cmd.access.level,
-						cmd.access.native,
-					);
-				if (!allowed) {
-					await replyError(i, NO_PERMISSION);
-					return;
-				}
-			}
+			if (!(await allowed(i, cmd.access, ctx))) return;
 			await cmd.execute(i, ctx);
 		} else if (
 			i.isMessageContextMenuCommand() ||
 			i.isUserContextMenuCommand()
 		) {
-			await menus.get(i.commandName)?.execute(i, ctx);
+			const menu = menus.get(i.commandName);
+			if (!menu || !(await allowed(i, menu.access, ctx))) return;
+			await menu.execute(i, ctx);
 		} else if (i.isMessageComponent() || i.isModalSubmit()) {
 			const h = components.find((c) => i.customId.startsWith(`${c.prefix}:`));
 			await h?.execute(i, ctx);

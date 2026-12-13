@@ -58,6 +58,7 @@ export type SlashCommand = {
 
 export type ContextMenuCommand = {
 	data: CommandData;
+	access?: { level: PermissionLevel; native?: bigint };
 	execute(
 		i: MessageContextMenuCommandInteraction | UserContextMenuCommandInteraction,
 		ctx: BotContext,

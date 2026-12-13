@@ -120,7 +120,7 @@ export const COMMAND_ACCESS: Record<
 	counter: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	automation: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	autoresponse: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
-	report: { level: 'everyone' },
+	report: { level: 'moderator', native: PermissionFlagsBits.ModerateMembers },
 	user: { level: 'everyone' },
 	avatar: { level: 'everyone' },
 	server: { level: 'everyone' },

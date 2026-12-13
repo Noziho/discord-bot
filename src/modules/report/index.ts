@@ -156,6 +156,7 @@ const reportMessageMenu: ContextMenuCommand = {
 		.setName('Report message')
 		.setType(ApplicationCommandType.Message)
 		.setContexts(InteractionContextType.Guild),
+	access: COMMAND_ACCESS.report,
 	async execute(i) {
 		if (!i.isMessageContextMenuCommand()) return;
 		checkTarget(i.user, i.targetMessage.author);

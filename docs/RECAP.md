@@ -39,7 +39,7 @@
 | Config | `/config logs`, `modlogs`, `reports`, `modroles add/remove`, `adminroles add/remove`, `dm enable/disable`, `view` | Propriétaire, Administrateur ou « Gérer le serveur » |
 | Modération | `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/clear` | Modérateur |
 | Modération | `/kick`, `/ban`, `/unban` | Admin |
-| Signalement | `/report` + clic droit « Report message » | Tout le monde (1 signalement par minute) |
+| Signalement | `/report` + clic droit « Report message » | Modérateurs (1 signalement par minute) |
 
 **Fonctionnement automatique**
 - **Cas numérotés.** Chaque sanction crée un cas (#1, #2…) par serveur, publié dans le salon des sanctions. La personne sanctionnée reçoit un MP avant la sanction, si l'option est activée.

@@ -167,6 +167,32 @@ describe('handleInteraction', () => {
 		).toHaveBeenCalled();
 	});
 
+	it('applies the access level to context menus too', async () => {
+		const menu = cmd('Report message', async () => {}, {
+			level: 'moderator',
+			native: PermissionFlagsBits.ModerateMembers,
+		});
+		const registry = createRegistry([
+			{ name: 'a', contextMenus: [menu] } as never,
+		]);
+		const { ctx } = makeCtx();
+		const asMenu = {
+			isChatInputCommand: () => false,
+			isMessageContextMenuCommand: () => true,
+		};
+		const denied = fakeSlash('Report message', asMenu);
+		await registry.handleInteraction(denied as never, ctx);
+		const exec = (menu as { execute: ReturnType<typeof vi.fn> }).execute;
+		expect(exec).not.toHaveBeenCalled();
+		expect(JSON.stringify(denied.reply.mock.calls[0])).toContain('permission');
+		const mod = fakeSlash('Report message', {
+			...asMenu,
+			memberPermissions: { bitfield: PermissionFlagsBits.ModerateMembers },
+		});
+		await registry.handleInteraction(mod as never, ctx);
+		expect(exec).toHaveBeenCalledTimes(1);
+	});
+
 	it('refuses a non-everyone command outside a server', async () => {
 		const c = cmd('ban', async () => {}, { level: 'admin' });
 		const { ctx } = makeCtx();

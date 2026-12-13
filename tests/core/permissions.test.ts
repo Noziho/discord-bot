@@ -174,6 +174,9 @@ describe('COMMAND_ACCESS', () => {
 			level: 'native',
 			native: PermissionFlagsBits.ManageGuild,
 		});
-		expect(COMMAND_ACCESS.report).toEqual({ level: 'everyone' });
+		expect(COMMAND_ACCESS.report).toEqual({
+			level: 'moderator',
+			native: PermissionFlagsBits.ModerateMembers,
+		});
 	});
 });

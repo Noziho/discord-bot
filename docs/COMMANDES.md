@@ -49,7 +49,7 @@ Chaque sanction crée un cas numéroté. Il est impossible de sanctionner quelqu
 | `/unwarn case reason?` | Modérateur | Retire un avertissement par son numéro de cas |
 | `/clear amount member?` | Modérateur | Supprime de 1 à 100 messages récents du salon, éventuellement d'un seul membre |
 
-## Signalement (Tous)
+## Signalement (Modérateur)
 
 | Commande | Ce que ça fait |
 |---|---|
