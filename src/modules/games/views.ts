@@ -7,6 +7,7 @@ import {
 import {
 	C4_COLS,
 	type Disc,
+	GUESS_MAX,
 	GUESS_TRIES,
 	MAX_WRONG,
 	type Mark,
@@ -203,8 +204,9 @@ export function hangmanView(s: Session<HangmanState>, outcome?: string): View {
 export function guessView(s: Session<GuessState>, outcome?: string): View {
 	const { tries } = s.state;
 	const history = tries.map((t) => `${t.n} → ${t.hint}`).join('\n');
-	const content = `Guess the number from 1 to 100.\n${history ? `${history}\n` : ''}Tries left: ${GUESS_TRIES - tries.length}`;
-	if (outcome) return finish(content, outcome);
+	const head = `Guess the number from 1 to ${GUESS_MAX}.\n${history ? `${history}\n` : ''}`;
+	if (outcome) return finish(head.trimEnd(), outcome);
+	const content = `${head}Tries left: ${GUESS_TRIES - tries.length}`;
 	return {
 		content,
 		components: [

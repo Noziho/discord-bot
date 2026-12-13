@@ -56,7 +56,9 @@ describe('tttView', () => {
 		board[0] = 'X';
 		board[4] = 'O';
 		const v = tttView(session('tictactoe', { board, turn: 1 }));
-		expect(v.components).toHaveLength(3);
+		expect(v.components.map((r: Any) => r.components.length)).toEqual([
+			3, 3, 3,
+		]);
 		const b = buttons(v);
 		expect(b).toHaveLength(9);
 		expect(b[0].emoji.name).toBe('❌');
@@ -183,7 +185,7 @@ describe('hangmanView', () => {
 		);
 		expect(v.content).toContain('c _ _');
 		expect(v.content).toContain('x, z');
-		expect(v.content).toContain('4');
+		expect(v.content).toContain('Lives left: 4');
 	});
 
 	it('has no components with an outcome', () => {
@@ -205,7 +207,7 @@ describe('guessView', () => {
 			}),
 		);
 		expect(v.content).toContain('50 → higher');
-		expect(v.content).toContain('6');
+		expect(v.content).toContain('Tries left: 6');
 		const b = buttons(v);
 		expect(b).toHaveLength(1);
 		expect(b[0].custom_id).toBe('game:abcd1234:guess');
@@ -217,5 +219,14 @@ describe('guessView', () => {
 			'Done',
 		);
 		expect(v.components).toEqual([]);
+	});
+
+	it('omits "Tries left" with an outcome', () => {
+		const v = guessView(
+			solo<GuessState>('guess', { target: 60, tries: [] }),
+			'You found **60** in 1 try!',
+		);
+		expect(v.content).not.toContain('Tries left');
+		expect(v.content.endsWith('You found **60** in 1 try!')).toBe(true);
 	});
 });

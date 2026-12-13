@@ -96,6 +96,7 @@ async function soloGame(
 		return;
 	}
 	if (i.isButton() && action === 'guess') {
+		touch(s.id);
 		await i.showModal(
 			new ModalBuilder()
 				.setCustomId(`game:${s.id}:guessmodal`)
@@ -128,7 +129,10 @@ async function soloGame(
 	if (hint === 'correct') {
 		endSession(s.id);
 		await i.update(
-			guessView(gs, `You found it in ${used} ${used === 1 ? 'try' : 'tries'}!`),
+			guessView(
+				gs,
+				`You found **${n}** in ${used} ${used === 1 ? 'try' : 'tries'}!`,
+			),
 		);
 	} else if (used >= GUESS_TRIES) {
 		endSession(s.id);
