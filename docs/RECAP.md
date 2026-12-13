@@ -174,7 +174,7 @@
 - 555 tests passent (37 commandes). Les relectures ont fait corriger : `send` vers un salon que l'admin ne voit pas, déclencheurs de rôle ratés pour les membres pas en cache, timeout possible sur le staff, suppression par simple réaction d'un message d'admin, liste des réponses coupée, déclencheur vide qui répondait à tout.
 - Plan : `docs/superpowers/plans/2026-12-13-automations.md`.
 
-## 4 terdecies. Étape 15 : Statistiques — terminée
+## 4 terdecies. Étape 15 : Statistiques — terminée (fusionnée dans `main`)
 
 - Le bot compte chaque jour (UTC) : arrivées, départs, messages (par serveur et par membre), minutes en vocal (hors bots et salon AFK). Données gardées 1 an.
 - **`/stats server period:(7d|30d|90d)`** (tous, public, 1 fois / 10 s par membre) : image avec 4 graphiques en barres et leurs totaux. **`/stats member`** (privé) : messages et temps en vocal d'un membre.
