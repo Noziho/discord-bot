@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import {
 	type ChatInputCommandInteraction,
 	InteractionContextType,
@@ -6,10 +7,18 @@ import {
 import { UserError } from '../../core/errors.js';
 import type { BotContext, SlashCommand } from '../../core/module.js';
 import { COMMAND_ACCESS } from '../../core/permissions.js';
-import { expireDuel } from './components.js';
-import { c4Empty, challengeProblem } from './rules.js';
+import { expireGame } from './components.js';
+import { c4Empty, challengeProblem, GUESS_MAX } from './rules.js';
 import { createSession, endSession, type GameKind } from './session.js';
-import { challengeView, type DuelState } from './views.js';
+import {
+	challengeView,
+	type DuelState,
+	type GuessState,
+	guessView,
+	type HangmanState,
+	hangmanView,
+} from './views.js';
+import { WORDS } from './words.js';
 
 async function challenge(
 	i: ChatInputCommandInteraction,
@@ -37,7 +46,7 @@ async function challenge(
 			state,
 			channelId: i.channelId,
 		},
-		(sess) => expireDuel(ctx, sess),
+		(sess) => expireGame(ctx, sess),
 	);
 	if ('busy' in s) {
 		throw new UserError(
@@ -48,6 +57,35 @@ async function challenge(
 	}
 	try {
 		const res = await i.reply({ ...challengeView(s), withResponse: true });
+		s.messageId = res.resource?.message?.id ?? null;
+	} catch (err) {
+		endSession(s.id);
+		throw err;
+	}
+}
+
+async function solo(
+	i: ChatInputCommandInteraction,
+	ctx: BotContext,
+	kind: 'hangman' | 'guess',
+): Promise<void> {
+	const s = createSession<HangmanState | GuessState>(
+		{
+			kind,
+			players: [i.user.id],
+			state:
+				kind === 'hangman'
+					? { word: WORDS[randomInt(WORDS.length)], guessed: new Set() }
+					: { target: randomInt(1, GUESS_MAX + 1), tries: [] },
+			channelId: i.channelId,
+		},
+		(sess) => expireGame(ctx, sess),
+	);
+	if ('busy' in s) throw new UserError('You are already in a game.');
+	try {
+		const view =
+			kind === 'hangman' ? hangmanView(s as never) : guessView(s as never);
+		const res = await i.reply({ ...view, withResponse: true });
 		s.messageId = res.resource?.message?.id ?? null;
 	} catch (err) {
 		endSession(s.id);
@@ -92,6 +130,6 @@ export const gameCommand: SlashCommand = {
 			await challenge(i, ctx, sub);
 			return;
 		}
-		throw new UserError('Coming soon.');
+		await solo(i, ctx, sub as 'hangman' | 'guess');
 	},
 };

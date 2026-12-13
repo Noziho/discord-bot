@@ -5,6 +5,10 @@ import {
 	c4View,
 	challengeView,
 	type DuelState,
+	type GuessState,
+	guessView,
+	type HangmanState,
+	hangmanView,
 	rpsView,
 	tttView,
 } from '../../../src/modules/games/views.js';
@@ -127,5 +131,91 @@ describe('custom ids', () => {
 			expect(id.startsWith('game:abcd1234:')).toBe(true);
 			expect(id.length).toBeLessThanOrEqual(100);
 		}
+	});
+});
+
+function solo<S>(kind: 'hangman' | 'guess', state: S): Session<S> {
+	return {
+		id: 'abcd1234',
+		kind,
+		players: ['111'],
+		channelId: 'c',
+		messageId: null,
+		state,
+	};
+}
+
+const menus = (v: { components: Any[] }) =>
+	v.components.map((r) => r.components[0].toJSON());
+
+describe('hangmanView', () => {
+	it('removes played letters from the menus', () => {
+		const v = hangmanView(
+			solo<HangmanState>('hangman', {
+				word: 'banana',
+				guessed: new Set(['a', 'n']),
+			}),
+		);
+		const [am, nz] = menus(v);
+		expect(am.custom_id).toBe('game:abcd1234:letters:am');
+		expect(am.options).toHaveLength(12);
+		expect(am.options.map((o: Any) => o.value)).not.toContain('a');
+		expect(nz.custom_id).toBe('game:abcd1234:letters:nz');
+		expect(nz.options).toHaveLength(12);
+		expect(nz.options.map((o: Any) => o.value)).not.toContain('n');
+		expect(am.options[0].label).toBe('B');
+	});
+
+	it('drops a menu with no letters left', () => {
+		const guessed = new Set('abcdefghijklm');
+		const v = hangmanView(
+			solo<HangmanState>('hangman', { word: 'zzz', guessed }),
+		);
+		expect(v.components).toHaveLength(1);
+	});
+
+	it('shows the mask, wrong letters and lives', () => {
+		const v = hangmanView(
+			solo<HangmanState>('hangman', {
+				word: 'cat',
+				guessed: new Set(['c', 'x', 'z']),
+			}),
+		);
+		expect(v.content).toContain('c _ _');
+		expect(v.content).toContain('x, z');
+		expect(v.content).toContain('4');
+	});
+
+	it('has no components with an outcome', () => {
+		const v = hangmanView(
+			solo<HangmanState>('hangman', { word: 'cat', guessed: new Set() }),
+			'You lost!',
+		);
+		expect(v.components).toEqual([]);
+		expect(v.content.endsWith('You lost!')).toBe(true);
+	});
+});
+
+describe('guessView', () => {
+	it('shows history, remaining tries and one guess button', () => {
+		const v = guessView(
+			solo<GuessState>('guess', {
+				target: 60,
+				tries: [{ n: 50, hint: 'higher' }],
+			}),
+		);
+		expect(v.content).toContain('50 → higher');
+		expect(v.content).toContain('6');
+		const b = buttons(v);
+		expect(b).toHaveLength(1);
+		expect(b[0].custom_id).toBe('game:abcd1234:guess');
+	});
+
+	it('has no components with an outcome', () => {
+		const v = guessView(
+			solo<GuessState>('guess', { target: 60, tries: [] }),
+			'Done',
+		);
+		expect(v.components).toEqual([]);
 	});
 });

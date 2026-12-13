@@ -226,6 +226,17 @@ Le bot compte, jour par jour : les arrivées et les départs (bots compris), les
 - La période par défaut est `7d` et comprend aujourd'hui. Les jours sont en heure UTC.
 - Accessible à tout le monde, sans permission particulière.
 
+## Mini-jeux
+
+Des jeux à jouer dans un salon, avec la commande `/game`. Accessible à tout le monde, sans permission particulière, uniquement sur un serveur.
+
+- `/game tictactoe opponent:<membre>`, `/game connect4 opponent:<membre>` et `/game rps opponent:<membre>` : défie quelqu'un au morpion, au puissance 4 ou à pierre-feuille-ciseaux. L'adversaire accepte ou refuse avec un bouton ; on ne peut défier ni soi-même ni un bot.
+- `/game hangman` : un pendu en solo. Les lettres se choisissent dans deux menus (A–M et N–Z), avec 6 erreurs permises.
+- `/game guess` : devine un nombre de 1 à 100 en 7 essais. Le bouton `Guess` ouvre une fenêtre de saisie et le bot répond « higher » ou « lower ».
+- Seuls les joueurs de la partie peuvent cliquer ; chacun joue à son tour (sauf à pierre-feuille-ciseaux, où les choix sont secrets).
+- Une partie sans action pendant 2 minutes est annulée : le message perd ses boutons.
+- Une seule partie à la fois par personne : tant qu'on est dans une partie ou un défi en cours, on ne peut ni en lancer ni en accepter une autre.
+
 ## Limites connues
 
 - Un giveaway dure entre 1 minute et 60 jours.
@@ -303,6 +314,8 @@ Le bot compte, jour par jour : les arrivées et les départs (bots compris), les
 - Les minutes en vocal sont relevées une fois par minute : ce n'est pas précis à la seconde, et un passage de moins d'une minute peut ne pas compter.
 - Les minutes en vocal comptent aussi les membres seuls ou en sourdine, contrairement à l'XP vocale.
 - Les départs incluent les expulsions et les bannissements.
+- Les parties de mini-jeux sont gardées en mémoire : un redémarrage du bot les perd, et leurs boutons ne répondent plus.
+- Une personne ne peut être que dans une partie à la fois, même sur deux serveurs différents.
 
 ## Dépannage
 

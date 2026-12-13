@@ -1,5 +1,19 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
-import { C4_COLS, type Disc, type Mark, type Rps } from './rules.js';
+import {
+	ActionRowBuilder,
+	ButtonBuilder,
+	ButtonStyle,
+	StringSelectMenuBuilder,
+} from 'discord.js';
+import {
+	C4_COLS,
+	type Disc,
+	GUESS_TRIES,
+	MAX_WRONG,
+	type Mark,
+	maskWord,
+	type Rps,
+	wrongLetters,
+} from './rules.js';
 import type { Session } from './session.js';
 
 export type DuelState = {
@@ -9,7 +23,7 @@ export type DuelState = {
 	picks: [Rps | null, Rps | null];
 };
 
-type Row = ActionRowBuilder<ButtonBuilder>;
+type Row = ActionRowBuilder<ButtonBuilder | StringSelectMenuBuilder>;
 type View = {
 	content: string;
 	components: Row[];
@@ -33,8 +47,10 @@ const C4_EMOJI = ['⚫', '🔴', '🟡'] as const;
 
 const mention = (id: string) => `<@${id}>`;
 
-function row(buttons: ButtonBuilder[]): Row {
-	return new ActionRowBuilder<ButtonBuilder>().addComponents(buttons);
+function row(buttons: (ButtonBuilder | StringSelectMenuBuilder)[]): Row {
+	return new ActionRowBuilder<
+		ButtonBuilder | StringSelectMenuBuilder
+	>().addComponents(buttons);
 }
 
 function finish(content: string, outcome?: string): View {
@@ -142,6 +158,63 @@ export function rpsView(s: Session<DuelState>, outcome?: string): View {
 	return {
 		content: `${head}\n${status(a, pa)}\n${status(b, pb)}`,
 		components: [row(buttons)],
+		allowedMentions: NO_MENTIONS,
+	};
+}
+
+export type HangmanState = { word: string; guessed: Set<string> };
+export type GuessState = {
+	target: number;
+	tries: { n: number; hint: 'higher' | 'lower' }[];
+};
+
+const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
+
+export function hangmanView(s: Session<HangmanState>, outcome?: string): View {
+	const { word, guessed } = s.state;
+	const wrong = wrongLetters(word, guessed);
+	const content = `Hangman: \`${maskWord(word, guessed)}\`\nWrong letters: ${wrong.join(', ') || 'none'}\nLives left: ${MAX_WRONG - wrong.length}`;
+	if (outcome) return finish(content, outcome);
+	const menu = (key: string, letters: string) => {
+		const left = [...letters].filter((l) => !guessed.has(l));
+		return left.length
+			? row([
+					new StringSelectMenuBuilder()
+						.setCustomId(`game:${s.id}:letters:${key}`)
+						.setPlaceholder(
+							`Letters ${letters[0].toUpperCase()}–${letters.at(-1)?.toUpperCase()}`,
+						)
+						.addOptions(
+							left.map((l) => ({ label: l.toUpperCase(), value: l })),
+						),
+				])
+			: null;
+	};
+	return {
+		content,
+		components: [
+			menu('am', ALPHABET.slice(0, 13)),
+			menu('nz', ALPHABET.slice(13)),
+		].filter((r): r is Row => r !== null),
+		allowedMentions: NO_MENTIONS,
+	};
+}
+
+export function guessView(s: Session<GuessState>, outcome?: string): View {
+	const { tries } = s.state;
+	const history = tries.map((t) => `${t.n} → ${t.hint}`).join('\n');
+	const content = `Guess the number from 1 to 100.\n${history ? `${history}\n` : ''}Tries left: ${GUESS_TRIES - tries.length}`;
+	if (outcome) return finish(content, outcome);
+	return {
+		content,
+		components: [
+			row([
+				new ButtonBuilder()
+					.setCustomId(`game:${s.id}:guess`)
+					.setLabel('Guess')
+					.setStyle(ButtonStyle.Primary),
+			]),
+		],
 		allowedMentions: NO_MENTIONS,
 	};
 }
