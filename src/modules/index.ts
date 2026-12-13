@@ -6,6 +6,7 @@ import { autoresponderModule } from './autoresponder/index.js';
 import { backupsModule } from './backups/index.js';
 import { configModule } from './config/index.js';
 import { embedsModule } from './embeds/index.js';
+import { gamesModule } from './games/index.js';
 import { giveawaysModule } from './giveaways/index.js';
 import { levelsModule } from './levels/index.js';
 import { logsModule } from './logs/index.js';
@@ -40,4 +41,5 @@ export const allModules: Module[] = [
 	autoresponderModule,
 	automationsModule,
 	statsModule,
+	gamesModule,
 ];
