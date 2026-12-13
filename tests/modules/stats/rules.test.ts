@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	countVoiceMinutes,
 	cutoffDay,
 	dayKey,
 	fillDays,
@@ -57,5 +58,26 @@ describe('fillDays', () => {
 describe('cutoffDay', () => {
 	it('is 365 days before', () => {
 		expect(cutoffDay(t('2026-12-13T00:00:00Z'))).toBe('2025-12-13');
+	});
+});
+
+describe('countVoiceMinutes', () => {
+	const s = (userId: string, channelId: string | null, bot = false) => ({
+		userId,
+		channelId,
+		bot,
+	});
+	it('skips bots, AFK channel and members without a channel', () => {
+		expect(
+			countVoiceMinutes(
+				[s('a', 'v1'), s('b', 'v1', true), s('c', 'afk'), s('d', null)],
+				'afk',
+			),
+		).toEqual(['a']);
+	});
+	it('a null AFK channel only drops entries without a channel', () => {
+		expect(countVoiceMinutes([s('a', 'afk'), s('d', null)], null)).toEqual([
+			'a',
+		]);
 	});
 });

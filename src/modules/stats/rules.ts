@@ -29,3 +29,16 @@ export function fillDays<T extends { day: string }>(
 export function cutoffDay(now: number): string {
 	return dayKey(now - RETENTION_DAYS * DAY_MS);
 }
+
+/** Members to credit one voice minute: not bots, in a channel, not in the AFK channel. */
+export function countVoiceMinutes(
+	states: Iterable<{ userId: string; channelId: string | null; bot: boolean }>,
+	afkChannelId: string | null,
+): string[] {
+	const ids: string[] = [];
+	for (const s of states) {
+		if (s.bot || !s.channelId || s.channelId === afkChannelId) continue;
+		ids.push(s.userId);
+	}
+	return ids;
+}
