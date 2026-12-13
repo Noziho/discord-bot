@@ -105,6 +105,7 @@ export const COMMAND_ACCESS: Record<
 	xp: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	rank: { level: 'everyone' },
 	top: { level: 'everyone' },
+	stats: { level: 'everyone' },
 	color: { level: 'everyone' },
 	'color palette': {
 		level: 'admin',

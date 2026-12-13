@@ -13,6 +13,7 @@ import { moderationModule } from './moderation/index.js';
 import { protectionModule } from './protection/index.js';
 import { reportModule } from './report/index.js';
 import { rolesModule } from './roles/index.js';
+import { statsModule } from './stats/index.js';
 import { ticketsModule } from './tickets/index.js';
 import { utilityModule } from './utility/index.js';
 import { voiceModule } from './voice/index.js';
@@ -38,4 +39,5 @@ export const allModules: Module[] = [
 	voiceModule,
 	autoresponderModule,
 	automationsModule,
+	statsModule,
 ];

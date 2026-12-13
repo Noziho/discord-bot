@@ -217,6 +217,15 @@ Exemple : donner le rôle Membre à qui réagit avec ✅ dans #règlement, et lu
 
 Permissions du bot selon les actions utilisées : « Gérer les rôles », « Exclure temporairement des membres » (Modérer les membres), « Gérer les messages » (`delete`), « Ajouter des réactions » et « Voir l'historique des messages » (`react` et réponses automatiques par réaction), « Envoyer des messages ».
 
+## Statistiques
+
+Le bot compte, jour par jour : les arrivées et les départs (bots compris), les messages (sans les bots, les webhooks ni les messages système) et les minutes passées en vocal (chaque minute, chaque membre non bot dans un salon vocal, sauf le salon AFK). Les données sont gardées 1 an, puis supprimées.
+
+- `/stats server [period:<7d|30d|90d>]` : une image avec 4 graphiques (arrivées, départs, messages, minutes en vocal), visible par tout le monde. Un appel toutes les 10 s par membre.
+- `/stats member [member:] [period:<7d|30d|90d>]` : le nombre de messages et le temps en vocal d'un membre (par défaut, toi), visibles par toi seul.
+- La période par défaut est `7d` et comprend aujourd'hui. Les jours sont en heure UTC.
+- Accessible à tout le monde, sans permission particulière.
+
 ## Limites connues
 
 - Un giveaway dure entre 1 minute et 60 jours.
@@ -289,6 +298,11 @@ Permissions du bot selon les actions utilisées : « Gérer les rôles », « Ex
 - Une réaction sur un très vieux message déclenche quand même l'automatisation.
 - Un message supprimé par AutoMod peut quand même recevoir une réponse automatique ou déclencher une automatisation.
 - Un timeout venant d'une automatisation crée un cas de modération, mais n'envoie ni entrée dans le salon des sanctions ni MP.
+- Les jours des statistiques suivent l'UTC, pas l'heure française : un message envoyé à 0 h 30 en France compte pour la veille.
+- Rien n'est compté avant l'installation du bot, ni pendant qu'il est éteint.
+- Les minutes en vocal sont relevées une fois par minute : ce n'est pas précis à la seconde, et un passage de moins d'une minute peut ne pas compter.
+- Les minutes en vocal comptent aussi les membres seuls ou en sourdine, contrairement à l'XP vocale.
+- Les départs incluent les expulsions et les bannissements.
 
 ## Dépannage
 
