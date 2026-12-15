@@ -10,7 +10,11 @@ import {
 import { successEmbed } from '../../core/embeds.js';
 import { UserError } from '../../core/errors.js';
 import type { BotContext } from '../../core/module.js';
-import type { HierarchyInput } from '../../core/permissions.js';
+import {
+	checkHierarchy,
+	type HierarchyInput,
+	hierarchyMessage,
+} from '../../core/permissions.js';
 import { getGuildConfig } from '../../db/guild-config.js';
 import type { CaseType, ModCase } from '../../db/mod-cases.js';
 import { caseEmbed, runSanction, type SanctionEffects } from './sanction.js';
@@ -152,6 +156,10 @@ export async function sanctionMember(
 	if (opts.botPermission !== undefined) {
 		assertBotPermission(g.me.permissions, opts.botPermission);
 	}
+	// Hierarchy first so self/owner get their specific message, not the generic one below.
+	const hierarchy = member ? buildHierarchy(g, member) : null;
+	const check = hierarchy ? checkHierarchy(hierarchy) : null;
+	if (check && !check.ok) throw new UserError(hierarchyMessage(check.reason));
 	// Pre-flight before any side effect (DM): Discord refuses some sanctions
 	// that role positions alone don't predict (e.g. timing out an Administrator).
 	if (member && !canSanction(member, opts.type)) {
@@ -176,7 +184,7 @@ export async function sanctionMember(
 			moderatorId: i.user.id,
 			reason: opts.reason,
 			durationSeconds: opts.durationSeconds ?? null,
-			hierarchy: member ? buildHierarchy(g, member) : null,
+			hierarchy,
 			dmOnSanction: config.dmOnSanction && opts.sendDm !== false,
 			serverName: g.guild.name,
 			ownerId: g.guild.ownerId,

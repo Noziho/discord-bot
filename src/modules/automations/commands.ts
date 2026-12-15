@@ -289,7 +289,7 @@ export const automationCommand: SlashCommand = {
 							rows
 								.map(
 									(r) =>
-										`**${r.name}** · ${r.trigger} · ${r.enabled ? '✅' : '⏸️'} · ${r.conditions.length} conditions · ${r.actions.length} actions`,
+										`**${r.name}** · ${r.trigger} · ${r.enabled ? '✅' : '⏸️'} · ${r.conditions.length} condition${r.conditions.length === 1 ? '' : 's'} · ${r.actions.length} action${r.actions.length === 1 ? '' : 's'}`,
 								)
 								.join('\n'),
 							4000,
