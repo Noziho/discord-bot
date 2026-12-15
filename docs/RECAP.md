@@ -160,7 +160,7 @@
 
 ## 4 undecies. Étape 13 : Vocal — terminée (fusionnée dans `main`)
 
-- **Salons temporaires** : `/voice hub create category:` (admins) crée un salon « ➕ Create a channel » ; qui le rejoint reçoit son propre salon vocal, supprimé dès qu'il n'y reste plus d'humain. 5 hubs max par serveur.
+- **Salons temporaires** : `/voice hub create category:` (admins) crée un salon « ➕ Create a channel » ; qui le rejoint reçoit son propre salon vocal, supprimé dès qu'il n'y reste plus d'humain. 10 hubs max par serveur.
 - Commandes du créateur (dans son salon) : `/voice rename|limit|lock|unlock|invite|kick|transfer`. `kick` est réservé aux modérateurs et sort seulement du salon vocal, jamais du serveur. Renommage limité à 2 par 10 min (limite Discord), refusé tout de suite avec le délai.
 - **Compteurs** : `/counter create type:` (members, humans, bots, voice, boosts) crée un salon vocal verrouillé « Members: 123 », mis à jour toutes les 10 min. 10 max par serveur.
 - 515 tests passent (35 commandes). Les relectures ont fait corriger : salon jamais supprimé quand un bot en sortait en dernier, serveur indisponible au démarrage qui perdait ses salons temporaires et compteurs, hubs supprimés hors ligne qui bloquaient la limite, nom coupé au milieu d'un emoji, rafraîchissements qui se chevauchaient, `/counter create` trop lent sur un gros serveur, permission « Gérer les rôles » oubliée.

@@ -175,7 +175,7 @@ Le bot garde les 30 dernières sauvegardes de chaque serveur, manuelles et autom
 
 Les membres avec « Gérer le serveur » (ou les admins du bot) créent des salons vocaux temporaires avec `/voice hub` et des compteurs avec `/counter`.
 
-- `/voice hub create category:<catégorie>` crée un hub (5 par serveur) ; `/voice hub delete channel:<salon>` le supprime. Un membre qui rejoint un hub reçoit son propre salon vocal dans la catégorie du hub, et y est déplacé. Il ne peut avoir qu'un salon à la fois, et une création n'est possible que toutes les 10 s.
+- `/voice hub create category:<catégorie>` crée un hub (10 par serveur) ; `/voice hub delete channel:<salon>` le supprime. Un membre qui rejoint un hub reçoit son propre salon vocal dans la catégorie du hub, et y est déplacé. Il ne peut avoir qu'un salon à la fois, et une création n'est possible que toutes les 10 s.
 - Le créateur gère son salon avec `/voice rename`, `limit`, `lock`, `unlock`, `invite`, `kick` (réservé aux modérateurs ; le membre est seulement sorti du salon vocal, jamais expulsé du serveur) et `transfer`. Ces commandes s'appliquent au salon dans lequel il se trouve.
 - Le salon est supprimé dès que plus personne n'y est, y compris au redémarrage du bot.
 - `/counter create type:<members|humans|bots|voice|boosts> [category]` crée un salon vocal verrouillé qui affiche un nombre (membres, humains, bots, membres en vocal, boosts), à raison de 10 compteurs par serveur ; `/counter delete channel:<salon>` le supprime. Les compteurs sont mis à jour toutes les 10 minutes.

@@ -18,10 +18,10 @@ import {
 describe('voice store', () => {
 	it('caps hubs per guild', () => {
 		const db = createDb(':memory:');
-		for (let i = 0; i < 5; i++) addHub(db, 'g1', `h${i}`);
-		expect(() => addHub(db, 'g1', 'h5')).toThrow(UserError);
+		for (let i = 0; i < 10; i++) addHub(db, 'g1', `h${i}`);
+		expect(() => addHub(db, 'g1', 'h10')).toThrow(UserError);
 		addHub(db, 'g2', 'other');
-		expect(listHubs(db, 'g1')).toHaveLength(5);
+		expect(listHubs(db, 'g1')).toHaveLength(10);
 	});
 
 	it('tracks hubs', () => {

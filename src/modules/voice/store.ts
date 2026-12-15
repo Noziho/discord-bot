@@ -12,7 +12,7 @@ import {
 export type { CounterType };
 export { counterTypes };
 
-export const MAX_HUBS = 5;
+export const MAX_HUBS = 10;
 export const MAX_COUNTERS = 10;
 
 export type TempRow = typeof voiceTemp.$inferSelect;
