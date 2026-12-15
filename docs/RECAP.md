@@ -83,7 +83,7 @@
 
 - **`/roles panel create|add|remove`** : panneau de rôles à boutons ou à menu, modes normal (clic = ajoute/retire), unique (un seul rôle du panneau) ou ajout seul ; 25 rôles max ; le texte du panneau liste les rôles et se met à jour.
 - **`/roles reaction add|remove`** : rôles par réaction sur n'importe quel message du serveur (20 max par message).
-- **`/color pick`** (tout le monde) : menu de couleurs, une seule à la fois. **`/color palette add|remove`** (admins) : le bot crée un rôle par couleur juste sous le sien (24 max).
+- **`/color pick`** (modérateurs) : menu de couleurs, une seule à la fois. **`/color palette add|remove`** (admins) : le bot crée un rôle par couleur juste sous le sien (24 max).
 - **Sécurité** : jamais de rôle au-dessus du bot ni avec des permissions dangereuses (vérifié à la configuration et à chaque clic) ; il faut être au-dessus du rôle et avoir soi-même toutes ses permissions pour le distribuer (règle ajoutée aussi aux rôles automatiques de bienvenue) ; tout est cloisonné par serveur.
 - Clics confirmés tout de suite à Discord et rôles changés en une seule requête (pas d'« interaction échouée » ni de changement à moitié fait) ; nettoyage automatique quand un message ou un rôle est supprimé.
 - Code partagé déplacé dans `src/core` (liens de message, couleurs, erreurs Discord, sûreté des rôles).
@@ -161,7 +161,7 @@
 ## 4 undecies. Étape 13 : Vocal — terminée (fusionnée dans `main`)
 
 - **Salons temporaires** : `/voice hub create category:` (admins) crée un salon « ➕ Create a channel » ; qui le rejoint reçoit son propre salon vocal, supprimé dès qu'il n'y reste plus d'humain. 5 hubs max par serveur.
-- Commandes du créateur (dans son salon) : `/voice rename|limit|lock|unlock|invite|kick|transfer`. `kick` sort seulement du salon vocal, jamais du serveur. Renommage limité à 2 par 10 min (limite Discord), refusé tout de suite avec le délai.
+- Commandes du créateur (dans son salon) : `/voice rename|limit|lock|unlock|invite|kick|transfer`. `kick` est réservé aux modérateurs et sort seulement du salon vocal, jamais du serveur. Renommage limité à 2 par 10 min (limite Discord), refusé tout de suite avec le délai.
 - **Compteurs** : `/counter create type:` (members, humans, bots, voice, boosts) crée un salon vocal verrouillé « Members: 123 », mis à jour toutes les 10 min. 10 max par serveur.
 - 515 tests passent (35 commandes). Les relectures ont fait corriger : salon jamais supprimé quand un bot en sortait en dernier, serveur indisponible au démarrage qui perdait ses salons temporaires et compteurs, hubs supprimés hors ligne qui bloquaient la limite, nom coupé au milieu d'un emoji, rafraîchissements qui se chevauchaient, `/counter create` trop lent sur un gros serveur, permission « Gérer les rôles » oubliée.
 - Plan : `docs/superpowers/plans/2026-12-12-voice.md`.

@@ -112,6 +112,10 @@ describe('allModules', () => {
 			level: 'admin',
 			native: PermissionFlagsBits.ManageGuild,
 		});
+		expect(COMMAND_ACCESS['voice kick']).toEqual({
+			level: 'moderator',
+			native: PermissionFlagsBits.MoveMembers,
+		});
 	});
 
 	it('gives /autoresponse admin access', () => {
@@ -147,8 +151,11 @@ describe('allModules', () => {
 		expect(COMMAND_ACCESS.ticket).toEqual({ level: 'everyone' });
 	});
 
-	it('gives /color to everyone and its palette to admins', () => {
-		expect(COMMAND_ACCESS.color).toEqual({ level: 'everyone' });
+	it('gives /color to moderators and its palette to admins', () => {
+		expect(COMMAND_ACCESS.color).toEqual({
+			level: 'moderator',
+			native: PermissionFlagsBits.ManageRoles,
+		});
 		expect(COMMAND_ACCESS['color palette']).toEqual({
 			level: 'admin',
 			native: PermissionFlagsBits.ManageGuild,

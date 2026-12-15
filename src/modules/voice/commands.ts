@@ -43,13 +43,14 @@ function requireGuild(i: { guild: Guild | null }): Guild {
 	return i.guild;
 }
 
-function requireHubAccess(
+function requireAccess(
+	key: 'voice hub' | 'voice kick',
 	i: ChatInputCommandInteraction,
 	ctx: BotContext,
 	guild: Guild,
 ): void {
-	const { level, native } = COMMAND_ACCESS['voice hub'] as {
-		level: 'admin';
+	const { level, native } = COMMAND_ACCESS[key] as {
+		level: 'admin' | 'moderator';
 		native: bigint;
 	};
 	if (
@@ -380,7 +381,7 @@ export const voiceCommand: SlashCommand = {
 	async execute(i, ctx) {
 		const guild = requireGuild(i);
 		if (i.options.getSubcommandGroup() === 'hub') {
-			requireHubAccess(i, ctx, guild);
+			requireAccess('voice hub', i, ctx, guild);
 			if (i.options.getSubcommand() === 'create')
 				await hubCreate(i, ctx, guild);
 			else await hubDelete(i, ctx, guild);
@@ -398,6 +399,7 @@ export const voiceCommand: SlashCommand = {
 			case 'invite':
 				return invite(i, ctx);
 			case 'kick':
+				requireAccess('voice kick', i, ctx, guild);
 				return kick(i, ctx);
 			default:
 				return transfer(i, ctx);

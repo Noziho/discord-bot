@@ -99,7 +99,7 @@ Les messages peuvent utiliser les variables `{user}`, `{username}`, `{server}` e
 | `/roles panel remove message_link role` | Admin | Retire un rôle du panneau |
 | `/roles reaction add message_link emoji role` | Admin | Donne un rôle quand on réagit avec un emoji |
 | `/roles reaction remove message_link emoji` | Admin | Arrête ce rôle par réaction |
-| `/color pick` | Tous | Choisir la couleur de son pseudo dans la palette |
+| `/color pick` | Modérateur | Choisir la couleur de son pseudo dans la palette |
 | `/color palette add name hex` | Admin | Ajoute une couleur à la palette |
 | `/color palette remove name` | Admin | Retire une couleur |
 
@@ -200,7 +200,7 @@ Les filtres disponibles sont `words`, `invites`, `links`, `spam`, `mentions`, `c
 | `/voice limit number` | Idem | Limite de places (0 = aucune) |
 | `/voice lock` / `unlock` | Idem | Ferme ou rouvre le salon aux nouveaux |
 | `/voice invite member` | Idem | Laisse entrer quelqu'un |
-| `/voice kick member` | Idem | Fait sortir quelqu'un |
+| `/voice kick member` | Modérateur (propriétaire du salon temporaire) | Fait sortir quelqu'un |
 | `/voice transfer member` | Idem | Donne ton salon à quelqu'un d'autre |
 | `/counter create type(members\|humans\|bots\|voice\|boosts) category?` | Admin | Crée un salon qui affiche un compteur, mis à jour toutes les 10 min |
 | `/counter delete channel` | Admin | Supprime un compteur |

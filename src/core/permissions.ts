@@ -107,7 +107,7 @@ export const COMMAND_ACCESS: Record<
 	top: { level: 'everyone' },
 	stats: { level: 'everyone' },
 	game: { level: 'everyone' },
-	color: { level: 'everyone' },
+	color: { level: 'moderator', native: PermissionFlagsBits.ManageRoles },
 	'color palette': {
 		level: 'admin',
 		native: PermissionFlagsBits.ManageGuild,
@@ -116,6 +116,10 @@ export const COMMAND_ACCESS: Record<
 	'voice hub': {
 		level: 'admin',
 		native: PermissionFlagsBits.ManageGuild,
+	},
+	'voice kick': {
+		level: 'moderator',
+		native: PermissionFlagsBits.MoveMembers,
 	},
 	counter: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
 	automation: { level: 'admin', native: PermissionFlagsBits.ManageGuild },
