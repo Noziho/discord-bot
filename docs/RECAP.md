@@ -9,8 +9,7 @@
 | **But** | Un bot Discord tout-en-un, comparable aux bots payants (modération, bienvenue, niveaux, tickets, giveaways, protection…), mais **100 % gratuit** : aucune fonction payante, aucune limite. Tu l'héberges toi-même. |
 | **Exclu** | La musique (ta décision). |
 | **Langue** | Le bot est **entièrement en anglais** : commandes, réponses, logs, code et tests. Seul le README est en français. |
-| **Dépôt** | GitHub privé `Noziho/discord-bot`, branche `main` |
-| **Dossier local** | `C:\Users\Notizouu\Documents\Discord Bot` |
+| **Dépôt** | GitHub `Noziho/discord-bot`, branche `main` |
 | **Technique** | TypeScript (strict), Node.js ≥ 22, discord.js 14, base SQLite (fichier `data/bot.db`) via better-sqlite3 + Drizzle, tests Vitest, lint Biome |
 | **Configuration** | Par commandes slash pour l'instant. Un dashboard web viendra en phase 2. |
 | **Documents** | Conception : `docs/superpowers/specs/2026-12-10-bot-discord-design.md` · Plans : `docs/superpowers/plans/` |
