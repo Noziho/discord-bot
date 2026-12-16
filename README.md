@@ -68,6 +68,8 @@ npm run build && npm start
 
 Quand tout va bien, la console affiche `Logged in as <nom du bot>`.
 
+Pour que le bot tourne 24 h/24 sur un serveur Linux, suis le guide [docs/HEBERGEMENT.md](docs/HEBERGEMENT.md).
+
 Pour arrêter le bot, fais Ctrl+C : il termine la tâche planifiée en cours (5 s au plus), se déconnecte de Discord et ferme la base, puis s'arrête (10 s au plus). Sur Windows, cet arrêt propre n'est garanti qu'avec `npm start` : `npm run dev` coupe souvent le bot net, ce qui est sans danger pour la base.
 
 ## 6. Tests
